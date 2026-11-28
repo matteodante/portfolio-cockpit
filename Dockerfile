@@ -2,7 +2,7 @@
 # matteodante.it on Railway: Next.js "standalone" output, built with Bun.
 FROM node:22-bookworm-slim AS build
 ENV NEXT_TELEMETRY_DISABLED=1 CI=true
-RUN npm install -g bun@1.3.5
+RUN npm install -g bun@1.3.12
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --ignore-scripts
