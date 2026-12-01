@@ -4,12 +4,12 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import {
   CLAUDE_LOCAL_DOCS_REPO_URL,
+  DRONECLEAN_URL,
+  FILO_REPO_URL,
   GYMTREE_APP_STORE_URL,
   MAESTRO_APP_STORE_URL,
-  MINIFORM_REPO_URL,
   PORTFOLIO_REPO_URL,
   PORTICO_REPO_URL,
-  THERAPIST_REPO_URL,
 } from '@/lib/constants/contact'
 import { type TranslationKey, useT } from '@/lib/i18n'
 import SectionCard from '../primitives/section-card'
@@ -23,6 +23,13 @@ type Project = {
 }
 
 const PROJECTS: readonly Project[] = [
+  {
+    titleKey: 'projects.droneclean.title',
+    descKey: 'projects.droneclean.desc',
+    badgeKey: 'projects.droneclean.badge',
+    href: DRONECLEAN_URL,
+    linkKey: 'projects.droneclean.link',
+  },
   {
     titleKey: 'projects.maestro.title',
     descKey: 'projects.maestro.desc',
@@ -38,6 +45,13 @@ const PROJECTS: readonly Project[] = [
     linkKey: 'projects.gymtree.link',
   },
   {
+    titleKey: 'projects.filo.title',
+    descKey: 'projects.filo.desc',
+    badgeKey: 'projects.filo.badge',
+    href: FILO_REPO_URL,
+    linkKey: 'projects.filo.link',
+  },
+  {
     titleKey: 'projects.portico.title',
     descKey: 'projects.portico.desc',
     badgeKey: 'projects.portico.badge',
@@ -50,20 +64,6 @@ const PROJECTS: readonly Project[] = [
     badgeKey: 'projects.claudeLocalDocs.badge',
     href: CLAUDE_LOCAL_DOCS_REPO_URL,
     linkKey: 'projects.claudeLocalDocs.link',
-  },
-  {
-    titleKey: 'projects.miniform.title',
-    descKey: 'projects.miniform.desc',
-    badgeKey: 'projects.miniform.badge',
-    href: MINIFORM_REPO_URL,
-    linkKey: 'projects.miniform.link',
-  },
-  {
-    titleKey: 'projects.therapist.title',
-    descKey: 'projects.therapist.desc',
-    badgeKey: 'projects.therapist.badge',
-    href: THERAPIST_REPO_URL,
-    linkKey: 'projects.therapist.link',
   },
   {
     titleKey: 'projects.portfolio.title',

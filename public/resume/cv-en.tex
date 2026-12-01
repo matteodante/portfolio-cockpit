@@ -1,135 +1,118 @@
 %-------------------------
 % Matteo Dante - Public Summary CV (EN)
-% Template: Harshibar (MIT) - adapted
+% ATS-safe XeTeX/Tectonic template (1-page public skeletal CV)
 %-------------------------
 
 \documentclass[a4paper,10pt]{article}
 
-\usepackage{latexsym}
-\usepackage[a4paper,margin=12mm]{geometry}
-\usepackage{titlesec}
-\usepackage{marvosym}
-\usepackage[usenames,dvipsnames]{color}
-\usepackage{verbatim}
-\usepackage{enumitem}
-\usepackage[hidelinks]{hyperref}
-\usepackage{fancyhdr}
+\usepackage[a4paper,left=14mm,right=14mm,top=12.5mm,bottom=12.5mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyreheros-regular.otf}[
+  BoldFont=texgyreheros-bold.otf,
+  ItalicFont=texgyreheros-italic.otf,
+  BoldItalicFont=texgyreheros-bolditalic.otf,
+  Ligatures=NoCommon
+]
 \usepackage[english]{babel}
-\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{titlesec}
 \usepackage{graphicx}
+\usepackage{needspace}
+\usepackage{hyperref}
 
+\definecolor{ink}{HTML}{14161A}
+\definecolor{accent}{HTML}{1E3A5F}
+\definecolor{muted}{HTML}{4B5563}
+\definecolor{rule}{HTML}{CBD5E1}
 
-\definecolor{light-grey}{gray}{0.83}
-\definecolor{dark-grey}{gray}{0.3}
-\definecolor{text-grey}{gray}{.08}
-
-\DeclareRobustCommand{\ebseries}{\fontseries{eb}\selectfont}
-\DeclareTextFontCommand{\texteb}{\ebseries}
-
-\usepackage[normalem]{ulem}
-\renewcommand{\ULdepth}{1.8pt}
-\newcommand{\myuline}[1]{\uline{#1}}
-
-\usepackage{tgheros}
-\renewcommand*\familydefault{\sfdefault}
-\usepackage[T1]{fontenc}
-\renewcommand{\small}{\fontsize{10}{12}\selectfont}
-\hypersetup{pdftitle={Matteo Dante - CV},pdfauthor={Matteo Dante}}
+\hypersetup{
+  pdftitle={Matteo Dante - CV},
+  pdfauthor={Matteo Dante},
+  pdfsubject={Senior Software Engineer - AI Systems and Full-Stack},
+  hidelinks
+}
 
 \graphicspath{{../images/}}
-
-\pagestyle{fancy}
-\fancyhf{}
-\fancyfoot{}
-\renewcommand{\headrulewidth}{0pt}
-\renewcommand{\footrulewidth}{0pt}
-
-\setlength{\footskip}{4pt}
-
 \urlstyle{same}
-
 \raggedbottom
 \raggedright
-\setlength{\tabcolsep}{0in}
+\pagestyle{empty}
 
-\titleformat{\section}{
-    \bfseries \raggedright \large
-}{}{0em}{}[\color{light-grey}{\titlerule[2pt]} \vspace{-4pt}]
-\titlespacing*{\section}{0pt}{6pt}{5pt}
+\titleformat{\section}
+  {\color{accent}\bfseries\fontsize{10}{12.5}\selectfont}
+  {}{0em}{\MakeUppercase}
+  [\color{rule}{\titlerule[0.6pt]}]
+\titlespacing*{\section}{0pt}{7.5pt}{3.5pt}
 
-\newcommand{\resumeItem}[1]{
-  \item\small{
-    {#1 \vspace{-1pt}}
-  }
+\newcommand{\cvBody}{\fontsize{9.3}{12.3}\selectfont\color{ink}}
+
+\newcommand{\roleSummary}[4]{%
+  \needspace{2.5\baselineskip}%
+  \noindent{\textbf{#1}}\hfill{\color{muted}\fontsize{8.9}{11.5}\selectfont #2}\par\vspace{0.5pt}%
+  \noindent{\textit{#3}}\hfill{\color{muted}\fontsize{8.9}{11.5}\selectfont #4}\par\vspace{3.5pt}%
 }
 
-\newcommand{\resumeSubheading}[4]{
-  \vspace{-1pt}\item
-    \begin{tabular*}{\textwidth}[t]{l@{\extracolsep{\fill}}r}
-      \textbf{#1} & {\color{dark-grey}\small #2}\vspace{1pt}\\
-      \textit{#3} & {\color{dark-grey} \small #4}\\
-    \end{tabular*}\vspace{-4pt}
+\newcommand{\projectLine}[3]{%
+  \noindent\textbf{#1} \textemdash{} #2\ {\color{muted}(#3)}\par\vspace{2.5pt}%
 }
-
-\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
-
-\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0in, label={},itemsep=3pt,topsep=2pt]}
-\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
-\newcommand{\resumeItemListStart}{\begin{itemize}[itemsep=1pt,topsep=3pt]}
-\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{0pt}}
-
-\color{text-grey}
 
 \begin{document}
+\cvBody
 
 %----------HEADER----------
-\begin{minipage}[c]{0.13\textwidth}
-  \includegraphics[width=\linewidth]{profile-pic.jpeg}
-\end{minipage}\hfill
-\begin{minipage}[c]{0.85\textwidth}
+\noindent\begin{minipage}[c]{0.84\textwidth}
   \raggedright
-  {\Huge \textbf{Matteo Dante}}\\[4pt]
-  {\large Senior Software Engineer \textperiodcentered{} Full-Stack \& Backend}\\[6pt]
-  \small
-  \Email\ \href{mailto:matteo.dante659@gmail.com}{\texttt{matteo.dante659@gmail.com}} \hspace{4pt}$|$\hspace{4pt}
-  \Mundus\ \href{https://matteodante.it}{\myuline{matteodante.it}}\\
-  GitHub: \href{https://github.com/matteodante}{\myuline{matteodante}} \hspace{4pt}$|$\hspace{4pt}
-  LinkedIn: \href{https://linkedin.com/in/matteo-dante-3705b5164}{\myuline{matteo-dante}} \hspace{4pt}$|$\hspace{4pt}
-  Switzerland
+  {\fontsize{20}{23}\selectfont\bfseries\color{ink} Matteo Dante}\\[2.5pt]
+  {\fontsize{10.5}{13}\selectfont\bfseries\color{accent} Senior Software Engineer \textperiodcentered{} AI Systems \& Full-Stack}\\[4pt]
+  {\fontsize{9.0}{12}\selectfont
+    \href{mailto:matteo.dante659@gmail.com}{matteo.dante659@gmail.com} \textbar{}
+    \href{https://matteodante.it}{matteodante.it} \textbar{}
+    \href{https://github.com/matteodante}{github.com/matteodante} \textbar{}
+    \href{https://linkedin.com/in/matteo-dante-3705b5164}{linkedin.com/in/matteo-dante}\\
+    {\color{muted}Switzerland / EU}
+  }
+\end{minipage}\hfill
+\begin{minipage}[c]{0.13\textwidth}
+  \raggedleft
+  \includegraphics[width=\linewidth]{profile-pic.jpeg}
 \end{minipage}
 
-\vspace{4pt}
+\vspace{2pt}
 
-\section{SUMMARY}
-\small
-Senior software engineer with 8+ years across aviation, consumer platforms and retail. I build web applications and backend services. Personal work includes two App Store apps and open-source tools for AI and document retrieval, and a library that runs Windows C++ programs in the browser.
-\par\vspace{3pt}\textit{Public summary. Request access to the detailed CV via email or LinkedIn.}
-\section{EXPERIENCE}
-\resumeSubHeadingListStart
-\resumeSubheading{Pilatus Aircraft Ltd}{04/2024 -- Present}{Senior Full-Stack Software Engineer}{Switzerland}
-\resumeSubheading{DonTouch SA}{07/2023 -- 04/2024}{Backend Engineer}{Switzerland}
-\resumeSubheading{Hexa Credit Care}{11/2019 -- 07/2023}{Full-Stack Developer}{Italy}
-\resumeSubheading{Galileo SpA}{03/2018 -- 11/2019}{Full-Stack Developer}{Italy}
-\resumeSubHeadingListEnd
-\section{PERSONAL PROJECTS}
-\small
-\textbf{\href{https://apps.apple.com/us/app/maestro-learn-anything/id6780267046?uo=4}{Maestro}} -- iOS AI tutor on the App Store: source-grounded lessons, quizzes and chat. SwiftUI, SwiftData.\\[3pt]
-\textbf{\href{https://apps.apple.com/us/app/gymtree-workout-ai-coach/id6761392403?uo=4}{GymTree}} -- Fitness app on the App Store: backend, coach web, mobile app, subscriptions and AI coach. Expo, Hono.\\[3pt]
-\textbf{\href{https://github.com/matteodante/portico}{Portico}} -- Open-source library (MPL-2.0): runs Direct3D 9 C++ programs in the browser from source, tested against real Direct3D 9. C++, WebGL2.\\[3pt]
-\textbf{\href{https://github.com/matteodante/claude-local-docs}{claude-local-docs}} -- MCP server for documents and code: hybrid search, reranking and incremental indexing. TypeScript, LanceDB.\\[3pt]
-\textbf{\href{https://github.com/matteodante/miniform}{Miniform}} -- Form inbox with uploads, webhook/email retries, unit, integration and end-to-end tests. Go, SQLite.\\[3pt]
-\textbf{\href{https://github.com/matteodante/therapist}{Therapist}} -- Experimental self-reflection agent: encrypted memory, validated outputs and tests. Python, PydanticAI.\\[3pt]
-\textbf{\href{https://matteodante.it}{matteodante.it}} -- Playable CV in English/Italian with a streaming AI assistant. Next.js, vanilla Three.js, OpenAI.
-\section{SKILLS}
-\small
-\textbf{Web \& backend}: TypeScript, Node.js, PHP, .NET, Java; React, Next.js, Laravel, microfrontends\\[2pt]
-\textbf{Personal projects}: Go, Python, Swift/SwiftUI, C++/WebAssembly (Emscripten), React Native (Expo), Three.js/WebGL\\[2pt]
-\textbf{Data \& infrastructure}: PostgreSQL, MySQL, SQL Server, SQLite, Redis, BullMQ; Docker, Vercel, Railway, on-premise\\[2pt]
-\textbf{AI \& retrieval}: OpenAI/Anthropic APIs, tool calling, MCP, structured outputs, RAG and reranking\\[2pt]
-\textbf{Quality \& security}: Vitest, Bun test, pytest, Go tests, Playwright, CI; Sentry, OAuth/JWT\\[2pt]
-\textbf{AI-assisted development}: Claude Code, Codex, Cursor; code review and tests
-\section{EDUCATION \& LANGUAGES}
-\small
-Computer Science, Unitelma Sapienza, Rome, 2018--2021 (degree not completed).\\[2pt]
-Diploma in Business Information Systems, Istituto E. Fermi, 2017. Italian: native; English: professional, daily use.
+%----------SUMMARY----------
+\section{Summary}
+Senior software engineer with 8+ years building production systems across aviation, high-traffic consumer platforms, and retail. I architect full-stack applications, backend services, and shipped AI/agentic systems. Personal products include AI-powered App Store apps, a Rust/WebAssembly + GPU video editor, and open-source retrieval and MCP tools.\\[2pt]
+{\color{muted}\textit{Public summary. Request access to the detailed CV via email or LinkedIn.}}
+
+%----------TECHNICAL SKILLS----------
+\section{Technical Skills}
+\noindent\textbf{AI \& Agentic Systems:} OpenAI \& Anthropic APIs, Vercel AI SDK, PydanticAI, LLM Agents, Tool Calling, Model Context Protocol (MCP), Structured Outputs, Hybrid RAG (Vector + BM25 + Cross-Encoder Reranking)\\[2pt]
+\textbf{Languages \& Frameworks:} TypeScript, React, Next.js, Node.js, Hono, .NET, PHP, Laravel, Java; Microfrontends, Design Systems, React Native (Expo), Swift/SwiftUI, Electron\\[2pt]
+\textbf{Systems \& Graphics (Projects):} Rust/WebAssembly (wasm-bindgen), C++/WebAssembly (Emscripten), WebGL2, Three.js, Go, Python\\[2pt]
+\textbf{Data \& Infrastructure:} PostgreSQL, Microsoft SQL Server, MySQL, SQLite, LanceDB, Redis, BullMQ, Prisma, Drizzle; Docker, RunPod (GPU Workers), Railway, Vercel, On-Premise CI/CD\\[2pt]
+\textbf{Quality \& Practices:} Vitest, Bun Test, pytest, Playwright, CI/CD, Code Review, Sentry, OAuth/JWT, OWASP, AI-Assisted Engineering (Claude Code, Codex, Cursor)
+
+%----------EXPERIENCE----------
+\section{Experience}
+\roleSummary{Pilatus Aircraft Ltd}{04/2024 -- Present}{Senior Full-Stack Software Engineer}{Switzerland}
+\roleSummary{DonTouch SA}{07/2023 -- 04/2024}{Backend Engineer}{Switzerland}
+\roleSummary{Hexa Credit Care}{11/2019 -- 07/2023}{Senior Full-Stack Developer}{Italy}
+\roleSummary{Galileo SpA}{03/2018 -- 11/2019}{Full-Stack Developer}{Italy}
+
+%----------FEATURED PRODUCTS & OPEN SOURCE----------
+\section{Featured Products \& Open Source}
+\projectLine{\href{https://droneclean.app}{DroneClean}}{Local-first desktop and web video editor for drone/FPV pilots (\href{https://github.com/matteodante/droneclean-studio}{DroneClean Studio}, open-source) with Rust/WebAssembly Gyroflow stabilization, an MCP server for AI editor control, and cloud AI video shadow-removal GPU workers}{Electron, Rust/WASM, MCP, RunPod, Railway, Stripe}
+\projectLine{\href{https://apps.apple.com/us/app/maestro-learn-anything/id6780267046?uo=4}{Maestro}}{Native iOS AI tutor on the App Store: source-grounded lessons, interactive quizzes, spaced review, and tutor chat}{SwiftUI, SwiftData, Hono, Vercel AI SDK}
+\projectLine{\href{https://apps.apple.com/us/app/gymtree-workout-ai-coach/id6761392403?uo=4}{GymTree}}{Solo-built AI fitness platform on the App Store: mobile app, coach web portal, backend API, subscriptions, and AI coach}{Expo, Hono, Prisma, PostgreSQL, Redis, BullMQ, Sentry}
+\projectLine{\href{https://github.com/matteodante/filo}{Filo}}{Experimental self-hosted AI self-reflection agent (CLI \& Telegram, non-clinical) with encrypted longitudinal memory and hybrid retrieval}{Python, PydanticAI}
+\projectLine{\href{https://github.com/matteodante/portico}{Portico}}{Open-source MPL-2.0 library running Direct3D 9 C++ programs in the browser via WebGL2/WebAssembly, tested against real Direct3D 9}{C++, WebGL2, Emscripten}
+\projectLine{\href{https://github.com/matteodante/claude-local-docs}{claude-local-docs}}{Local MCP server for documentation and codebase search with AST-aware chunking, hybrid search, and cross-encoder reranking}{TypeScript, LanceDB}
+\projectLine{\href{https://matteodante.it}{matteodante.it}}{Bilingual (EN/IT) portfolio and playable 3D cockpit CV with a streaming AI assistant}{Next.js, vanilla Three.js, OpenAI}
+
+%----------EDUCATION & LANGUAGES----------
+\section{Education \& Languages}
+\noindent\textbf{Computer Science Studies} \textemdash{} Unitelma Sapienza, Rome (2018--2021)\\[1.5pt]
+\textbf{Diploma in Business Information Systems} \textemdash{} Istituto E. Fermi, Rome (2012--2017)\\[1.5pt]
+\textbf{Languages:} Italian (Native) \textperiodcentered{} English (Professional, daily working language)
+
 \end{document}

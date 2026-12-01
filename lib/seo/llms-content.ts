@@ -27,7 +27,7 @@ export const LLMS_PUBLIC = `# Matteo Dante
 
 Website development, app/software development and AI automation are quoted on request. Scope and price are agreed with Matteo for each project. The website quote defines pages, content, functionality, revisions and any domain, hosting or ongoing management costs. Remote collaboration is available in Italian and English; larger and international businesses are welcome.
 
-Matteo has over eight years of software engineering experience. Public role summaries include Senior Full-Stack Software Engineer at Pilatus Aircraft, Backend Engineer at DonTouch, and Full-Stack Developer at Hexa Credit Care and Galileo. These are roles within company teams, not claims that their entire products were freelance client projects.
+Matteo has over eight years of software engineering experience. Public role summaries include Senior Full-Stack Software Engineer at Pilatus Aircraft, Backend Engineer at DonTouch, Senior Full-Stack Developer at Hexa Credit Care, and Full-Stack Developer at Galileo. These are roles within company teams, not claims that their entire products were freelance client projects.
 
 The detailed CV requires an access code. This file contains public information only; it does not grant access to private CV documents, translations or chat context. Request access directly from Matteo by email or LinkedIn.
 
@@ -46,6 +46,7 @@ ${pageLinks}
 
 ## Personal projects
 
+- [DroneClean](https://droneclean.app): local-first desktop and web video editor for drone/FPV pilots with Rust/WebAssembly stabilization, an MCP server for AI editor control, and a cloud AI video shadow-removal service.
 - [matteodante.it source](${PORTFOLIO_REPO_URL}): this bilingual website with custom animation and a playable 3D cockpit CV.
 - [Cockpit — Italiano](${BASE_URL}/it/cockpit): CV giocabile con profilo pubblico, progetti e assistente AI.
 - [Cockpit — English](${BASE_URL}/en/cockpit): playable CV with a public profile, projects and an AI assistant.

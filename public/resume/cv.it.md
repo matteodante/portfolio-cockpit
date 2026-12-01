@@ -1,6 +1,6 @@
 ---
 name: Matteo Dante
-title: Senior Software Engineer · Full-Stack & Backend
+title: Senior Software Engineer · Sistemi AI & Full-Stack
 location: Svizzera
 email: matteo.dante659@gmail.com
 website: https://matteodante.it
@@ -12,84 +12,77 @@ note: Questa è una sintesi pubblica. Il CV dettagliato è disponibile con un co
 
 # Matteo Dante
 
-**Senior Software Engineer · Full-Stack & Backend**
+**Senior Software Engineer · Sistemi AI & Full-Stack**
 
-Svizzera · 1998 · matteo.dante659@gmail.com · [matteodante.it](https://matteodante.it)
+Svizzera / UE · matteo.dante659@gmail.com · [matteodante.it](https://matteodante.it)
 [GitHub](https://github.com/matteodante) · [LinkedIn](https://linkedin.com/in/matteo-dante-3705b5164)
 
 ---
 
 ## Profilo
 
-Senior software engineer con oltre 8 anni tra aviazione, piattaforme consumer e retail. Progetto applicazioni web e servizi backend. Realizzo in autonomia due app su App Store e strumenti open source per AI e ricerca documentale, e una libreria che porta nel browser programmi C++ per Windows.
+Senior software engineer con oltre 8 anni di esperienza su sistemi in produzione tra aviazione, piattaforme consumer ad alto traffico e retail. Progetto applicazioni full-stack, servizi backend e sistemi AI e agentici operativi. Tra i prodotti personali figurano app su App Store basate su AI, un editor video in Rust/WebAssembly con worker GPU e strumenti open source per retrieval e MCP.
 
 ---
 
-## Competenze (alto livello)
+## Competenze Tecniche (alto livello)
 
-**Web e backend**: TypeScript, Node.js, PHP, .NET, Java; React, Next.js, Laravel, microfrontend
+**AI e Sistemi Agentici**: API OpenAI e Anthropic, Vercel AI SDK, PydanticAI, Agenti LLM, Tool Calling, Model Context Protocol (MCP), Output Strutturati, RAG Ibrido (Vector + BM25 + Cross-Encoder Reranking)
 
-**Progetti personali**: Go, Python, Swift/SwiftUI, C++/WebAssembly (Emscripten), React Native (Expo), Three.js/WebGL
+**Linguaggi e Framework**: TypeScript, React, Next.js, Node.js, Hono, .NET, PHP, Laravel, Java; Microfrontend, Design System, React Native (Expo), Swift/SwiftUI, Electron
 
-**Dati e infrastruttura**: PostgreSQL, MySQL, SQL Server, SQLite, Redis, BullMQ; Docker, Vercel, Railway, on-premise
+**Sistemi e Grafica (Progetti)**: Rust/WebAssembly (wasm-bindgen), C++/WebAssembly (Emscripten), WebGL2, Three.js, Go, Python
 
-**AI e retrieval**: API OpenAI/Anthropic, tool calling, MCP, output strutturati, RAG e reranking
+**Dati e Infrastruttura**: PostgreSQL, Microsoft SQL Server, MySQL, SQLite, LanceDB, Redis, BullMQ, Prisma, Drizzle; Docker, RunPod (GPU Worker), Railway, Vercel, CI/CD On-Premise
 
-**Qualità e sicurezza**: Vitest, Bun test, pytest, test Go, Playwright, CI; Sentry, OAuth/JWT
-
-**Sviluppo assistito da AI**: Claude Code, Codex, Cursor; code review e test
+**Qualità e Ingegneria**: Vitest, Bun Test, pytest, Playwright, CI/CD, Code Review, Sentry, OAuth/JWT, OWASP, Sviluppo Assistito da AI (Claude Code, Codex, Cursor)
 
 ---
 
 ## Esperienza (sintesi)
 
-- **Pilatus Aircraft Ltd**, Svizzera — Senior Full-Stack Software Engineer · 04/2024–Presente
+- **Pilatus Aircraft Ltd**, Svizzera — Senior Full-Stack Software Engineer · 04/2024–Oggi
 - **DonTouch SA**, Svizzera — Backend Engineer · 07/2023–04/2024
-- **Hexa Credit Care**, Italia — Full-Stack Developer · 11/2019–07/2023
+- **Hexa Credit Care**, Italia — Senior Full-Stack Developer · 11/2019–07/2023
 - **Galileo SpA**, Italia — Full-Stack Developer · 03/2018–11/2019
 
 > Descrizioni dettagliate, scope, dimensione del team e responsabilità tecniche per ogni ruolo sono disponibili con un codice di accesso. Contatta Matteo via email o LinkedIn per richiederlo.
 
 ---
 
-## Progetti rilevanti
+## Prodotti e Open Source in Evidenza
 
-Progetti personali, sviluppati in autonomia. Therapist è sperimentale e non è un prodotto clinico.
+Prodotti personali e progetti open source, sviluppati in autonomia. Filo è un software sperimentale di autoriflessione, non un prodotto clinico.
+
+**[DroneClean](https://droneclean.app)**
+Editor video local-first desktop e web per piloti drone/FPV ([DroneClean Studio](https://github.com/matteodante/droneclean-studio), open source) con stabilizzazione Gyroflow in Rust/WebAssembly, server MCP per controllo via agenti AI e servizio cloud di rimozione delle ombre dai video su GPU. Electron, Rust/WASM, MCP, RunPod, Railway, Stripe.
 
 **[Maestro](https://apps.apple.com/it/app/maestro-impara-tutto/id6780267046?uo=4)**
-Tutor AI iOS su App Store: lezioni con fonti, quiz e chat. SwiftUI, SwiftData.
+Tutor AI nativo iOS su App Store: lezioni ancorate a fonti, quiz interattivi, ripasso spaziato e chat contestuale. SwiftUI, SwiftData, Hono, Vercel AI SDK.
 
 **[GymTree](https://apps.apple.com/it/app/gymtree-palestra-coach-ai/id6761392403?uo=4)**
-App fitness su App Store: backend, web coach, app mobile, abbonamenti e coach AI. Expo, Hono.
+Piattaforma fitness AI su App Store sviluppata in autonomia: app mobile, portale web coach, API backend, abbonamenti e coach AI. Expo, Hono, Prisma, PostgreSQL, Redis, BullMQ, Sentry.
+
+**[Filo](https://github.com/matteodante/filo)**
+Agente sperimentale self-hosted per autoriflessione (CLI e Telegram, non clinico) con memoria longitudinale cifrata e retrieval ibrido. Python, PydanticAI.
 
 **[Portico](https://github.com/matteodante/portico)**
-Libreria open source (MPL-2.0): porta nel browser programmi C++ Direct3D 9 dal sorgente, verificata contro il Direct3D 9 reale. C++, WebGL2.
+Libreria open source (MPL-2.0) per eseguire programmi C++ Direct3D 9 nel browser via WebGL2/WebAssembly, testata rispetto a Direct3D 9 reale. C++, WebGL2, Emscripten.
 
 **[claude-local-docs](https://github.com/matteodante/claude-local-docs)**
-Server MCP per documentazione e codice: ricerca ibrida, reranking e indicizzazione incrementale. TypeScript, LanceDB.
-
-**[Miniform](https://github.com/matteodante/miniform)**
-Inbox per form con allegati, retry webhook/email e test unitari, di integrazione ed end-to-end. Go, SQLite.
-
-**[Therapist](https://github.com/matteodante/therapist)**
-Agente sperimentale di autoriflessione: memoria cifrata, output validati e test. Python, PydanticAI.
+Server MCP locale per ricerca su documentazione e codice con chunking AST-aware, ricerca ibrida e cross-encoder reranking. TypeScript, LanceDB.
 
 **[matteodante.it](https://matteodante.it)**
-CV giocabile in italiano/inglese e assistente AI in streaming. Next.js, Three.js vanilla, OpenAI.
+Portfolio bilingue (IT/EN) e CV giocabile 3D con assistente AI in streaming. Next.js, Three.js vanilla, OpenAI.
 
 ---
 
-## Formazione
+## Formazione e Lingue
 
-- **Laurea in Informatica**, Università Telematica Unitelma Sapienza, Roma · 2018–2021 (non completata)
-- **Diploma in Sistemi Informativi Aziendali**, Istituto E. Fermi · 2012–2017
-
----
-
-## Lingue
-
-- **Italiano**: madrelingua
-- **Inglese**: livello professionale, lingua di lavoro quotidiana
+- **Studi in Informatica**, Unitelma Sapienza, Roma · 2018–2021
+- **Diploma in Sistemi Informativi Aziendali**, Istituto E. Fermi, Roma · 2012–2017
+- **Italiano**: Madrelingua
+- **Inglese**: Professionale, lingua di lavoro quotidiana
 
 ---
 
