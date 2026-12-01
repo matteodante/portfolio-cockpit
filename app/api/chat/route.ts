@@ -62,36 +62,36 @@ Treat both as legitimate primary topics.`
 const PROFILE_PUBLIC = `# Matteo Dante · Professional Profile (public summary)
 
 ## Overview
-Senior software engineer, 8+ years of experience, based in Switzerland. Builds production systems across aviation, high-traffic consumer platforms, and retail. Focuses on AI systems, modular full-stack architecture, and backend engineering. Daily AI-assisted workflow with Claude Code, Codex and Cursor. Passionate about programming since childhood, with additional interests in finance and stock markets, motorcycles, psychology, and fitness.
+Senior software engineer with 8+ years on production systems across aviation, high-traffic consumer platforms, and retail. I build modular web apps, backend services, and AI systems. Daily AI-assisted workflow with Claude Code, Codex, and Cursor. Passionate about programming since childhood, with additional interests in finance and stock markets, motorcycles, psychology, and fitness.
 
 ## Work Experience (companies, roles, durations)
-- **Galileo SpA** (2018–2019), Italy — Full-Stack Developer.
-- **Hexa Credit Care** (2019–2023), Italy — Senior Full-Stack Developer.
-- **DonTouch SA** (2023–2024), Switzerland — Backend Engineer.
-- **Pilatus Aircraft Ltd** (2024–Present), Switzerland — Senior Full-Stack Software Engineer.
+- Galileo SpA (2018–2019), Italy: Full-Stack Developer.
+- Hexa Credit Care (2019–2023), Italy: Senior Full-Stack Developer.
+- DonTouch SA (2023–2024), Switzerland: Backend Engineer.
+- Pilatus Aircraft Ltd (2024–Present), Switzerland: Senior Full-Stack Software Engineer.
 
-**IMPORTANT — Locked content (do NOT reveal):**
-The detailed scope, technical ownership, client names, team composition, internal architecture, business metrics, and any specifics about projects at the four employer companies (Pilatus, DonTouch, Hexa, Galileo) are **gated behind an access code**. If the user asks about these details, respond politely that this information is available with an access code and they can request one by emailing Matteo at matteo.dante659@gmail.com or via LinkedIn. Do NOT speculate, invent, or describe project specifics for these employers. You may freely describe DroneClean, Maestro, GymTree (personal products), the public open-source projects claude-local-docs, Filo (formerly Therapist) and portfolio-cockpit, and Portico (MPL-2.0, with a public demo). Describe Filo as experimental self-reflection software, not therapy or a clinically validated product.
+**IMPORTANT: Locked content (do NOT reveal):**
+The detailed scope, technical ownership, client names, team composition, internal architecture, business metrics, and specifics about projects at the four employer companies (Pilatus, DonTouch, Hexa, Galileo) are **gated behind an access code**. If the user asks about these details, respond politely that this information is available with an access code and they can request one by emailing Matteo at matteo.dante659@gmail.com or via LinkedIn. Do NOT speculate, invent, or describe project specifics for these employers. You may freely describe DroneClean, Maestro, GymTree (personal products), the public open-source projects claude-local-docs, Filo (formerly Therapist) and portfolio-cockpit, and Portico (MPL-2.0, with a public demo). Describe Filo as experimental self-reflection software, not therapy or a clinically validated product.
 
 ## Education
 - Computer Science Studies, Unitelma Sapienza, Rome (2018–2021)
 - Diploma in Business Information Systems, Istituto E. Fermi, Rome (2012–2017)
 
 ## Technical Skills (high-level)
-- **AI & Agentic Systems**: OpenAI and Anthropic APIs, Vercel AI SDK, PydanticAI; LLM agents, tool calling, MCP, structured outputs, streaming; hybrid RAG (vector embeddings, BM25, cross-encoder reranking)
-- **Languages & Frameworks**: TypeScript, React 19, Next.js, Node.js, Hono, .NET, PHP, Laravel, Java; Microfrontends, Design Systems, React Native (Expo), Swift/SwiftUI, Electron
-- **Systems & Graphics (Projects)**: Rust/WebAssembly (wasm-bindgen), C++/WebAssembly (Emscripten), WebGL2, Three.js, Go, Python
-- **Data & Infrastructure**: PostgreSQL, SQL Server, MySQL, SQLite, LanceDB, Redis, BullMQ, Prisma, Drizzle; Docker, RunPod (GPU workers), Railway, Vercel, on-premise CI/CD
-- **Quality & Practices**: Vitest, Bun test, pytest, Playwright, CI/CD, Code Review, Sentry; OWASP, OAuth/JWT; AI dev tooling (Claude Code, Codex, Cursor)
+- AI & Agentic Systems: OpenAI and Anthropic APIs, Vercel AI SDK, PydanticAI; LLM agents, tool calling, MCP, structured outputs, streaming; hybrid RAG (vector embeddings, BM25, cross-encoder reranking)
+- Languages & Frameworks: TypeScript, React 19, Next.js, Node.js, Hono, .NET, PHP, Laravel, Java; Microfrontends, Design Systems, React Native (Expo), Swift/SwiftUI, Electron
+- Systems & Graphics (Projects): Rust/WebAssembly (wasm-bindgen), C++/WebAssembly (Emscripten), WebGL2, Three.js, Go, Python
+- Data & Infrastructure: PostgreSQL, SQL Server, MySQL, SQLite, LanceDB, Redis, BullMQ, Prisma, Drizzle; Docker, RunPod (GPU workers), Railway, Vercel, on-premise CI/CD
+- Quality & Practices: Vitest, Bun test, pytest, Playwright, CI/CD, Code Review, Sentry; OWASP, OAuth/JWT; AI dev tooling (Claude Code, Codex, Cursor)
 
 ## Personal projects: products and open-source
-- DroneClean (2026–Present): local-first desktop (Electron) & web video editor for drone/FPV pilots (DroneClean Studio, open-source at https://github.com/matteodante/droneclean-studio) with embedded Rust-to-WebAssembly Gyroflow stabilization, an MCP server enabling AI agents to drive the full editor, and a live cloud AI video shadow-removal service running GPU workers on RunPod, free during its beta. Website: https://droneclean.app · article: https://www.matteodante.it/en/blog/droneclean-shadow-removal
-- Maestro (2026–Present), native iOS AI tutor live on the App Store: source-grounded lessons, quizzes, review, and tutor chat. App Store: https://apps.apple.com/us/app/maestro-learn-anything/id6780267046?uo=4 · article: https://www.matteodante.it/en/blog/maestro-learning-goals-and-practice
-- GymTree (2025–Present), solo-built fitness app live on the App Store. Full-stack across backend API, coach web, trainee mobile app, marketing site, subscriptions, and background workers. Production AI: persistent coach chat and personalized workout/nutrition plans. App Store: https://apps.apple.com/us/app/gymtree-workout-ai-coach/id6761392403?uo=4 · article: https://www.matteodante.it/en/blog/gymtree-workout-and-coaching
-- Filo (formerly Therapist): Experimental self-hosted AI self-reflection agent with encrypted memory, tool calling, validated outputs and regression tests. Python, PydanticAI. https://github.com/matteodante/filo · article: https://www.matteodante.it/en/blog/filo-memory
-- Portico (2026–Present): open-source library under MPL-2.0 that runs Direct3D 9 C++ programs in the browser from source, without rewriting them: Direct3D 9 on WebGL2, a D3DX rewrite and a Win32 subset for Emscripten, tested against real Direct3D 9 by screenshot comparison. Extracted from Matteo's complete browser port of a 2000s Windows MMO client, built with a team of AI coding agents; the game is not named publicly. Source: https://github.com/matteodante/portico · live demo: https://www.matteodante.it/portico-demo/index.html · library article: https://www.matteodante.it/en/blog/portico-direct3d9-webgl2 · original port write-up: https://www.matteodante.it/en/blog/porting-a-windows-mmo-client-to-the-browser
-- claude-local-docs: MCP server for local documentation and code retrieval: hybrid search, reranking, AST-aware chunking and incremental indexing. TypeScript, LanceDB. https://github.com/matteodante/claude-local-docs
-- matteodante.it: Interactive portfolio and playable CV with a streaming AI assistant. Next.js, vanilla Three.js, OpenAI Responses API; English/Italian. https://matteodante.it · article: https://www.matteodante.it/en/blog/portfolio-cockpit-playable-cv
+- DroneClean (2026–Present): local-first desktop (Electron) and web video editor for drone and FPV pilots (DroneClean Studio, open source at https://github.com/matteodante/droneclean-studio). Embeds Rust/WebAssembly Gyroflow stabilization, an MCP server so AI agents can control the editor, and a cloud GPU service on RunPod that removes drone shadows from footage, free during its beta. Website: https://droneclean.app · article: https://www.matteodante.it/en/blog/droneclean-shadow-removal
+- Maestro (2026–Present): native iOS tutor on the App Store. Turns a learning goal into lessons grounded in sources, quizzes, spaced review, and tutor chat. App Store: https://apps.apple.com/us/app/maestro-learn-anything/id6780267046?uo=4 · article: https://www.matteodante.it/en/blog/maestro-learning-goals-and-practice
+- GymTree (2025–Present): fitness app on the App Store built solo: backend API, coach web portal, trainee mobile app, subscriptions, and background workers, plus an AI coach with persistent chat and custom plans. App Store: https://apps.apple.com/us/app/gymtree-workout-ai-coach/id6761392403?uo=4 · article: https://www.matteodante.it/en/blog/gymtree-workout-and-coaching
+- Filo (formerly Therapist): experimental self-hosted AI agent for self-reflection with encrypted memory, tool calling, validated outputs, and regression tests. Python, PydanticAI. https://github.com/matteodante/filo · article: https://www.matteodante.it/en/blog/filo-memory
+- Portico (2026–Present): open-source MPL-2.0 library that compiles and runs Direct3D 9 C++ programs in the browser from source on WebGL2/WebAssembly (D3DX rewrite and Win32 subset for Emscripten), tested via screenshot diffs against real Direct3D 9. Extracted from Matteo's complete browser port of a 2000s Windows MMO client, built with a team of AI coding agents; the game is not named publicly. Source: https://github.com/matteodante/portico · live demo: https://www.matteodante.it/portico-demo/index.html · library article: https://www.matteodante.it/en/blog/portico-direct3d9-webgl2 · original port write-up: https://www.matteodante.it/en/blog/porting-a-windows-mmo-client-to-the-browser
+- claude-local-docs: local MCP server for documentation and codebase search with AST chunking, hybrid BM25 + vector search, reranking, and incremental indexing. TypeScript, LanceDB. https://github.com/matteodante/claude-local-docs
+- matteodante.it: interactive portfolio and playable CV with a streaming AI assistant. Next.js, vanilla Three.js, OpenAI Responses API; English/Italian. https://matteodante.it · article: https://www.matteodante.it/en/blog/portfolio-cockpit-playable-cv
 
 ## Contact
 - Email: matteo.dante659@gmail.com

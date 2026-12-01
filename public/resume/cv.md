@@ -7,7 +7,7 @@ website: https://matteodante.it
 github: https://github.com/matteodante
 linkedin: https://linkedin.com/in/matteo-dante-3705b5164
 years_experience: 8+
-note: This is a public summary. Detailed CV is available with an access code — contact Matteo to request one.
+note: This is a public summary. The full CV requires an access code; email or message Matteo on LinkedIn to request one.
 ---
 
 # Matteo Dante
@@ -21,7 +21,7 @@ Switzerland / EU · matteo.dante659@gmail.com · [matteodante.it](https://matteo
 
 ## Summary
 
-Senior software engineer with 8+ years building production systems across aviation, high-traffic consumer platforms, and retail. I architect full-stack applications, backend services, and shipped AI/agentic systems. Personal products include AI-powered App Store apps, a Rust/WebAssembly + GPU video editor, and open-source retrieval and MCP tools.
+Senior software engineer with 8+ years on production systems across aviation, high-traffic consumer platforms, and retail. I build modular web apps, backend services, and AI systems. Outside work I ship App Store apps, a Rust/WebAssembly video editor with GPU workers, and open-source MCP and retrieval tools.
 
 ---
 
@@ -41,36 +41,36 @@ Senior software engineer with 8+ years building production systems across aviati
 
 ## Experience (summary)
 
-- **Pilatus Aircraft Ltd**, Switzerland — Senior Full-Stack Software Engineer · 04/2024–Present
-- **DonTouch SA**, Switzerland — Backend Engineer · 07/2023–04/2024
-- **Hexa Credit Care**, Italy — Senior Full-Stack Developer · 11/2019–07/2023
-- **Galileo SpA**, Italy — Full-Stack Developer · 03/2018–11/2019
+- **Pilatus Aircraft Ltd**, Switzerland (Senior Full-Stack Software Engineer, 04/2024–Present)
+- **DonTouch SA**, Switzerland (Backend Engineer, 07/2023–04/2024)
+- **Hexa Credit Care**, Italy (Senior Full-Stack Developer, 11/2019–07/2023)
+- **Galileo SpA**, Italy (Full-Stack Developer, 03/2018–11/2019)
 
-> Detailed descriptions, scope, team sizes, and technical ownership for each role are available with an access code. Contact Matteo via email or LinkedIn to request one.
+> Detailed scope, team sizes, and technical ownership for each role require an access code. Contact Matteo via email or LinkedIn to request one.
 
 ---
 
 ## Featured Products & Open Source
 
-Personal products and open-source projects, developed independently. Filo is experimental self-reflection software, not a clinical product.
+Personal products and open-source projects built solo. Filo is experimental self-reflection software, not a clinical product.
 
 **[DroneClean](https://droneclean.app)**
-Local-first desktop and web video editor for drone/FPV pilots ([DroneClean Studio](https://github.com/matteodante/droneclean-studio), open-source) with embedded Rust-to-WebAssembly Gyroflow stabilization, an MCP server enabling AI agents to drive the full editor, and a live cloud AI video shadow-removal service running GPU workers on RunPod. Electron, Rust/WASM, MCP, RunPod, Railway, Stripe.
+Local-first desktop and web video editor for drone pilots ([DroneClean Studio](https://github.com/matteodante/droneclean-studio), open source) with Rust/WebAssembly Gyroflow stabilization, an MCP server for AI editor control, and a cloud GPU service on RunPod that removes drone shadows from footage. Electron, Rust/WASM, MCP, RunPod, Railway, Stripe.
 
 **[Maestro](https://apps.apple.com/us/app/maestro-learn-anything/id6780267046?uo=4)**
-Native iOS AI tutor on the App Store: source-grounded lessons, interactive quizzes, spaced review, and tutor chat. SwiftUI, SwiftData, Hono, Vercel AI SDK.
+Native iOS tutor on the App Store: lessons grounded in sources, quizzes, spaced review, and tutor chat. SwiftUI, SwiftData, Hono, Vercel AI SDK.
 
 **[GymTree](https://apps.apple.com/us/app/gymtree-workout-ai-coach/id6761392403?uo=4)**
-Solo-built AI fitness platform on the App Store: mobile app, coach web portal, backend API, subscriptions, and AI coach. Expo, Hono, Prisma, PostgreSQL, Redis, BullMQ, Sentry.
+Fitness platform on the App Store built solo: mobile app, coach web portal, backend API, subscriptions, and AI coach. Expo, Hono, Prisma, PostgreSQL, Redis, BullMQ, Sentry.
 
 **[Filo](https://github.com/matteodante/filo)**
-Experimental self-hosted AI self-reflection agent (CLI & Telegram, non-clinical) with encrypted longitudinal memory and hybrid retrieval. Python, PydanticAI.
+Experimental self-hosted AI agent for self-reflection (CLI and Telegram, non-clinical) with encrypted memory and hybrid search. Python, PydanticAI.
 
 **[Portico](https://github.com/matteodante/portico)**
-Open-source library (MPL-2.0): runs Direct3D 9 C++ programs in the browser via WebGL2/WebAssembly, tested against real Direct3D 9. C++, WebGL2, Emscripten.
+Open-source MPL-2.0 library that compiles and runs Direct3D 9 C++ programs in the browser on WebGL2/WebAssembly, tested via screenshot diffs against real Direct3D 9. C++, WebGL2, Emscripten.
 
 **[claude-local-docs](https://github.com/matteodante/claude-local-docs)**
-Local MCP server for documentation and codebase search with AST-aware chunking, hybrid search, and cross-encoder reranking. TypeScript, LanceDB.
+Local MCP server for documentation and codebase search with AST chunking, hybrid search, and reranking. TypeScript, LanceDB.
 
 **[matteodante.it](https://matteodante.it)**
 Bilingual (EN/IT) portfolio and playable 3D cockpit CV with a streaming AI assistant. Next.js, vanilla Three.js, OpenAI.
@@ -79,13 +79,13 @@ Bilingual (EN/IT) portfolio and playable 3D cockpit CV with a streaming AI assis
 
 ## Education & Languages
 
-- **Computer Science Studies**, Unitelma Sapienza, Rome · 2018–2021
-- **Diploma in Business Information Systems**, Istituto E. Fermi, Rome · 2012–2017
+- **Computer Science Studies**, Unitelma Sapienza, Rome (2018–2021)
+- **Diploma in Business Information Systems**, Istituto E. Fermi, Rome (2012–2017)
 - **Italian**: Native
-- **English**: Professional, daily working language
+- **English**: Daily working language
 
 ---
 
 ## Contact
 
-Request the detailed CV at matteo.dante659@gmail.com or via LinkedIn.
+Request the full CV at matteo.dante659@gmail.com or via LinkedIn.
