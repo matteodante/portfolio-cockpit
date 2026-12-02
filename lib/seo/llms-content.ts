@@ -29,7 +29,7 @@ export const LLMS_PUBLIC = `# Matteo Dante
 
 Website development, app/software development and AI automation are quoted on request. Scope and price are agreed with Matteo for each project. The website quote defines pages, content, functionality, revisions and any domain, hosting or ongoing management costs. Remote collaboration is available in Italian and English; larger and international businesses are welcome.
 
-Matteo has over eight years of software engineering experience. Public role summaries include Senior Full-Stack Software Engineer at Pilatus Aircraft, Backend Engineer at DonTouch, and Full-Stack Developer at Hexa Credit Care and Galileo. These are roles within company teams, not claims that their entire products were freelance client projects.
+Matteo has over eight years of software engineering experience. Public role summaries include Senior Full-Stack Software Engineer at Pilatus Aircraft, Backend Engineer at DonTouch, Senior Full-Stack Developer at Hexa Credit Care, and Full-Stack Developer at Galileo. These are roles within company teams, not claims that their entire products were freelance client projects.
 
 The detailed CV requires an access code. This file contains public information only; it does not grant access to private CV documents, translations or chat context. Request access directly from Matteo by email or LinkedIn.
 
@@ -48,11 +48,11 @@ ${pageLinks}
 
 ## Personal projects
 
+- [DroneClean Studio](${DRONECLEAN_URL}): free native desktop video editor for drone and FPV footage on macOS and Windows (Rust, wgpu, FFmpeg, Electron), with Gyroflow stabilization, 10-bit color, optical-flow slow motion, GPU vector motion blur, MCP server for AI agents, and optional cloud shadow removal.
+- [video-editor](${VIDEO_EDITOR_REPO_URL}): open-source Rust, wgpu, and FFmpeg 10-bit desktop video editor engine, Electron app, and MCP server (AGPL-3.0-or-later / Commercial) behind DroneClean Studio.
 - [matteodante.it source](${PORTFOLIO_REPO_URL}): this bilingual website with custom animation and a playable 3D cockpit CV.
 - [Cockpit — Italiano](${BASE_URL}/it/cockpit): CV giocabile con profilo pubblico, progetti e assistente AI.
 - [Cockpit — English](${BASE_URL}/en/cockpit): playable CV with a public profile, projects and an AI assistant.
-- [DroneClean Studio](${DRONECLEAN_URL}): free native desktop video editor for drone and FPV footage on macOS and Windows (Gyroflow stabilization, 10-bit color, optical-flow slow motion, GPU motion blur, MCP control), with optional cloud shadow removal.
-- [video-editor](${VIDEO_EDITOR_REPO_URL}): open-source Rust, wgpu, and FFmpeg 10-bit video editor engine, desktop shell, and MCP server (AGPL-3.0-or-later / Commercial) behind DroneClean Studio.
 - [Maestro: Learn Anything](${MAESTRO_APP_STORE_URL}): personal iOS learning app with AI-assisted lessons, quizzes and tutor chat.
 - [GymTree: Workout & AI Coach](${GYMTREE_APP_STORE_URL}): personal fitness app with coaching and AI features.
 - [claude-local-docs](${CLAUDE_LOCAL_DOCS_REPO_URL}): open-source documentation search tooling using local indexing and retrieval.

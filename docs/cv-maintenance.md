@@ -1,51 +1,73 @@
 # CV maintenance
 
-Confirmed on 2026-10-05: keep the CV general, in English and Italian, with
-one A4 page per PDF and the original `public/images/profile-pic.jpeg`.
-The October 5 refinement uses 10pt body text, concise project descriptions
-and a consistent first-person summary. Keep all seven selected projects (Portico added on 2026-10-16 at the owner's request).
-The owner requested restoring Java in the existing skill lists. Do not infer
-Java work experience or projects from this entry.
+Keep the CV in English and Italian, preserving `public/images/profile-pic.jpeg`
+in the standard CH/EU versions while maintaining ATS-safe no-photo variants for
+blind/international portals.
+
+- **Full private CV** (`private-src/cv-{en,it}.pdf` and `cv-{en,it}-nophoto.pdf`):
+  2 A4 pages, balanced without splitting a role header from its bullets.
+- **Public summary CV** (`public/resume/cv-{en,it}.pdf`): 1 A4 page, skeletal
+  employer list only (no employer bullets, metrics, client names, internal
+  architectures, permit status, or notice period).
+- **Headline**: `Senior Software Engineer · AI Systems & Full-Stack` (IT:
+  `Senior Software Engineer · Sistemi AI & Full-Stack`).
+- **Education**: keep neutral (`Computer Science Studies — Unitelma Sapienza,
+  Rome (2018–2021)` / `Studi in Informatica — Unitelma Sapienza, Roma
+  (2018–2021)`).
+- Keep **Java** in the skill lists (do not infer Java employer roles).
 
 ## Sources and privacy
 
 - Public summaries: `public/resume/cv.md`, `cv.it.md`, and `cv-{en,it}.tex`.
-- Full CV: ignored `private-src/cv-{en,it}.{md,tex}`.
+- Full CV: ignored `private-src/cv-{en,it}.{md,tex}` and
+  `private-src/cv-{en,it}-nophoto.tex` (wraps `cv-{en,it}.tex` with `\def\NOPHOTO{}`).
 - Assistant: `PROFILE_PUBLIC` in `app/api/chat/route.ts` and the ignored
   `private-src/chat-profile.md`.
+- Private cockpit translations: `private-src/{en,it}.private.json`.
 - Public skill labels: `lib/i18n/translations/{en,it}.json`.
 
 The `.enc` blobs are the source of truth for private content: before editing
 on a machine whose `private-src/` may be older, decrypt the current blobs
-into it first, or re-encrypting will drop later changes (the Portico update
-of 2026-10-16 was made from the blobs and rebuilt LaTeX).
+into it first, or re-encrypting will drop later changes.
 
-Keep professional roles separate from personal projects. Go, Python and
-Swift are evidenced by personal projects. The current project selection is
-Maestro, GymTree, Portico, claude-local-docs, Miniform, Therapist and the
-portfolio. C++/WebAssembly is evidenced by Portico, public under MPL-2.0 since 2026-10-18:
-link its repository (`https://github.com/matteodante/portico`); its live demo remains on this site. Portico came out of a
-private browser port of a Windows MMO client: do not name that game.
-Describe Therapist as experimental. Keep detailed employer scope and
-metrics in the full CV only.
+Keep professional roles separate from personal projects. Go, Python, Rust and
+Swift are evidenced by personal projects. The current project selection is:
 
-Cockpit navigation lists every CV section in the menu. Experience contains
-four employers; GymTree belongs to personal projects. The homepage offers
-a direct public PDF link; full downloads continue to require access.
+- Featured products: **DroneClean**, **Maestro**, **GymTree**
+- Selected open source: **Filo** (experimental self-reflection software,
+  non-clinical), **Portico** (MPL-2.0; do not name the underlying Windows MMO
+  game), **claude-local-docs**, **matteodante.it**
+
+PiùUDITO is intentionally excluded from the CV. Keep detailed employer scope,
+client names, team sizes, citizenship/work-permit status, notice period, and
+internal metrics in the private CV/profile only.
 
 ## Compile and verify
 
-Use Tectonic from each source directory, so the relative photo path resolves:
+All `.tex` files use XeTeX (`fontspec` + `texgyreheros` with
+`Ligatures=NoCommon`), linear `\roleHeader` / `\roleSummary` paragraphs (never
+`tabular*` for experience headings), and plain text contact links (no icon
+fonts) so `pdftotext` preserves linear reading order with zero ligature or
+glyph artifacts.
+
+Use Tectonic from each source directory so relative photo paths resolve:
 
 ```sh
-(cd private-src && tectonic cv-en.tex && tectonic cv-it.tex)
+(cd private-src && tectonic cv-en.tex && tectonic cv-en-nophoto.tex && tectonic cv-it.tex && tectonic cv-it-nophoto.tex)
 (cd public/resume && tectonic cv-en.tex && tectonic cv-it.tex)
 ```
 
-For each PDF, check `pdfinfo` reports one page, extract the text with
-`pdftotext`, then render with `pdftoppm` and inspect the whole page for
-clipping, spacing, accents and readable text. Keep private renders under
-the ignored `private-src/` directory. Only after verification, run:
+For each PDF:
+1. Check `pdfinfo` reports 2 pages for `private-src/` PDFs and 1 page for
+   `public/resume/` PDFs.
+2. Extract text with `pdftotext <file>.pdf -` and verify linear reading order,
+   zero `[\uFB00-\uFB06]` ligatures, zero icon-font artifacts, and no private
+   employer details leaked into `public/resume/`.
+3. Inspect the rendered PDF pages visually for clipping, spacing, accents, and
+   page-break balance. Keep any private renders under the ignored
+   `private-src/` directory.
+
+Only after verification, run:
 
 ```sh
 bun run encrypt:private

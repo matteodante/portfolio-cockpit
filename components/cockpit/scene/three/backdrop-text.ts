@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import helvetikerBold from 'three/examples/fonts/helvetiker_bold.typeface.json'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
 import { type Font, FontLoader } from 'three/examples/jsm/loaders/FontLoader.js'
+import helvetikerBold from '@/assets/fonts/helvetiker-bold.typeface.json'
 
 type BackdropTextBundle = {
   mesh: THREE.Mesh
