@@ -10,6 +10,7 @@ import {
   MAESTRO_APP_STORE_URL,
   PORTFOLIO_REPO_URL,
   PORTICO_REPO_URL,
+  VIDEO_EDITOR_REPO_URL,
 } from '@/lib/constants/contact'
 import { type TranslationKey, useT } from '@/lib/i18n'
 import SectionCard from '../primitives/section-card'
@@ -29,6 +30,13 @@ const PROJECTS: readonly Project[] = [
     badgeKey: 'projects.droneclean.badge',
     href: DRONECLEAN_URL,
     linkKey: 'projects.droneclean.link',
+  },
+  {
+    titleKey: 'projects.videoEditor.title',
+    descKey: 'projects.videoEditor.desc',
+    badgeKey: 'projects.videoEditor.badge',
+    href: VIDEO_EDITOR_REPO_URL,
+    linkKey: 'projects.videoEditor.link',
   },
   {
     titleKey: 'projects.maestro.title',

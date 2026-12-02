@@ -21,7 +21,7 @@ Svizzera / UE · matteo.dante659@gmail.com · [matteodante.it](https://matteodan
 
 ## Profilo
 
-Sviluppatore software con oltre 8 anni di esperienza su sistemi in produzione tra aviazione, piattaforme consumer ad alto traffico e retail. Lavoro su backend, frontend e sistemi AI. Fuori dal lavoro pubblico app su App Store, un editor video in Rust/WebAssembly con worker GPU e strumenti open source per MCP e ricerca documentale.
+Sviluppatore software con oltre 8 anni di esperienza su sistemi in produzione tra aviazione, piattaforme consumer ad alto traffico e retail. Lavoro su backend, frontend e sistemi AI. Fuori dal lavoro pubblico app su App Store, un editor video desktop nativo in Rust/wgpu con worker GPU e strumenti open source per MCP e ricerca documentale.
 
 ---
 
@@ -31,7 +31,7 @@ Sviluppatore software con oltre 8 anni di esperienza su sistemi in produzione tr
 
 **Linguaggi e Framework**: TypeScript, React, Next.js, Node.js, Hono, .NET, PHP, Laravel, Java; Microfrontend, Design System, React Native (Expo), Swift/SwiftUI, Electron
 
-**Sistemi e Grafica**: Rust/WebAssembly (wasm-bindgen), C++/WebAssembly (Emscripten), WebGL2, Three.js, Go, Python
+**Sistemi e Grafica**: Rust (wgpu, FFmpeg, WebAssembly), C++/WebAssembly (Emscripten), WebGL2, Three.js, Go, Python
 
 **Dati e Infrastruttura**: PostgreSQL, Microsoft SQL Server, MySQL, SQLite, LanceDB, Redis, BullMQ, Prisma, Drizzle; Docker, RunPod (GPU Worker), Railway, Vercel, CI/CD On-Premise
 
@@ -54,8 +54,8 @@ Sviluppatore software con oltre 8 anni di esperienza su sistemi in produzione tr
 
 Prodotti personali e progetti open source sviluppati da solo. Filo è un software sperimentale per autoriflessione, non un prodotto clinico.
 
-**[DroneClean](https://droneclean.app)**
-Editor video local-first desktop e web per piloti drone e FPV ([DroneClean Studio](https://github.com/matteodante/droneclean-studio), open source) con stabilizzazione Gyroflow in Rust/WebAssembly, server MCP per agenti AI e servizio cloud su GPU che rimuove l'ombra del drone dai video. Electron, Rust/WASM, MCP, RunPod, Railway, Stripe.
+**[DroneClean Studio](https://droneclean.app)**
+Editor video desktop local-first nativo per piloti drone (motore open source [video-editor](https://github.com/matteodante/video-editor)) con stabilizzazione Gyroflow, rallenty GPU, server MCP per agenti AI e rimozione ombra in cloud GPU. Rust, wgpu, FFmpeg, Electron, MCP, Railway, Stripe.
 
 **[Maestro](https://apps.apple.com/it/app/maestro-impara-tutto/id6780267046?uo=4)**
 App iOS nativa su App Store: trasforma un obiettivo di studio in lezioni basate su fonti, quiz, ripasso spaziato e chat con il tutor AI. SwiftUI, SwiftData, Hono, Vercel AI SDK.

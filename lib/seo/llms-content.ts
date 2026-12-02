@@ -1,12 +1,14 @@
 import {
   CAL_BOOKING_URL,
   CLAUDE_LOCAL_DOCS_REPO_URL,
+  DRONECLEAN_URL,
   EMAIL,
   GITHUB_URL,
   GYMTREE_APP_STORE_URL,
   LINKEDIN_URL,
   MAESTRO_APP_STORE_URL,
   PORTFOLIO_REPO_URL,
+  VIDEO_EDITOR_REPO_URL,
 } from '@/lib/constants/contact'
 import { BASE_URL, CV_MARKDOWN_PATHS } from '@/lib/constants/site'
 import { MARKETING_PAGES } from '@/lib/seo/marketing-pages'
@@ -46,7 +48,8 @@ ${pageLinks}
 
 ## Personal projects
 
-- [DroneClean](https://droneclean.app): local-first desktop and web video editor for drone/FPV pilots with Rust/WebAssembly stabilization, an MCP server for AI editor control, and a cloud AI video shadow-removal service.
+- [DroneClean Studio](${DRONECLEAN_URL}): free native desktop video editor for drone and FPV footage on macOS and Windows (Rust, wgpu, FFmpeg, Electron), with Gyroflow stabilization, 10-bit color, optical-flow slow motion, GPU vector motion blur, MCP server for AI agents, and optional cloud shadow removal.
+- [video-editor](${VIDEO_EDITOR_REPO_URL}): open-source Rust, wgpu, and FFmpeg 10-bit desktop video editor engine, Electron app, and MCP server (AGPL-3.0-or-later / Commercial) behind DroneClean Studio.
 - [matteodante.it source](${PORTFOLIO_REPO_URL}): this bilingual website with custom animation and a playable 3D cockpit CV.
 - [Cockpit — Italiano](${BASE_URL}/it/cockpit): CV giocabile con profilo pubblico, progetti e assistente AI.
 - [Cockpit — English](${BASE_URL}/en/cockpit): playable CV with a public profile, projects and an AI assistant.
@@ -58,7 +61,7 @@ ${pageLinks}
 ## Articles
 
 - [Articles](${BASE_URL}/en/blog): long-form notes, in English, on software Matteo has built.
-- [Why I built an app that erases a drone's own shadow](${BASE_URL}/en/blog/droneclean-shadow-removal): DroneClean, Matteo's web app that removes a drone's own shadow from aerial video with one tap, from a question on his own PC to a free beta, and what he learned.
+- [Why I built an app that erases a drone's own shadow](${BASE_URL}/en/blog/droneclean-shadow-removal): how a narrow cloud shadow remover grew into a native Rust 10-bit video editor for macOS and Windows ([DroneClean Studio](${DRONECLEAN_URL}) and [video-editor](${VIDEO_EDITOR_REPO_URL})).
 - [Miniform: a form inbox that never loses a message](${BASE_URL}/en/blog/miniform-self-hosted-form-inbox): a self-hosted inbox for website forms that saves the message before sending any notification.
 - [GymTree: building for the ninety seconds between sets](${BASE_URL}/en/blog/gymtree-workout-and-coaching): designing a fitness app for the moment between sets, and for the coach on the other side of it.
 - [Maestro: turning "I want to take better photos" into a course](${BASE_URL}/en/blog/maestro-learning-goals-and-practice): an iPhone tutor that writes a course from a goal and calls it finished only when the goal is mastered.

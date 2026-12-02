@@ -17,6 +17,7 @@ export const PORTFOLIO_REPO_URL = `${GITHUB_URL}/portfolio-cockpit` as const
 export const PORTICO_REPO_URL = `${GITHUB_URL}/portico` as const
 export const PORTICO_DEMO_URL =
   'https://www.matteodante.it/portico-demo/index.html' as const
+export const VIDEO_EDITOR_REPO_URL = `${GITHUB_URL}/video-editor` as const
 
 const LINKEDIN_SLUG = 'matteo-dante-3705b5164'
 export const LINKEDIN_URL = `https://linkedin.com/in/${LINKEDIN_SLUG}` as const

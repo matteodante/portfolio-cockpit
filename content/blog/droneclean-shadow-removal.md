@@ -1,7 +1,8 @@
 ---
 title: "Why I built an app that erases a drone's own shadow"
-subtitle: "DroneClean started as a question on my own PC in late September and went online three weeks later. This is what the shadow taught me, and what I would do again."
+subtitle: "DroneClean started as a question on my own PC in late September and grew into a native Rust video editor. This is what the shadow taught me, and what I changed."
 date: 2026-10-23
+updated: 2026-12-02
 cover: images/droneclean.jpg
 coverAlt: "The same patch of wet sand twice, side by side: on the left a drone's shadow, on the right the DroneClean output without it."
 draft: false
@@ -39,21 +40,36 @@ The export must not be worse than the original. Creators shoot ten-bit log foota
 
 Tracking can mistake a real drone in the frame for its shadow, and it can lose the shadow when two shadows cross. In one game capture it took the cracks on an iceberg's shaded face for the shadow itself.
 
-I could add a rule that catches that case, but the same rule would drop a real shadow that grows as the drone descends. So the honest fix lives in the editor: the highlighted ranges are yours to trim or delete before you export.
+I could add a rule that catches that case, but the same rule would drop a real shadow that grows as the drone descends. So the honest fix lives in the browser app: the highlighted ranges are yours to trim or delete before you export.
 
 The repair is generated detail, and on a very large shadow in 4K it is softer than the sand around it. I say so on the site instead of hoping nobody zooms in.
+
+## Why it moved into a native Rust editor
+
+I fly a DJI Avata 2, and my usual workflow ran through Gyroflow to stabilize the clip and then DaVinci Resolve to cut, grade, and export it. Adding a shadow remover on a website meant another export and another upload. Pilots, including me, wanted one app where stabilization, color, cuts, and cleanup sit in the same timeline.
+
+In November I tried shipping a browser editor forked from FreeCut with Gyroflow compiled inside it. Chrome broke that plan quickly. The browser cannot encode ten-bit HEVC at all, and it hands ten-bit frames to WebGPU as eight bits, which brought back the exact quality loss I wanted to avoid.
+
+So I rebuilt the engine from scratch in Rust, wgpu, and vendored LGPL FFmpeg, packaged inside Electron for macOS and Windows. On an Apple M4 with 16 GB of memory, a five-run median test on a nine-second mixed-codec 4K timeline finishes true ten-bit HEVC in 11.6 seconds and ProRes 422 HQ in 12.0 seconds while staying under 900 MB of memory.
+
+I split the codebase in two so the generic editor can stand on its own. The core Rust engine, desktop app, and MCP server live in the public [video-editor](https://github.com/matteodante/video-editor) repository under AGPL-3.0 or a commercial license. [DroneClean Studio](https://droneclean.app) builds on top of it with native Gyroflow stabilization and cloud shadow removal as its one paid effect.
+
+Most effects people pay extra plugins for ship inside the editor itself: D-Log M color conversion, optical-flow slow motion, and 180-degree GPU vector motion blur run locally with zero temporary files. You can also wire Claude or Cursor straight into your timelines through the built-in MCP server with one click in the menu bar.
+
+The browser app from October is no longer the whole product. Desktop installers for Mac and Windows let your clips stay on disk while only the marked seconds that actually carry a shadow travel to the cloud.
 
 ## What I learned
 
 Judge at normal speed, on real footage, with the answer hidden. Every metric I computed agreed with my eyes less than a blind vote did.
 
-The product is the whole path, not the clever part. What to upload, what to charge for, and what to promise about the output file took as many evenings as the engine, and users notice them first.
+The whole path matters more than any single algorithm. Deciding what stays local, what gets uploaded, and how the output file preserves ten-bit color took as many evenings as the engine itself.
 
-Say what fails. A tool that erases shadows and admits where it cannot is one I would trust with my own footage.
+Leave room for the architecture to change when a platform says no. Dropping the browser encoder for Rust and native hardware pipelines added real work, and it saved the promise about ten-bit quality.
 
-AI coding agents wrote a lot of this code with me, in long sessions, and I made every call by looking at the result. If you fly, [try it on a clip of yours](https://droneclean.app). If you build things like this, I would enjoy comparing notes.
+AI coding agents built much of this codebase alongside me, and I still made every product and visual call by flying my own clips through it. If you shoot aerial video, try [DroneClean Studio](https://droneclean.app) or run the public benchmarks in [video-editor](https://github.com/matteodante/video-editor).
 
 ## Links
 
-- [DroneClean](https://droneclean.app): the app, free during the beta, sign in with Google.
-- [How it works and what it costs after the beta](https://droneclean.app/#pricing): the questions and answers on the site.
+- [DroneClean Studio](https://droneclean.app): free desktop editor for macOS and Windows, plus optional cloud shadow removal during the free beta.
+- [video-editor on GitHub](https://github.com/matteodante/video-editor): open-source Rust, wgpu, and FFmpeg editor core (`AGPL-3.0-or-later` / Commercial) and reproducible 4K benchmarks.
+- [How credits work after the beta](https://droneclean.app/#pricing): pricing questions and answers on the site.
