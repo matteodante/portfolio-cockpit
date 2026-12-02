@@ -347,5 +347,13 @@
   "projects.portico.desc": "Libreria open source per eseguire nel browser programmi C++ Direct3D 9 dal sorgente: Direct3D 9 su WebGL2, D3DX e un sottoinsieme di Win32 per Emscripten, verificata contro Direct3D 9 su Windows. MPL-2.0; la demo esegue i tutorial DirectX di Microsoft senza modificarli.",
   "projects.portico.badge": "open source",
   "projects.portico.link": "Codice e documentazione",
+  "projects.droneclean.title": "DroneClean Studio",
+  "projects.droneclean.desc": "Editor desktop gratuito per riprese drone e FPV su macOS e Windows, con stabilizzazione Gyroflow, colore a 10 bit, rallenty optical flow, motion blur in GPU e rimozione ombra AI opzionale.",
+  "projects.droneclean.badge": "beta attiva",
+  "projects.droneclean.link": "Apri droneclean.app",
+  "projects.videoEditor.title": "video-editor",
+  "projects.videoEditor.desc": "Motore di montaggio video open source a 10 bit in Rust, wgpu e FFmpeg, app desktop Electron e server MCP su cui si basa DroneClean Studio. Doppia licenza AGPL-3.0 e commerciale.",
+  "projects.videoEditor.badge": "open source",
+  "projects.videoEditor.link": "Apri GitHub",
   "home.nav.blog": "Blog"
 }

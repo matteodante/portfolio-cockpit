@@ -4,12 +4,14 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import {
   CLAUDE_LOCAL_DOCS_REPO_URL,
+  DRONECLEAN_URL,
   GYMTREE_APP_STORE_URL,
   MAESTRO_APP_STORE_URL,
   MINIFORM_REPO_URL,
   PORTFOLIO_REPO_URL,
   PORTICO_REPO_URL,
   THERAPIST_REPO_URL,
+  VIDEO_EDITOR_REPO_URL,
 } from '@/lib/constants/contact'
 import { type TranslationKey, useT } from '@/lib/i18n'
 import SectionCard from '../primitives/section-card'
@@ -23,6 +25,20 @@ type Project = {
 }
 
 const PROJECTS: readonly Project[] = [
+  {
+    titleKey: 'projects.droneclean.title',
+    descKey: 'projects.droneclean.desc',
+    badgeKey: 'projects.droneclean.badge',
+    href: DRONECLEAN_URL,
+    linkKey: 'projects.droneclean.link',
+  },
+  {
+    titleKey: 'projects.videoEditor.title',
+    descKey: 'projects.videoEditor.desc',
+    badgeKey: 'projects.videoEditor.badge',
+    href: VIDEO_EDITOR_REPO_URL,
+    linkKey: 'projects.videoEditor.link',
+  },
   {
     titleKey: 'projects.maestro.title',
     descKey: 'projects.maestro.desc',
