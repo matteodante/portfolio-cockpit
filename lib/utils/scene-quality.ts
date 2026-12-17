@@ -2,7 +2,7 @@ export type QualityPreset = 'low' | 'mid' | 'high'
 
 export type SceneQuality = {
   preset: QualityPreset
-  /** Hard cap for renderer + composer pixel ratio. Lowering this is the
+  /** Hard cap for renderer + RenderPipeline pixel ratio. Lowering this is the
    *  single biggest fragment-cost saving on retina/high-DPR displays. */
   dprMax: number
   /** Iterations of the BH ray-march loop in the fragment shader.
@@ -15,7 +15,7 @@ export type SceneQuality = {
    *  still render — only the "scene reflection" effect is dropped. */
   cubemapEnabled: boolean
   /** Per-face cubemap resolution. Compile-time only (recreating the
-   *  WebGLCubeRenderTarget at runtime is heavy), so only honored on
+   *  CubeRenderTarget at runtime is heavy), so only honored on
    *  the initial preset. */
   cubemapSize: number
 }

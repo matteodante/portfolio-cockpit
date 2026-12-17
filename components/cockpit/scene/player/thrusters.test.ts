@@ -41,9 +41,15 @@ describe('pooled jet trail', () => {
 
     const siblingSprite = new THREE.Sprite()
     const sharedGeo = siblingSprite.geometry
+    let geoDisposed = false
+    const onDispose = () => {
+      geoDisposed = true
+    }
+    sharedGeo.addEventListener('dispose', onDispose)
     thrusters.dispose()
+    sharedGeo.removeEventListener('dispose', onDispose)
     expect(scene.children).toHaveLength(0)
-    expect(sharedGeo.getAttribute('position')).toBeDefined()
+    expect(geoDisposed).toBe(false)
     siblingSprite.material.dispose()
   })
 

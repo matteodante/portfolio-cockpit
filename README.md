@@ -29,8 +29,8 @@ website-plus-management model; this does not change public offer terms.
 ## Stack
 
 Next.js 16 · React 19.3 + Compiler · TypeScript 7 strict · Three.js 0.187
-vanilla (NOT R3F) · Tailwind v4 · Zustand · OpenAI Responses API ·
-Bun 1.4 · Biome 2.6. Node 26 LTS.
+vanilla (`WebGPURenderer` + TSL, WebGL2 fallback, NOT R3F) · Tailwind v4 ·
+Zustand · OpenAI Responses API · Bun 1.4 · Biome 2.6. Node 26 LTS.
 
 ## Setup
 

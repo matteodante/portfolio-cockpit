@@ -87,8 +87,8 @@ const starLayer = Fn(
     const d = length(cellUv.sub(starPos))
 
     const size = sizeBase.add(hash21(cell.add(100)).mul(sizeBase))
-    const core = smoothstep(size, 0, d)
-    const glow = smoothstep(size.mul(3.2), 0, d).mul(0.28)
+    const core = smoothstep(0, size, d).oneMinus()
+    const glow = smoothstep(0, size.mul(3.2), d).oneMinus().mul(0.28)
     const intensity = pow(max(core.add(glow), 0), 1.7).mul(starProb)
 
     const temp = hash21(cell.add(200))
@@ -120,7 +120,9 @@ export function createBlackHoleMaterial(
       const cool = vec3(0.95, 0.14, 0.01)
       const dc = mix(hot, cool, pow(max(nr, 0.0001), 0.7)).toVar()
 
-      const edge = smoothstep(0, 0.18, nr).mul(smoothstep(1, 0.82, nr))
+      const edge = smoothstep(0, 0.18, nr).mul(
+        smoothstep(0.82, 1, nr).oneMinus()
+      )
 
       const ang = atan(hit.z, hit.x)
       const kep = u.time.mul(u.diskRotSpeed).div(pow(max(hr, 0.5), 1.3))
@@ -244,7 +246,8 @@ export function createBlackHoleMaterial(
     const stars = starField(dirWorld).toVar()
 
     const b = sqrt(max(0, perpSq))
-    const lensingAnnulus = smoothstep(captureR.mul(3), captureR.mul(1.03), b)
+    const lensingAnnulus = smoothstep(captureR.mul(1.03), captureR.mul(3), b)
+      .oneMinus()
       .mul(step(0, tCP))
       .mul(u.cubemapEnabled)
     // Explicit LOD 0 emits textureSampleLevel in WGSL so cubemap sampling

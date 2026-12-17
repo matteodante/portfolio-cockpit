@@ -110,7 +110,8 @@ work; implement the requested scope.
 ## Stack
 
 Next.js 16 (App Router), React 19.3 + React Compiler, TypeScript 7 strict
-(native Go compiler `tsc`), Three.js 0.187 vanilla (NOT R3F), Tailwind v4,
+(native Go compiler `tsc`), Three.js 0.187 vanilla (`WebGPURenderer` +
+`RenderPipeline` + TSL, automatic WebGL2 fallback, NOT R3F), Tailwind v4,
 Zustand, OpenAI Responses API. Bun 1.4 (pkg manager + test runner). Biome 2.6.
 Node 26 LTS. EN/IT. Hosting: Railway
 (`Dockerfile`, `.railway/railway.ts`, `docs/railway.md`), site on
@@ -296,26 +297,31 @@ application database.
   chrome, the background music, gameplay input and camera framing.
 
 The shared native menu also owns `menuOpen`; menu/dock state suspends world
-input, simulation and rendering. `sceneUnavailable` provides direct CV,
-email and home links when WebGL initialization fails.
+input, simulation and rendering (`suspended` prop). `sceneUnavailable` provides
+direct CV, email and home links when WebGPU/WebGL2 initialization or device
+recovery fails.
 
 Composition (single `position: relative` container, `100vw` ×
 `100dvh`, `overflow: hidden`):
 
-- `scene/cockpit-scene.tsx` — ~120-line React shell. Holds the refs,
+- `scene/cockpit-scene.tsx` — thin React shell. Holds the refs,
   mounts the canvas div, calls `buildWorld` once in a `useEffect`, and
   re-applies labels on language change. No Three.js logic.
-- `scene/build-world.ts` — ~450 lines: the actual world build, the RAF
-  loop, post-processing (`EffectComposer` + `UnrealBloomPass`, custom
-  god rays), adaptive quality, teardown. Pushes to React via
-  `onNearChange` / `onDockRequest` callbacks AND via the Zustand HUD
-  store (`setHud`).
-- `scene/three/*` — renderer, planets, asteroids, lights, god rays,
-  backdrop text, explosion, textures, dispose helpers.
-- `scene/player/*` — astronaut, thrusters, input controller, pure
-  physics steps + constants.
+- `scene/build-world.ts` — async WebGPU boot (`await renderer.init()` with
+  automatic WebGL2 fallback and StrictMode-safe abort), the RAF loop,
+  post-processing (`RenderPipeline` + `BloomNode` + half-res TSL god rays),
+  adaptive quality, and idempotent teardown. Pushes to React via
+  `onNearChange` / `onDockRequest` / `onUnavailable` callbacks AND via the
+  Zustand HUD store (`setHud`).
+- `scene/three/*` — `WebGPURenderer` + `RenderPipeline`, planets, TSL
+  atmosphere/ring node materials, asteroids, lights, TSL god rays,
+  backdrop text (`PMREMGenerator`), instanced sprite explosion, textures,
+  dispose helpers.
+- `scene/player/*` — astronaut (`MeshStandardNodeMaterial` visor mask),
+  instanced sprite thrusters, input controller, pure physics steps + constants.
 - `scene/camera/*` — follow camera + constants.
-- `scene/blackhole/*` — simulation, shader, config.
+- `scene/blackhole/*` — simulation (`CubeRenderTarget`), TSL raymarch shader
+  with `depthNode`, config.
 - `chrome/*` — compact shared desktop/touch HUD. Top bar carries identity,
   direct desktop links, language, music and the native menu in `mobile-actions`.
   Bottom console combines radar/telemetry, contextual target action and chat.

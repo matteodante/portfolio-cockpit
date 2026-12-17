@@ -37,9 +37,15 @@ describe('explosion particle burst', () => {
 
     const sibling = new THREE.Sprite()
     const sharedGeo = sibling.geometry
+    let geoDisposed = false
+    const onDispose = () => {
+      geoDisposed = true
+    }
+    sharedGeo.addEventListener('dispose', onDispose)
     explosion.dispose()
+    sharedGeo.removeEventListener('dispose', onDispose)
     expect(scene.children).toHaveLength(0)
-    expect(sharedGeo.getAttribute('position')).toBeDefined()
+    expect(geoDisposed).toBe(false)
     sibling.material.dispose()
   })
 })

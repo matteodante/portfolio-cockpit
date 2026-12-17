@@ -43,7 +43,7 @@ are centralized in `lib/constants/contact.ts`.
 - **React 19.3** with React Compiler enabled
 - **TypeScript 7** strict native compiler (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`, `verbatimModuleSyntax`)
-- **Three.js 0.187** vanilla (NOT React Three Fiber)
+- **Three.js 0.187** vanilla (`three/webgpu` `WebGPURenderer` + `RenderPipeline` + TSL, automatic WebGL2 fallback, NOT React Three Fiber)
 - **Tailwind v4** with a generated CSS layer
 - **Zustand** for the HUD store
 - **OpenAI Responses API** for the chat endpoint (streaming)
@@ -56,7 +56,7 @@ Node 26 LTS (`.nvmrc`). Bilingual EN/IT.
 
 ### 1. The scene (`components/cockpit/scene/`)
 
-`cockpit-scene.tsx` is a ~120-line React shell: it holds the refs,
+`cockpit-scene.tsx` is a thin React shell: it holds the refs,
 mounts the canvas div, and calls `buildWorld` once inside a single
 `useEffect`. All the Three.js lives below it:
 
@@ -69,9 +69,9 @@ mounts the canvas div, and calls `buildWorld` once inside a single
 
 `buildWorld`:
 
-- builds the WebGL world on mount, tears it down on unmount
+- boots the `WebGPURenderer` world asynchronously on mount (falling back to WebGL2 automatically) and tears it down idempotently on unmount or device loss
 - owns a `requestAnimationFrame` loop independent from React
-- runs physics, rendering, and post-processing every frame
+- runs physics, rendering, and `RenderPipeline` post-processing every frame
 - pushes state back to React via callbacks and the Zustand HUD store
 
 Why not R3F: the imperative loop bypasses React's reconciler, which
@@ -91,11 +91,11 @@ loop(now):
                                         # transitioning / dead
   4. astronaut.setTransform(...)        # visual sync
   5. thrusters.update(dt, ...)          # particle emitters
-  6. lights.tick()                      # disc/ring pulse
-  7. blackHole.update(dt, camera)       # shader uniforms
-  8. updateFollowCamera(...)            # lerps from intro pose
+  6. lights.setDiskGlow(glowPulse)      # disc/ring pulse
+  7. updateFollowCamera(...)            # lerps from intro pose
+  8. blackHole.update(dt)               # TSL shader time uniform
   9. cubemap render (if enabled)        # for lensing
- 10. composer.render()                  # bloom + god rays
+ 10. rendererBundle.render()            # RenderPipeline: bloom + god rays
  11. FPS sampler                        # may downgrade quality
 ```
 
@@ -103,7 +103,7 @@ loop(now):
 
 Two channels:
 
-1. **Callbacks** — `onNearChange`, `onDockRequest`. Used for
+1. **Callbacks** — `onNearChange`, `onDockRequest`, `onUnavailable`. Used for
    transitions (rare).
 2. **Zustand `useHud`** — `speed`, `coords`, `gravity`, `landed`,
    `phase`, `nearestId`, `orbitAngle` (quantized; the mini radar
@@ -416,9 +416,9 @@ The scene picks up the new entry automatically.
 ## Tests
 
 `bun test`. No Jest or Vitest layer — Bun runs `.test.ts` files
-directly. Tests cover translation parity, the data layer, and a few
-pure utilities. Heavy WebGL code is not unit-tested; visual regression
-is manual.
+directly. Tests cover translation parity, the data layer, pure physics/camera
+utilities, and scene lifecycle/particle pools. Live WebGPU and WebGL2 visual
+regression is verified in Chrome.
 
 Single test: `bun test path/to/file.test.ts -t "test name"`.
 
