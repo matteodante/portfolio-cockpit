@@ -7,7 +7,7 @@ pre-commit:
   parallel: true
   jobs:
     - name: biome
-      glob: '*.{ts,tsx,js,jsx,json,jsonc,css}'
+      glob: "*.{ts,tsx,js,jsx,json,jsonc,css,html,yml,yaml}"
       run: bunx biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
 
 pre-push:

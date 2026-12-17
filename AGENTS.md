@@ -109,10 +109,10 @@ work; implement the requested scope.
 
 ## Stack
 
-Next.js 16 (App Router), React 19.2 + React Compiler, TypeScript strict,
-Three.js 0.183 vanilla (NOT R3F), Tailwind v4, Zustand, OpenAI Responses
-API. Bun 1.3 (pkg manager + test runner). Biome 2.4. `tsgo` for fast
-typechecks. Node 22. EN/IT. Hosting: Railway
+Next.js 16 (App Router), React 19.3 + React Compiler, TypeScript 7 strict
+(native Go compiler `tsc`), Three.js 0.187 vanilla (NOT R3F), Tailwind v4,
+Zustand, OpenAI Responses API. Bun 1.4 (pkg manager + test runner). Biome 2.6.
+Node 26 LTS. EN/IT. Hosting: Railway
 (`Dockerfile`, `.railway/railway.ts`, `docs/railway.md`), site on
 `www.matteodante.it` (the bare domain redirects there through a small
 Vercel project); changes to Railway, DNS or Vercel need the owner's
@@ -123,10 +123,9 @@ go-ahead.
 ```bash
 bun run dev              # setup:styles + next dev (Turbopack)
 bun run build            # setup:styles + next build
-bun run check            # biome + tsgo + bun test (CI-equivalent)
+bun run check            # biome + tsc + bun test (CI-equivalent)
 bun run lint:fix         # biome lint --write --unsafe
-bun run typecheck        # tsgo --noEmit
-bun run typecheck:tsc    # fallback to stock tsc
+bun run typecheck        # tsc --noEmit (TypeScript 7 native compiler)
 bun run setup:styles     # regen tailwind.css + root.css from TS config
 bun run encrypt:private  # re-encrypt private-src/ → .enc blobs in repo
 bun run analyze          # ANALYZE=true bun run build
@@ -555,7 +554,7 @@ Enforced by tooling (Biome + tsconfig):
   `noUnusedLocals/Parameters`. Biome's `noExplicitAny` is `error`.
 - Format: single quotes, no semicolons, trailing commas `es5`,
   2-space, 80 cols, LF.
-- Tailwind: `useSortedClasses` is `error` with auto-fix. Don't
+- Tailwind: `useTailwindSortedClasses` is `error` with auto-fix. Don't
   hand-sort.
 
 ## Looks weird, is intentional

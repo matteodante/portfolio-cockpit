@@ -122,14 +122,19 @@ export function buildWorld(args: BuildWorldArgs): () => void {
   const initialQuality = getInitialQuality()
   let currentQuality: SceneQuality = initialQuality
 
-  const W = () => mount.clientWidth || window.innerWidth
-  const H = () => mount.clientHeight || window.innerHeight
+  const getWidth = () => mount.clientWidth || window.innerWidth
+  const getHeight = () => mount.clientHeight || window.innerHeight
 
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x05060a)
   scene.fog = new THREE.Fog(0x05060a, 240, 660)
 
-  const camera = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 2000)
+  const camera = new THREE.PerspectiveCamera(
+    70,
+    getWidth() / getHeight(),
+    0.1,
+    2000
+  )
   camera.position.set(0, 16, -130)
   camera.lookAt(0, 0, 0)
 
@@ -137,8 +142,8 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     mount,
     scene,
     camera,
-    initialWidth: W(),
-    initialHeight: H(),
+    initialWidth: getWidth(),
+    initialHeight: getHeight(),
     quality: initialQuality,
   })
 
@@ -195,8 +200,8 @@ export function buildWorld(args: BuildWorldArgs): () => void {
   })
 
   const resize = () => {
-    const w = W()
-    const h = H()
+    const w = getWidth()
+    const h = getHeight()
     if (w === 0 || h === 0) return
     camera.aspect = w / h
     camera.updateProjectionMatrix()
@@ -239,8 +244,8 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     rendererBundle.renderer.setPixelRatio(dpr)
     rendererBundle.composer.setPixelRatio(dpr)
     // Re-emit setSize so bloom + composer targets pick up the new DPR.
-    rendererBundle.setSize(W(), H())
-    blackHole.onResize(W() * dpr, H() * dpr)
+    rendererBundle.setSize(getWidth(), getHeight())
+    blackHole.onResize(getWidth() * dpr, getHeight() * dpr)
     rendererBundle.bloomPass.enabled = q.bloomEnabled
     rendererBundle.godRaysPass.enabled = q.godRaysEnabled
   }

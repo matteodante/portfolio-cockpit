@@ -40,18 +40,17 @@ are centralized in `lib/constants/contact.ts`.
 ## Stack
 
 - **Next.js 16** App Router (Turbopack)
-- **React 19.2** with React Compiler enabled
-- **TypeScript** strict (`exactOptionalPropertyTypes`,
+- **React 19.3** with React Compiler enabled
+- **TypeScript 7** strict native compiler (`exactOptionalPropertyTypes`,
   `noUncheckedIndexedAccess`, `verbatimModuleSyntax`)
-- **Three.js 0.183** vanilla (NOT React Three Fiber)
+- **Three.js 0.187** vanilla (NOT React Three Fiber)
 - **Tailwind v4** with a generated CSS layer
 - **Zustand** for the HUD store
 - **OpenAI Responses API** for the chat endpoint (streaming)
-- **Bun 1.3** as package manager and test runner
-- **Biome 2.4** for lint + format
-- **`tsgo`** (`@typescript/native-preview`) for fast typechecking
+- **Bun 1.4** as package manager and test runner
+- **Biome 2.6** for lint + format
 
-Node 22 (`.nvmrc`). Bilingual EN/IT.
+Node 26 LTS (`.nvmrc`). Bilingual EN/IT.
 
 ## Three layers
 
@@ -425,6 +424,6 @@ Single test: `bun test path/to/file.test.ts -t "test name"`.
 
 ## CI
 
-`.github/workflows/ci.yml` runs `bun run check` (biome + tsgo + bun
+`.github/workflows/ci.yml` runs `bun run check` (biome + tsc + bun
 test) and `bun run build` on every push and PR. `OPENAI_API_KEY` is
 set to a placeholder in CI — the build doesn't call the API.

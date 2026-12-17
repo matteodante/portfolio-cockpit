@@ -1,10 +1,5 @@
 export type CockpitSectionId =
-  | 'about'
-  | 'experience'
-  | 'projects'
-  | 'skills'
-  | 'contact'
-  | 'comm'
+  'about' | 'experience' | 'projects' | 'skills' | 'contact' | 'comm'
 
 type SectionBase = {
   id: CockpitSectionId

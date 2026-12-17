@@ -85,7 +85,9 @@
             "strictCase": false
           }
         },
-        "noNestedTernary": "error"
+        "noNestedTernary": "error",
+        "useImportsFirst": "error",
+        "useNamedCaptureGroup": "warn"
       },
 
       "suspicious": {
@@ -134,17 +136,11 @@
       },
 
       "nursery": {
-        "useSortedClasses": {
-          "level": "error",
-          "fix": "safe",
-          "options": {
-            "attributes": ["class", "className"],
-            "functions": ["cn", "clsx"]
-          }
-        },
         "useNullishCoalescing": "error",
-        "useImportsFirst": "error",
-        "useNamedCaptureGroup": "warn"
+        "useTailwindSortedClasses": {
+          "level": "error",
+          "fix": "safe"
+        }
       }
     }
   },
@@ -258,5 +254,9 @@
         }
       }
     }
-  ]
+  ],
+  "tailwind": {
+    "attributes": ["class", "className"],
+    "mergeFunctions": ["cn", "clsx"]
+  }
 }

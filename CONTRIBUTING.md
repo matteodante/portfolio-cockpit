@@ -5,7 +5,7 @@ Thanks for opening the file. Here's what you need.
 ## Setup
 
 ```bash
-nvm use                      # Node 22
+nvm use                      # Node 26
 bun install
 cp .env.example .env.local   # fill the env vars below
 bun run dev
@@ -35,7 +35,7 @@ bun run check
 bun run build
 ```
 
-`check` runs Biome, `tsgo` (fast TS check), and `bun test`. CI also
+`check` runs Biome, `tsc` (TypeScript 7 native compiler), and `bun test`. CI also
 runs a production build. Run both locally; environment differences
 can still affect CI.
 

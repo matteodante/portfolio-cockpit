@@ -28,14 +28,14 @@ website-plus-management model; this does not change public offer terms.
 
 ## Stack
 
-Next.js 16 · React 19.2 + Compiler · TypeScript strict · Three.js 0.183
+Next.js 16 · React 19.3 + Compiler · TypeScript 7 strict · Three.js 0.187
 vanilla (NOT R3F) · Tailwind v4 · Zustand · OpenAI Responses API ·
-Bun 1.3 · Biome 2.4 · `tsgo`. Node 22.
+Bun 1.4 · Biome 2.6. Node 26 LTS.
 
 ## Setup
 
 ```bash
-nvm use                       # Node 22
+nvm use                       # Node 26
 bun install
 cp .env.example .env.local    # set OPENAI_API_KEY + CV_ACCESS_*
 bun run dev
@@ -60,8 +60,8 @@ Required env vars (see `.env.example`):
 ```bash
 bun run dev              # setup:styles + next dev (Turbopack)
 bun run build            # setup:styles + next build
-bun run check            # biome + tsgo + bun test (CI-equivalent)
-bun run typecheck        # tsgo --noEmit
+bun run check            # biome + tsc + bun test (CI-equivalent)
+bun run typecheck        # tsc --noEmit (TypeScript 7 native compiler)
 bun run test             # bun test
 bun run encrypt:private  # re-encrypt private-src/ → .enc blobs
 bun run analyze          # bundle analyzer
