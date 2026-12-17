@@ -18,15 +18,18 @@ matteodante.it
 ```
 
 No CMS, no database. The freelance landing at `/` opens with `#play`
-(`HomeCockpitHero`), which lazily mounts `CockpitApp` in embedded standby mode
-when motion is allowed and launches full-screen 3D gameplay in-place on Play
-without blocking native scroll to `#intro` and the rest of the showcase
-(offer, services, shipped work, brands and contact links rendered on the
-server). Offscreen, paused, reduced-motion and no-JS states stop RAF and fall
-back to static imagery and normal flow. A client shell (`LandingMotion`) adds
-Canvas 2D stars and GSAP ScrollTrigger depth transitions on desktop and mobile.
-The standalone `/cockpit` route mounts the same `CockpitApp` directly for
-deep-linking and progressive fallback.
+(`HomeCockpitHero`), which renders a priority static astronaut poster on initial
+paint (zero Three.js/GLB initial payload) and defers loading `CockpitApp` in
+embedded standby mode until after page load plus first human interaction while
+at the top of the page (or immediately on Play hover/focus/click), crossfading
+into live WebGPU without blocking native scroll to `#intro` (whose
+`HeroIdentity` WebGL also defers until `#intro` intersects the viewport) and the
+rest of the server-rendered showcase. Offscreen, paused, reduced-motion,
+Save-Data and no-JS states stop RAF and fall back to static imagery and normal
+flow. A client shell (`LandingMotion`) adds Canvas 2D stars and GSAP
+ScrollTrigger depth transitions on desktop and mobile. The standalone `/cockpit`
+route mounts the same `CockpitApp` directly for deep-linking and progressive
+fallback.
 
 Both routes share Unbounded / Space Grotesk fonts from the locale layout,
 JetBrains Mono for instrumentation, color tokens and `brand.css` controls.

@@ -157,15 +157,21 @@ application database.
 - `app/[lang]/page.tsx` → server-rendered `LandingPage` with six
   sections: play, intro, services, brands, shipped work and contact. The header
   shows Blog, also on phones. `#play` (`HomeCockpitHero` + dynamically loaded
-  `HomeCockpitStage` wrapping `CockpitApp` in `embedded` mode) boots the live
-  WebGPU 3D standby scene immediately when motion is allowed without
-  intercepting wheel or touch scroll, stops RAF when scrolled offscreen or
-  paused, and keeps a static astronaut fallback (`public/landing-v2/astronaut.webp`)
-  for reduced-motion, no-JS and WebGPU/WebGL failure. Clicking **Gioca / Play**
-  (a progressive-enhancement `<Link href="/{locale}/cockpit">`) launches
+  `HomeCockpitStage` wrapping `CockpitApp` in `embedded` mode) renders the
+  priority static astronaut poster (`public/landing-v2/astronaut.webp`) on
+  initial paint with zero Three.js/WebGPU/GLB initial payload, then defers
+  mounting the live WebGPU 3D standby scene until after `load` and first human
+  interaction while `#play` is at the top of the viewport (or immediately on
+  non-touch hover/focus of **Gioca / Play**, respecting `prefers-reduced-motion`,
+  `Save-Data`, and motion pause) with an opacity crossfade and no scroll
+  interception. Offscreen or paused states stop RAF cleanly; reduced-motion,
+  no-JS and WebGPU/WebGL failure retain the static poster. Clicking **Gioca / Play**
+  (a progressive-enhancement `<Link href="/{locale}/cockpit">`) mounts on
+  demand even under reduced motion or `Save-Data` and launches
   full-screen 3D gameplay in-place with HUD (`Torna al sito` / `Exit to site`
   and `Escape` return to standby); scrolling passes directly into `#intro`
-  (demoted to `<h2>` while `#play` owns the page's single `<h1>`). Both `#play`
+  (demoted to `<h2>` while `#play` owns the page's single `<h1>`, with
+  `HeroIdentity` WebGL/plates deferred until `#intro` enters the viewport). Both `#play`
   and the active cockpit HUD share `#intro`'s outlined+solid `Unbounded` display
   typography, tracked uppercase micro-labels and `#14161c`/`#f2ede333` flat
   controls. All surfaces share

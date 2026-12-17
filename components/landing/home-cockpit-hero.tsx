@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import {
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useRef,
@@ -28,6 +29,21 @@ type HomeCockpitHeroProps = {
     scroll: string
     exit: string
   }
+}
+
+type ConnectionLike = {
+  saveData?: boolean
+}
+
+function isAutoMountAllowed(motionPaused: boolean): boolean {
+  if (motionPaused) return false
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return false
+  }
+  const connection = (navigator as Navigator & { connection?: ConnectionLike })
+    .connection
+  if (connection?.saveData) return false
+  return true
 }
 
 function PlayIcon() {
@@ -80,6 +96,8 @@ export default function HomeCockpitHero({
   const sectionRef = useRef<HTMLElement>(null)
   const playLinkRef = useRef<HTMLAnchorElement>(null)
   const playingRef = useRef(false)
+  const inViewRef = useRef(true)
+  const motionPausedRef = useRef(false)
   const [mountScene, setMountScene] = useState(false)
   const [stageMounted, setStageMounted] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -93,24 +111,14 @@ export default function HomeCockpitHero({
   }, [playing])
 
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (!reduced.matches) {
-      setMountScene(true)
-    }
-    const onReducedChange = () => {
-      if (!reduced.matches) setMountScene(true)
-    }
-    reduced.addEventListener('change', onReducedChange)
-    return () => reduced.removeEventListener('change', onReducedChange)
-  }, [])
-
-  useEffect(() => {
     const el = sectionRef.current
     if (!el) return
     const io = new IntersectionObserver(
       (entries) => {
         const entry = entries[0]
-        if (entry) setInView(entry.isIntersecting)
+        if (!entry) return
+        inViewRef.current = entry.isIntersecting
+        setInView(entry.isIntersecting)
       },
       { threshold: 0.01 }
     )
@@ -122,7 +130,9 @@ export default function HomeCockpitHero({
       const syncMotion = () => {
         const interactive = landingRoot.hasAttribute('data-interactive')
         const cinema = landingRoot.getAttribute('data-cinema') === 'true'
-        setMotionPaused(interactive && !cinema)
+        const paused = interactive && !cinema
+        motionPausedRef.current = paused
+        setMotionPaused(paused)
       }
       syncMotion()
       mo = new MutationObserver(syncMotion)
@@ -137,6 +147,100 @@ export default function HomeCockpitHero({
       mo?.disconnect()
     }
   }, [])
+
+  useEffect(() => {
+    if (mountScene || sceneUnavailable) return
+    let cancelled = false
+    let idleId: number | null = null
+    let timerId: number | null = null
+    let loadHandler: (() => void) | null = null
+
+    const clearPending = () => {
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId)
+        idleId = null
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId)
+        timerId = null
+      }
+      if (loadHandler) {
+        window.removeEventListener('load', loadHandler)
+        loadHandler = null
+      }
+    }
+
+    const triggerMount = () => {
+      idleId = null
+      timerId = null
+      if (
+        cancelled ||
+        document.hidden ||
+        !inViewRef.current ||
+        window.scrollY >= 48 ||
+        !isAutoMountAllowed(motionPausedRef.current)
+      ) {
+        return
+      }
+      setMountScene(true)
+    }
+
+    const scheduleMount = (delayMs: number) => {
+      if (cancelled || idleId !== null || timerId !== null || loadHandler) {
+        return
+      }
+      const enqueue = () => {
+        if (cancelled) return
+        if (delayMs > 0) {
+          timerId = window.setTimeout(triggerMount, delayMs)
+          return
+        }
+        if (typeof window.requestIdleCallback === 'function') {
+          idleId = window.requestIdleCallback(triggerMount, { timeout: 800 })
+        } else {
+          timerId = window.setTimeout(triggerMount, 150)
+        }
+      }
+      if (document.readyState === 'complete') {
+        enqueue()
+      } else {
+        loadHandler = () => {
+          loadHandler = null
+          enqueue()
+        }
+        window.addEventListener('load', loadHandler, { once: true })
+      }
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      scheduleMount(0)
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('.landing-motion-toggle')
+      ) {
+        return
+      }
+      scheduleMount(event.pointerType === 'touch' ? 300 : 0)
+    }
+    const onKeyDown = () => {
+      scheduleMount(0)
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    window.addEventListener('pointerdown', onPointerDown, { passive: true })
+    window.addEventListener('keydown', onKeyDown, { passive: true })
+
+    return () => {
+      cancelled = true
+      clearPending()
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mountScene, sceneUnavailable])
 
   const handleExit = useCallback(() => {
     setPlaying(false)
@@ -153,6 +257,20 @@ export default function HomeCockpitHero({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [playing, stageMounted, handleExit])
+
+  const handlePlayWarm = useCallback(() => {
+    if (mountScene || sceneUnavailable) return
+    if (!isAutoMountAllowed(motionPausedRef.current)) return
+    setMountScene(true)
+  }, [mountScene, sceneUnavailable])
+
+  const handlePlayPointerEnter = useCallback(
+    (event: ReactPointerEvent<HTMLAnchorElement>) => {
+      if (event.pointerType === 'touch') return
+      handlePlayWarm()
+    },
+    [handlePlayWarm]
+  )
 
   const handlePlayClick = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {
@@ -275,6 +393,8 @@ export default function HomeCockpitHero({
                   href={`/${locale}/cockpit`}
                   className="play-hero-cta"
                   prefetch={false}
+                  onPointerEnter={handlePlayPointerEnter}
+                  onFocus={handlePlayWarm}
                   onClick={handlePlayClick}
                 >
                   <PlayIcon />

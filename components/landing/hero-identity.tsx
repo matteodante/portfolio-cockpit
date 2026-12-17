@@ -21,7 +21,7 @@ export default function HeroIdentity() {
 
   return (
     <div ref={hostRef} className="hero-identity" aria-hidden="true">
-      <Image src={ASTRONAUT} alt="" fill priority unoptimized />
+      <Image src={ASTRONAUT} alt="" fill unoptimized />
       <canvas ref={canvasRef} />
     </div>
   )

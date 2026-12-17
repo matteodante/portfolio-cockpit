@@ -20,6 +20,8 @@ export function createHeroInteraction(
   const pointer = createIdentityPointer()
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
   let renderer: ReturnType<typeof createIdentityRenderer> = null
+  let loadStarted = false
+  let drawn = false
   let destroyed = false
   let contextLost = false
   let elapsed = 0
@@ -33,13 +35,21 @@ export function createHeroInteraction(
     const frame = identityFrame(elapsed)
     const interaction = pointer.sample(now)
     const ready = renderer !== null && !contextLost
-    if (ready)
+    if (ready) {
       renderer?.draw(
         frame.progress,
         frame.strength,
         elapsed / 1000,
         interaction
       )
+      if (!drawn) {
+        drawn = true
+        host.toggleAttribute(
+          'data-identity-ready',
+          landing.getAttribute('data-cinema') === 'true' && !contextLost
+        )
+      }
+    }
     ui.draw(interaction.strength, now, ready ? frame.strength : 0)
     if (interaction.strength > 0) return 0
     // UI interaction remains available if a photo or the GPU cannot initialize.
@@ -125,19 +135,46 @@ export function createHeroInteraction(
     const touch = event.touches.item(0)
     if (touch) movePointer(touch.clientX, touch.clientY, event.target, 'touch')
   }
+  const load = async () => {
+    const [{ createIdentityRenderer }, images] = await Promise.all([
+      import('@/components/landing/identity-renderer'),
+      Promise.all(
+        sources.map(async (src) => {
+          const image = new window.Image()
+          image.src = src
+          await image.decode()
+          return image
+        })
+      ),
+    ])
+    if (destroyed) return
+    renderer = createIdentityRenderer(canvas, images)
+    elapsed = 0
+    last = performance.now()
+    sync()
+    if (running) wake()
+  }
+  const startLoad = () => {
+    if (loadStarted || destroyed) return
+    loadStarted = true
+    void load().catch(() => host.removeAttribute('data-identity-ready'))
+  }
   const sync = () => {
     const enabled = landing.getAttribute('data-cinema') === 'true'
     host.toggleAttribute(
       'data-identity-ready',
-      enabled && renderer !== null && !contextLost
+      enabled && renderer !== null && drawn && !contextLost
     )
     if (!enabled) {
       cancel()
       elapsed = 0
-    } else if (visible && !document.hidden && !running) {
-      running = true
-      last = performance.now()
-      raf = window.requestAnimationFrame(tick)
+    } else if (visible && !document.hidden) {
+      startLoad()
+      if (!running) {
+        running = true
+        last = performance.now()
+        raf = window.requestAnimationFrame(tick)
+      }
     } else if ((!visible || document.hidden) && running) cancel()
   }
   const onContextLost = () => {
@@ -168,27 +205,6 @@ export function createHeroInteraction(
   window.addEventListener('blur', resetPointer)
   finePointer.addEventListener('change', resetPointer)
   sync()
-
-  const load = async () => {
-    const [{ createIdentityRenderer }, images] = await Promise.all([
-      import('@/components/landing/identity-renderer'),
-      Promise.all(
-        sources.map(async (src) => {
-          const image = new window.Image()
-          image.src = src
-          await image.decode()
-          return image
-        })
-      ),
-    ])
-    if (destroyed) return
-    renderer = createIdentityRenderer(canvas, images)
-    elapsed = 0
-    last = performance.now()
-    sync()
-    if (running) wake()
-  }
-  void load().catch(() => host.removeAttribute('data-identity-ready'))
 
   return () => {
     destroyed = true
