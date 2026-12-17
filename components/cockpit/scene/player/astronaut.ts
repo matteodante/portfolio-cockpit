@@ -1,5 +1,13 @@
-import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import {
+  diffuseColor,
+  float,
+  luminance,
+  mix,
+  positionLocal,
+  smoothstep,
+} from 'three/tsl'
+import * as THREE from 'three/webgpu'
 import { disposeSceneGraph } from '@/components/cockpit/scene/three/dispose-helpers'
 import type { PlayerPhase } from '@/lib/types/player'
 
@@ -108,6 +116,31 @@ function buildFallbackAstronaut(accent: THREE.Color) {
   return { group: fallback, accentMaterials: [visorMat, chestMat] }
 }
 
+function createSuitNodeMaterial(
+  source: THREE.MeshStandardMaterial,
+  box: THREE.Box3,
+  environment: THREE.Texture
+): THREE.MeshStandardNodeMaterial {
+  const nodeMat = new THREE.MeshStandardNodeMaterial({
+    color: source.color.clone(),
+    map: source.map,
+    normalMap: source.normalMap,
+    metalness: source.metalness,
+    roughness: 0.82,
+    envMap: environment,
+    envMapIntensity: 0.08,
+  })
+
+  const heightSpan = Math.max(box.max.y - box.min.y, 0.0001)
+  const suitHeight = positionLocal.y.sub(box.min.y).div(heightSpan)
+  const albedo = luminance(diffuseColor.rgb)
+  const visor = smoothstep(0.68, 0.77, suitHeight).mul(
+    smoothstep(0.015, 0.09, albedo).oneMinus()
+  )
+  nodeMat.roughnessNode = mix(float(0.82), float(0.18), visor)
+  return nodeMat
+}
+
 export function createAstronaut(
   scene: THREE.Scene,
   accentHex: string,
@@ -147,8 +180,6 @@ export function createAstronaut(
       const model = gltf.scene
       loadedModel = model
 
-      // One existing mesh and colour atlas. Differentiate the dark visor
-      // from fabric in the same material, without a new texture or draw.
       model.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return
         const material = object.material
@@ -156,44 +187,10 @@ export function createAstronaut(
         object.geometry.computeBoundingBox()
         const box = object.geometry.boundingBox
         if (!box) return
-        material.envMap = environment
-        material.envMapIntensity = 0.08
-        material.roughness = 0.82
-        material.onBeforeCompile = (shader) => {
-          shader.uniforms.suitMinY = { value: box.min.y }
-          shader.uniforms.suitHeight = { value: box.max.y - box.min.y }
-          shader.vertexShader = shader.vertexShader
-            .replace(
-              '#include <common>',
-              `#include <common>
-              uniform float suitMinY;
-              uniform float suitHeight;
-              varying float vSuitHeight;`
-            )
-            .replace(
-              '#include <begin_vertex>',
-              `#include <begin_vertex>
-              vSuitHeight = (position.y - suitMinY) / suitHeight;`
-            )
-          shader.fragmentShader = shader.fragmentShader
-            .replace(
-              '#include <common>',
-              `#include <common>
-              varying float vSuitHeight;`
-            )
-            .replace(
-              '#include <roughnessmap_fragment>',
-              `#include <roughnessmap_fragment>
-              float albedo = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-              float visor = smoothstep(0.68, 0.77, vSuitHeight)
-                * (1.0 - smoothstep(0.015, 0.09, albedo));
-              roughnessFactor = mix(roughnessFactor, 0.18, visor);`
-            )
-        }
-        material.customProgramCacheKey = () => 'cockpit-suit-visor-v1'
+        object.material = createSuitNodeMaterial(material, box, environment)
+        material.dispose()
       })
 
-      // Feet land at ASTRO_FOOT_Y so the follow-camera lookAt offset matches.
       const bounds = new THREE.Box3().setFromObject(model)
       if (!bounds.isEmpty()) {
         const size = new THREE.Vector3()
@@ -240,7 +237,7 @@ export function createAstronaut(
       const bobAmp = flying ? BOB_AMP_FLY : BOB_AMP_LANDED
       const rollAmp = flying ? ROLL_AMP_FLY : ROLL_AMP_LANDED
       const thrustLean = flying ? (speed / maxSpeed) * THRUST_LEAN_FACTOR : 0
-      visualGroup.position.y = Math.sin(idleTime * 2.0) * bobAmp
+      visualGroup.position.y = Math.sin(idleTime * 2) * bobAmp
       visualGroup.rotation.z = Math.sin(idleTime) * rollAmp - thrustLean
     },
     setAccent(color) {
@@ -262,7 +259,8 @@ export function createAstronaut(
         loadedModel.traverse((object) => {
           if (
             object instanceof THREE.Mesh &&
-            object.material instanceof THREE.MeshStandardMaterial
+            (object.material instanceof THREE.MeshStandardNodeMaterial ||
+              object.material instanceof THREE.MeshStandardMaterial)
           ) {
             object.material.envMap = null
           }

@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from 'bun:test'
-import * as THREE from 'three'
+import * as THREE from 'three/webgpu'
 import {
   beginTransition,
   createPlayerState,

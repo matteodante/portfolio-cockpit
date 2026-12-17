@@ -1,84 +1,62 @@
-import * as THREE from 'three'
+import {
+  abs,
+  color,
+  dot,
+  float,
+  normalView,
+  positionLocal,
+  positionViewDirection,
+  rangeFogFactor,
+  sin,
+  smoothstep,
+} from 'three/tsl'
+import * as THREE from 'three/webgpu'
 
-const VERTEX = `
-  varying vec3 vPosition;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  #include <fog_pars_vertex>
-  void main() {
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    vPosition = position;
-    vNormal = normalize(normalMatrix * normal);
-    vView = -mvPosition.xyz;
-    gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
-  }`
+export const SCENE_FOG_NEAR = 240
+export const SCENE_FOG_FAR = 660
 
 export function createAtmosphereMaterial() {
-  return new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      { tint: { value: new THREE.Color(0x71a9ed) } },
-    ]),
-    fog: true,
-    vertexShader: VERTEX,
-    fragmentShader: `
-      uniform vec3 tint;
-      varying vec3 vNormal;
-      varying vec3 vView;
-      #include <common>
-      #include <fog_pars_fragment>
-      void main() {
-        float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.5);
-        gl_FragColor = vec4(tint, rim * 0.48);
-        // Additive atmosphere must fade out, not add the fog colour.
-        #ifdef USE_FOG
-          #ifdef FOG_EXP2
-            float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
-          #else
-            float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
-          #endif
-          gl_FragColor.a *= 1.0 - fogFactor;
-        #endif
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
+  const material = new THREE.MeshBasicNodeMaterial({
     side: THREE.BackSide,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
+    fog: false,
   })
+
+  const rim = abs(dot(normalView, positionViewDirection))
+    .oneMinus()
+    .saturate()
+    .pow(2.5)
+  const fogFade = rangeFogFactor(SCENE_FOG_NEAR, SCENE_FOG_FAR).oneMinus()
+
+  material.colorNode = color(0x71a9ed)
+  material.opacityNode = rim.mul(0.48).mul(fogFade)
+  return material
 }
 
 export function createRingMaterial(radius: number) {
-  return new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      {
-        radius: { value: radius },
-        tint: { value: new THREE.Color(0xd4bb95) },
-      },
-    ]),
-    fog: true,
-    vertexShader: VERTEX,
-    fragmentShader: `
-      uniform float radius;
-      uniform vec3 tint;
-      varying vec3 vPosition;
-      #include <common>
-      #include <fog_pars_fragment>
-      void main() {
-        float radial = (length(vPosition.xy) / radius - 1.4) / 0.5;
-        float bands = 0.66 + 0.18 * sin(radial * 110.0) + 0.1 * sin(radial * 37.0);
-        float edge = smoothstep(0.0, 0.06, radial) * (1.0 - smoothstep(0.92, 1.0, radial));
-        float gap = 1.0 - 0.8 * (smoothstep(0.62, 0.64, radial) - smoothstep(0.67, 0.69, radial));
-        gl_FragColor = vec4(tint * bands, edge * gap * 0.72);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        #include <fog_fragment>
-      }`,
+  const material = new THREE.MeshBasicNodeMaterial({
     side: THREE.DoubleSide,
     transparent: true,
     depthWrite: false,
+    fog: true,
   })
+
+  const radial = positionLocal.xy.length().div(radius).sub(1.4).div(0.5)
+  const bands = float(0.66)
+    .add(sin(radial.mul(110)).mul(0.18))
+    .add(sin(radial.mul(37)).mul(0.1))
+  const edge = smoothstep(0, 0.06, radial).mul(
+    smoothstep(0.92, 1, radial).oneMinus()
+  )
+  const gap = float(1).sub(
+    smoothstep(0.62, 0.64, radial)
+      .sub(smoothstep(0.67, 0.69, radial))
+      .mul(0.8)
+  )
+
+  material.colorNode = color(0xd4bb95).mul(bands)
+  material.opacityNode = edge.mul(gap).mul(0.72)
+  return material
 }

@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
   },
   compress: true,
   experimental: {
-    optimizePackageImports: ['three', 'zustand'],
+    optimizePackageImports: ['zustand'],
   },
   outputFileTracingIncludes: {
     '/api/cv/**': ['./private/resume/**'],

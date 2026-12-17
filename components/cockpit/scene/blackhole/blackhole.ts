@@ -1,45 +1,26 @@
-import * as THREE from 'three'
+import { uniform } from 'three/tsl'
+import * as THREE from 'three/webgpu'
 import { BLACK_HOLE_DEFAULTS, type BlackHoleConfig } from './blackhole-config'
-import { BLACK_HOLE_FRAG, BLACK_HOLE_VERT } from './blackhole-shader'
+import {
+  type BlackHoleUniformNodes,
+  createBlackHoleMaterial,
+} from './blackhole-shader'
 
 type BlackHoleOptions = {
-  /** Cubemap face resolution in pixels. Halving this is a 4× saving on
-   *  the per-frame extra render that feeds planet lensing. */
   cubemapSize?: number
-  /** Number of iterations of the disc raymarch loop in the fragment
-   *  shader. Lower = grainier disc, cheaper fragment cost. */
   bhSteps?: number
-}
-
-type UniformRec = {
-  resolution: { value: THREE.Vector2 }
-  time: { value: number }
-  camPos: { value: THREE.Vector3 }
-  camBasis: { value: THREE.Matrix3 }
-  bhMass: { value: number }
-  diskInner: { value: number }
-  diskOuter: { value: number }
-  diskTilt: { value: number }
-  diskBrightness: { value: number }
-  diskRotSpeed: { value: number }
-  maxRayDistance: { value: number }
-  stepSize: { value: number }
-  lensingStrength: { value: number }
-  sceneCube: { value: THREE.CubeTexture | null }
+  cubemapEnabled?: boolean
 }
 
 export type { BlackHoleConfig } from './blackhole-config'
 
 export class BlackHoleSimulation {
   readonly config: Required<BlackHoleConfig>
-  readonly uniforms: UniformRec
-  /** Scene cubemap centered at the BH — sampled by the shader with the
-   *  deflected ray direction to show gravitationally lensed planets. */
-  readonly sceneCubeTarget: THREE.WebGLCubeRenderTarget
+  readonly uniforms: BlackHoleUniformNodes
+  readonly sceneCubeTarget: THREE.CubeRenderTarget
   readonly cubeCamera: THREE.CubeCamera
   mesh: THREE.Mesh | null = null
   private readonly scene: THREE.Scene
-
   private readonly bhSteps: number
 
   constructor(
@@ -52,9 +33,7 @@ export class BlackHoleSimulation {
     this.bhSteps = options.bhSteps ?? 64
 
     const cubemapSize = options.cubemapSize ?? 128
-    // RGBA half-float so bloom / tone-mapping stays HDR. Lensing is a thin
-    // annulus, so even 64–128² is perceptually invariant.
-    this.sceneCubeTarget = new THREE.WebGLCubeRenderTarget(cubemapSize, {
+    this.sceneCubeTarget = new THREE.CubeRenderTarget(cubemapSize, {
       type: THREE.HalfFloatType,
       format: THREE.RGBAFormat,
       generateMipmaps: false,
@@ -62,62 +41,46 @@ export class BlackHoleSimulation {
     this.cubeCamera = new THREE.CubeCamera(1, 1500, this.sceneCubeTarget)
 
     this.uniforms = {
-      resolution: { value: new THREE.Vector2(1, 1) },
-      time: { value: 0 },
-      camPos: { value: new THREE.Vector3() },
-      camBasis: { value: new THREE.Matrix3() },
-      bhMass: { value: this.config.blackHoleMass },
-      diskInner: { value: this.config.diskInnerRadius },
-      diskOuter: { value: this.config.diskOuterRadius },
-      diskTilt: { value: this.config.diskTiltAngle },
-      diskBrightness: { value: this.config.diskBrightness },
-      diskRotSpeed: { value: this.config.diskRotationSpeed },
-      maxRayDistance: { value: this.config.maxRayDistance },
-      stepSize: { value: this.config.stepSize },
-      lensingStrength: { value: this.config.lensingStrength },
-      sceneCube: { value: this.sceneCubeTarget.texture },
+      time: uniform(0),
+      bhMass: uniform(this.config.blackHoleMass),
+      diskInner: uniform(this.config.diskInnerRadius),
+      diskOuter: uniform(this.config.diskOuterRadius),
+      diskTilt: uniform(this.config.diskTiltAngle),
+      diskBrightness: uniform(this.config.diskBrightness),
+      diskRotSpeed: uniform(this.config.diskRotationSpeed),
+      maxRayDistance: uniform(this.config.maxRayDistance),
+      stepSize: uniform(this.config.stepSize),
+      lensingStrength: uniform(this.config.lensingStrength),
+      cubemapEnabled: uniform(options.cubemapEnabled === false ? 0 : 1),
     }
+  }
+
+  setCubemapEnabled(enabled: boolean) {
+    this.uniforms.cubemapEnabled.value = enabled ? 1 : 0
   }
 
   create() {
     if (this.mesh) return
     const geo = new THREE.SphereGeometry(this.config.sphereRadius, 32, 32)
-    // Patch the disc raymarch step count based on quality preset. WebGL
-    // requires the loop bound to be a constant, so we string-substitute
-    // before compiling.
-    const fragSrc = BLACK_HOLE_FRAG.replace(
-      'const int STEPS = 64;',
-      `const int STEPS = ${this.bhSteps};`
+    const mat = createBlackHoleMaterial(
+      this.uniforms,
+      this.sceneCubeTarget.texture,
+      this.bhSteps
     )
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: BLACK_HOLE_VERT,
-      fragmentShader: fragSrc,
-      uniforms: this.uniforms as unknown as Record<string, THREE.IUniform>,
-      side: THREE.BackSide,
-      // Depth is written by the shader (gl_FragDepth) so BH shadow / disc
-      // pixels sit at the origin's depth — opaque planets behind get
-      // correctly occluded; sky pixels sit at the far plane.
-      depthWrite: true,
-      depthTest: true,
-    })
     this.mesh = new THREE.Mesh(geo, mat)
     this.mesh.frustumCulled = false
     this.mesh.renderOrder = -1
     this.scene.add(this.mesh)
   }
 
-  update(dt: number, camera: THREE.Camera) {
+  update(dt: number) {
     this.uniforms.time.value += dt
-    this.uniforms.camPos.value.copy(camera.position)
-    this.uniforms.camBasis.value.setFromMatrix4(camera.matrixWorld)
-  }
-
-  onResize(width: number, height: number) {
-    this.uniforms.resolution.value.set(width, height)
   }
 
   updateParams(patch: BlackHoleConfig) {
-    const map: Partial<Record<keyof BlackHoleConfig, keyof UniformRec>> = {
+    const map: Partial<
+      Record<keyof BlackHoleConfig, keyof BlackHoleUniformNodes>
+    > = {
       blackHoleMass: 'bhMass',
       diskInnerRadius: 'diskInner',
       diskOuterRadius: 'diskOuter',
@@ -132,15 +95,12 @@ export class BlackHoleSimulation {
       if (value === undefined) continue
       const uKey = map[key as keyof BlackHoleConfig]
       if (!uKey) continue
-      ;(this.uniforms[uKey] as { value: number }).value = value as number
-      ;(this.config as Record<string, number>)[key] = value as number
+      this.uniforms[uKey].value = value
+      ;(this.config as Record<string, number>)[key] = value
     }
   }
 
-  /** Render the scene (without the BH mesh) into the cubemap so the shader
-   *  can look up lensed planets along the deflected ray direction. Call
-   *  once per frame BEFORE the main composer render. */
-  updateCubemap(renderer: THREE.WebGLRenderer) {
+  updateCubemap(renderer: THREE.WebGPURenderer) {
     if (!this.mesh) {
       this.cubeCamera.update(renderer, this.scene)
       return

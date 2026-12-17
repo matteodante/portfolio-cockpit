@@ -1,4 +1,4 @@
-import * as THREE from 'three'
+import * as THREE from 'three/webgpu'
 import {
   CAM_BACK_FLY,
   CAM_BACK_LANDED,

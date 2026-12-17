@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import * as THREE from 'three'
+import * as THREE from 'three/webgpu'
 import { updateFollowCamera } from '@/components/cockpit/scene/camera/follow-camera'
 
 test('camera settles at the same rate on 30, 60 and 144 Hz displays', () => {

@@ -1,7 +1,5 @@
-import * as THREE from 'three'
+import * as THREE from 'three/webgpu'
 
-// Walk own properties so new MeshPhysicalMaterial map slots don't leak
-// when Three adds them; an explicit allow-list silently drifts.
 export function disposeMaterial(m: THREE.Material | null | undefined) {
   if (!m) return
   for (const key in m) {

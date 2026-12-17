@@ -1,4 +1,4 @@
-import * as THREE from 'three'
+import * as THREE from 'three/webgpu'
 import { disposeSceneGraph } from '@/components/cockpit/scene/three/dispose-helpers'
 import {
   createAtmosphereMaterial,

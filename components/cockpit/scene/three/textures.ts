@@ -1,4 +1,4 @@
-import * as THREE from 'three'
+import * as THREE from 'three/webgpu'
 import type { CockpitSectionId } from '@/lib/data/cockpit-sections'
 
 // Planet texture manifest — kept close to the loader so adding a new planet
@@ -26,8 +26,6 @@ export function loadPlanetTexture(
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.ClampToEdgeWrapping
   tex.anisotropy = 4
-  // The loader sets needsUpdate itself once the image finishes loading.
-  // Forcing it here would make WebGLRenderer warn every frame.
   return tex
 }
 

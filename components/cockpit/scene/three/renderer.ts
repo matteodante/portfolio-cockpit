@@ -1,16 +1,23 @@
-import * as THREE from 'three'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+import { convertToTexture, pass } from 'three/tsl'
+import * as THREE from 'three/webgpu'
+import { createGodRaysEffect } from '@/components/cockpit/scene/three/god-rays'
 import type { SceneQuality } from '@/lib/utils/scene-quality'
-import { createGodRaysPass, type GodRaysPass } from './god-rays'
 
-type RendererBundle = {
-  renderer: THREE.WebGLRenderer
-  composer: EffectComposer
-  bloomPass: UnrealBloomPass
-  godRaysPass: GodRaysPass
+const BLOOM_STRENGTH = 0.48
+const BLOOM_RADIUS = 0.42
+const BLOOM_THRESHOLD = 0.72
+
+export type RendererBackendKind = 'webgpu' | 'webgl'
+
+export type RendererBundle = {
+  renderer: THREE.WebGPURenderer
+  pipeline: THREE.RenderPipeline
+  backend: RendererBackendKind
+  setQuality(quality: SceneQuality, width: number, height: number): void
+  setGodRays(ndcX: number, ndcY: number, inFront: boolean): void
   setSize(width: number, height: number): void
+  render(): void
   dispose(): void
 }
 
@@ -21,78 +28,169 @@ type CreateRendererOptions = {
   initialWidth: number
   initialHeight: number
   quality: SceneQuality
+  isAborted?: () => boolean
+  onDeviceLost?: () => void
 }
 
-export function createRenderer({
+function shouldForceWebGL(): boolean {
+  if (typeof window === 'undefined') return false
+  return new URLSearchParams(window.location.search).get('backend') === 'webgl'
+}
+
+export async function createRenderer({
   mount,
   scene,
   camera,
   initialWidth,
   initialHeight,
   quality,
-}: CreateRendererOptions): RendererBundle {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+  isAborted,
+  onDeviceLost,
+}: CreateRendererOptions): Promise<RendererBundle | null> {
+  const renderer = new THREE.WebGPURenderer({
+    antialias: true,
+    alpha: false,
+    forceWebGL: shouldForceWebGL(),
+  })
+
+  const defaultOnDeviceLost = renderer.onDeviceLost.bind(renderer)
+  renderer.onDeviceLost = (info) => {
+    defaultOnDeviceLost(info)
+    if (isAborted?.()) return
+    onDeviceLost?.()
+  }
+
+  await renderer.init()
+  if (isAborted?.()) {
+    void renderer.dispose().catch(() => undefined)
+    return null
+  }
+
   const pixelRatio = Math.min(window.devicePixelRatio, quality.dprMax)
   renderer.setPixelRatio(pixelRatio)
   renderer.setSize(initialWidth, initialHeight)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.16
-  // Touch flight controls own every drag on the canvas.
+  renderer.toneMappingExposure = 1.02
   renderer.domElement.style.touchAction = 'none'
   mount.appendChild(renderer.domElement)
 
-  const composer = new EffectComposer(renderer)
-  composer.setPixelRatio(pixelRatio)
-  composer.setSize(initialWidth, initialHeight)
-  composer.addPass(new RenderPass(scene, camera))
+  const scenePass = pass(scene, camera)
+  const sceneColor = scenePass.getTextureNode('output')
 
-  // Bloom + god-rays passes always exist so the adaptive monitor can
-  // toggle them via `pass.enabled` instead of recreating the composer.
-  // EffectComposer skips disabled passes entirely.
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(initialWidth, initialHeight),
-    // strength · radius · threshold — tuned to spread the disc + photon
-    // ring glow into the surrounding pixels so the BH drives the scene's
-    // mood. Threshold sits above average planet albedo so planets don't
-    // themselves over-bloom.
-    0.55,
-    0.42,
-    0.62
-  )
-  bloomPass.enabled = quality.bloomEnabled
-  composer.addPass(bloomPass)
+  let bloomNode: ReturnType<typeof bloom> | null = null
+  let bloomedColor: THREE.Node<'vec4'> | null = null
+  let bloomedTexture: ReturnType<typeof convertToTexture> | null = null
+  let godRaysOnBloomed: ReturnType<typeof createGodRaysEffect> | null = null
+  let godRaysOnScene: ReturnType<typeof createGodRaysEffect> | null = null
 
-  const godRaysPass = createGodRaysPass()
-  godRaysPass.enabled = quality.godRaysEnabled
-  composer.addPass(godRaysPass)
+  const ensureBloom = () => {
+    if (!bloomNode) {
+      bloomNode = bloom(
+        sceneColor,
+        BLOOM_STRENGTH,
+        BLOOM_RADIUS,
+        BLOOM_THRESHOLD
+      )
+      bloomedColor = sceneColor.add(bloomNode)
+    }
+    return bloomedColor as THREE.Node<'vec4'>
+  }
+
+  const ensureBloomedGodRays = () => {
+    const colorNode = ensureBloom()
+    if (!bloomedTexture) {
+      bloomedTexture = convertToTexture(colorNode, null, null, {
+        type: THREE.HalfFloatType,
+        resolutionScale: 0.5,
+        autoUpdate: false,
+      })
+    }
+    if (!godRaysOnBloomed) {
+      godRaysOnBloomed = createGodRaysEffect(colorNode, bloomedTexture)
+    }
+    return godRaysOnBloomed
+  }
+
+  const pipeline = new THREE.RenderPipeline(renderer)
+
+  let activeBloom = !quality.bloomEnabled
+  let activeGodRays = !quality.godRaysEnabled
+  let lastInFront = false
+
+  const syncBloomedTextureAutoUpdate = () => {
+    if (bloomedTexture) {
+      bloomedTexture.autoUpdate = activeBloom && activeGodRays && lastInFront
+    }
+  }
+
+  const applyPostGraph = (bloomOn: boolean, raysOn: boolean) => {
+    if (bloomOn === activeBloom && raysOn === activeGodRays) return
+    activeBloom = bloomOn
+    activeGodRays = raysOn
+    godRaysOnBloomed?.controls.setEnabled(bloomOn && raysOn)
+    godRaysOnScene?.controls.setEnabled(!bloomOn && raysOn)
+    if (bloomOn && raysOn) {
+      const rays = ensureBloomedGodRays()
+      rays.controls.setEnabled(true)
+      pipeline.outputNode = rays.outputNode
+    } else if (bloomOn) {
+      pipeline.outputNode = ensureBloom()
+    } else if (raysOn) {
+      godRaysOnScene ??= createGodRaysEffect(sceneColor, sceneColor)
+      godRaysOnScene.controls.setEnabled(true)
+      pipeline.outputNode = godRaysOnScene.outputNode
+    } else {
+      pipeline.outputNode = sceneColor
+    }
+    syncBloomedTextureAutoUpdate()
+    pipeline.needsUpdate = true
+  }
+
+  applyPostGraph(quality.bloomEnabled, quality.godRaysEnabled)
+
+  const backend: RendererBackendKind = (
+    renderer.backend as { isWebGPUBackend?: boolean }
+  ).isWebGPUBackend
+    ? 'webgpu'
+    : 'webgl'
 
   return {
     renderer,
-    composer,
-    bloomPass,
-    godRaysPass,
+    pipeline,
+    backend,
+    setQuality(nextQuality, width, height) {
+      const nextDpr = Math.min(window.devicePixelRatio, nextQuality.dprMax)
+      renderer.setPixelRatio(nextDpr)
+      renderer.setSize(width, height)
+      applyPostGraph(nextQuality.bloomEnabled, nextQuality.godRaysEnabled)
+    },
+    setGodRays(ndcX, ndcY, inFront) {
+      lastInFront = inFront
+      syncBloomedTextureAutoUpdate()
+      if (activeBloom && activeGodRays && godRaysOnBloomed) {
+        godRaysOnBloomed.controls.setLightNdc(ndcX, ndcY, inFront)
+      } else if (activeGodRays && godRaysOnScene) {
+        godRaysOnScene.controls.setLightNdc(ndcX, ndcY, inFront)
+      }
+    },
     setSize(width, height) {
       renderer.setSize(width, height)
-      // composer.setSize forwards to every pass (including bloom) with the
-      // effective width/height × pixel ratio. Don't call bloomPass.setSize
-      // directly — it would override the scaled resolution.
-      composer.setSize(width, height)
+    },
+    render() {
+      pipeline.render()
     },
     dispose() {
-      // composer.dispose() only frees its own targets; pass-owned targets
-      // (e.g. bloom) have to be released explicitly.
-      for (const pass of composer.passes) {
-        ;(pass as { dispose?: () => void }).dispose?.()
-      }
-      composer.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
+      godRaysOnBloomed?.raysTexture.dispose()
+      godRaysOnScene?.raysTexture.dispose()
+      bloomedTexture?.dispose()
+      bloomNode?.dispose()
+      scenePass.dispose()
+      pipeline.dispose()
+      void renderer.dispose().catch(() => undefined)
       if (mount.contains(renderer.domElement)) {
         mount.removeChild(renderer.domElement)
       }
     },
   }
 }
-
-export type { RendererBundle }

@@ -111,10 +111,10 @@ export default function CockpitApp({ locale }: Props) {
       }}
     >
       <CockpitScene
-        sections={SECTIONS}
+        initialSections={SECTIONS}
         sectionLabels={sectionLabels}
         started={started}
-        docked={docked !== null || menuOpen}
+        suspended={docked !== null || menuOpen}
         onNearChange={setNear}
         onDockRequest={setDocked}
         onUnavailable={() => setSceneUnavailable(true)}

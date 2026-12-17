@@ -1,6 +1,13 @@
-import * as THREE from 'three'
+import {
+  instancedDynamicBufferAttribute,
+  length,
+  smoothstep,
+  uv,
+} from 'three/tsl'
+import * as THREE from 'three/webgpu'
 
 const PARTICLE_COUNT = 40
+const PARTICLE_SIZE = 1.8
 const LIFE = 1.1
 const BURST_SPEED = 18
 
@@ -11,42 +18,56 @@ type Particle = {
 }
 
 export type ExplosionBundle = {
-  points: THREE.Points
+  sprite: THREE.Sprite
   spawn(pos: THREE.Vector3): void
   update(dt: number): void
   dispose(): void
 }
 
 export function createExplosion(scene: THREE.Scene): ExplosionBundle {
-  const geometry = new THREE.BufferGeometry()
   const positions = new Float32Array(PARTICLE_COUNT * 3)
   const colors = new Float32Array(PARTICLE_COUNT * 3)
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  const sizes = new Float32Array(PARTICLE_COUNT)
 
-  const material = new THREE.PointsMaterial({
-    size: 1.8,
-    vertexColors: true,
+  const positionAttribute = new THREE.InstancedBufferAttribute(
+    positions,
+    3
+  ).setUsage(THREE.DynamicDrawUsage)
+  const colorAttribute = new THREE.InstancedBufferAttribute(colors, 3).setUsage(
+    THREE.DynamicDrawUsage
+  )
+  const sizeAttribute = new THREE.InstancedBufferAttribute(sizes, 1).setUsage(
+    THREE.DynamicDrawUsage
+  )
+
+  const material = new THREE.SpriteNodeMaterial({
     transparent: true,
-    opacity: 1,
-    sizeAttenuation: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   })
+  material.positionNode = instancedDynamicBufferAttribute<'vec3'>(
+    positionAttribute,
+    'vec3'
+  )
+  material.colorNode = instancedDynamicBufferAttribute<'vec3'>(
+    colorAttribute,
+    'vec3'
+  )
+  material.scaleNode = instancedDynamicBufferAttribute<'float'>(
+    sizeAttribute,
+    'float'
+  )
+  material.opacityNode = smoothstep(
+    0.1,
+    1,
+    length(uv().sub(0.5)).mul(2)
+  ).oneMinus()
 
-  const points = new THREE.Points(geometry, material)
-  points.frustumCulled = false
-  points.visible = false
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-      float sparkRadius = length(gl_PointCoord - 0.5) * 2.0;
-      diffuseColor.a *= 1.0 - smoothstep(0.1, 1.0, sparkRadius);`
-    )
-  }
-  material.customProgramCacheKey = () => 'cockpit-soft-sparks-v1'
-  scene.add(points)
+  const sprite = new THREE.Sprite(material)
+  sprite.count = PARTICLE_COUNT
+  sprite.frustumCulled = false
+  sprite.visible = false
+  scene.add(sprite)
 
   const particles: Particle[] = Array.from({ length: PARTICLE_COUNT }, () => ({
     alive: false,
@@ -54,23 +75,14 @@ export function createExplosion(scene: THREE.Scene): ExplosionBundle {
     vel: new THREE.Vector3(),
   }))
 
-  // Hide all particles by zeroing color (additive blending → invisible).
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
-    colors[i * 3] = 0
-    colors[i * 3 + 1] = 0
-    colors[i * 3 + 2] = 0
-  }
-  ;(geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true
-
   return {
-    points,
+    sprite,
     spawn(pos) {
-      points.visible = true
+      sprite.visible = true
       for (let i = 0; i < PARTICLE_COUNT; i++) {
         const p = particles[i] as Particle
         p.alive = true
         p.life = LIFE
-        // Random direction on unit sphere.
         const theta = Math.random() * Math.PI * 2
         const cosPhi = 2 * Math.random() - 1
         const sinPhi = Math.sqrt(1 - cosPhi * cosPhi)
@@ -80,17 +92,18 @@ export function createExplosion(scene: THREE.Scene): ExplosionBundle {
           sinPhi * Math.sin(theta) * speed,
           cosPhi * speed
         )
-        positions[i * 3] = pos.x
-        positions[i * 3 + 1] = pos.y
-        positions[i * 3 + 2] = pos.z
-        // Warm ember gradient.
-        colors[i * 3] = 1.0
-        colors[i * 3 + 1] = 0.75
-        colors[i * 3 + 2] = 0.35
+        const ix = i * 3
+        positions[ix] = pos.x
+        positions[ix + 1] = pos.y
+        positions[ix + 2] = pos.z
+        colors[ix] = 1
+        colors[ix + 1] = 0.75
+        colors[ix + 2] = 0.35
+        sizes[i] = PARTICLE_SIZE
       }
-      ;(geometry.attributes.position as THREE.BufferAttribute).needsUpdate =
-        true
-      ;(geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true
+      positionAttribute.needsUpdate = true
+      colorAttribute.needsUpdate = true
+      sizeAttribute.needsUpdate = true
     },
     update(dt) {
       let anyAlive = false
@@ -99,35 +112,38 @@ export function createExplosion(scene: THREE.Scene): ExplosionBundle {
         if (!p.alive) continue
         anyAlive = true
         p.life -= dt
+        const ix = i * 3
         if (p.life <= 0) {
           p.alive = false
-          colors[i * 3] = 0
-          colors[i * 3 + 1] = 0
-          colors[i * 3 + 2] = 0
+          colors[ix] = 0
+          colors[ix + 1] = 0
+          colors[ix + 2] = 0
+          sizes[i] = 0
           continue
         }
-        const ix = i * 3
         positions[ix] = (positions[ix] as number) + p.vel.x * dt
         positions[ix + 1] = (positions[ix + 1] as number) + p.vel.y * dt
         positions[ix + 2] = (positions[ix + 2] as number) + p.vel.z * dt
-        // Slow down (exponential drag) so particles ease out.
         p.vel.multiplyScalar(0.92 ** (dt * 60))
         const k = p.life / LIFE
         const fade = k * k
-        colors[i * 3] = 1.0 * fade
-        colors[i * 3 + 1] = 0.75 * fade
-        colors[i * 3 + 2] = 0.35 * fade
+        colors[ix] = fade
+        colors[ix + 1] = 0.75 * fade
+        colors[ix + 2] = 0.35 * fade
+        sizes[i] = PARTICLE_SIZE
       }
       if (anyAlive) {
-        ;(geometry.attributes.position as THREE.BufferAttribute).needsUpdate =
-          true
-        ;(geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true
+        positionAttribute.needsUpdate = true
+        colorAttribute.needsUpdate = true
+        sizeAttribute.needsUpdate = true
       }
-      points.visible = anyAlive
+      sprite.visible = anyAlive
     },
     dispose() {
-      scene.remove(points)
-      geometry.dispose()
+      scene.remove(sprite)
+      positionAttribute.dispose()
+      colorAttribute.dispose()
+      sizeAttribute.dispose()
       material.dispose()
     },
   }

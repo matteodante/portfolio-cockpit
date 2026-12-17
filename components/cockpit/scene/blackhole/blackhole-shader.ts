@@ -1,235 +1,301 @@
-// Ray-traced Schwarzschild-like black hole WITHOUT gravitational lensing.
-// Light travels in straight lines outside the capture zone — no ray bending,
-// no starfield warping, no planet-cubemap ghosting.
-//
-// Pipeline per pixel:
-//   1. Build a world-space ray from the camera + screen uv.
-//   2. Rotate it into the disc-local frame (disc lies on y=0).
-//   3. Analytic shadow test — rays whose straight-line approach to origin is
-//      inside the photon sphere (~2.6 rs) are captured immediately.
-//      Rays JUST outside that threshold add a bright photon ring.
-//   4. Analytic disc intersection — rays crossing y=0 inside
-//      [diskInner, diskOuter] composite the disc colour (blackbody gradient
-//      + Kepler swirl + Doppler beaming).
-//   5. Remaining rays show a procedural starfield + warm nebula halo.
+import {
+  asin,
+  atan,
+  Break,
+  cameraFar,
+  cameraNear,
+  cameraPosition,
+  cameraViewMatrix,
+  clamp,
+  cos,
+  cubeTexture,
+  dot,
+  Fn,
+  float,
+  floor,
+  fract,
+  If,
+  int,
+  Loop,
+  length,
+  max,
+  min,
+  mix,
+  normalize,
+  positionWorld,
+  pow,
+  select,
+  sign,
+  sin,
+  smoothstep,
+  sqrt,
+  step,
+  vec2,
+  vec3,
+  vec4,
+  viewZToPerspectiveDepth,
+} from 'three/tsl'
+import * as THREE from 'three/webgpu'
 
-export const BLACK_HOLE_VERT = /* glsl */ `
-  void main() {
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+export type BlackHoleUniformNodes = {
+  time: THREE.UniformNode<'float'>
+  bhMass: THREE.UniformNode<'float'>
+  diskInner: THREE.UniformNode<'float'>
+  diskOuter: THREE.UniformNode<'float'>
+  diskTilt: THREE.UniformNode<'float'>
+  diskBrightness: THREE.UniformNode<'float'>
+  diskRotSpeed: THREE.UniformNode<'float'>
+  maxRayDistance: THREE.UniformNode<'float'>
+  stepSize: THREE.UniformNode<'float'>
+  lensingStrength: THREE.UniformNode<'float'>
+  cubemapEnabled: THREE.UniformNode<'float'>
+}
+
+const hash21 = Fn(([p]: [THREE.Node<'vec2'>]) =>
+  fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453))
+)
+
+const hash22 = Fn(([p]: [THREE.Node<'vec2'>]) =>
+  vec2(
+    fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)),
+    fract(sin(dot(p, vec2(269.5, 183.3))).mul(43758.5453))
+  )
+)
+
+const rotateX = Fn(([v, angle]: [THREE.Node<'vec3'>, THREE.Node<'float'>]) => {
+  const c = cos(angle)
+  const s = sin(angle)
+  return vec3(v.x, v.y.mul(c).sub(v.z.mul(s)), v.y.mul(s).add(v.z.mul(c)))
+})
+
+const starLayer = Fn(
+  ([rayDir, gridScale, sizeBase, density]: [
+    THREE.Node<'vec3'>,
+    THREE.Node<'float'>,
+    THREE.Node<'float'>,
+    THREE.Node<'float'>,
+  ]) => {
+    const theta = atan(rayDir.z, rayDir.x)
+    const phi = asin(clamp(rayDir.y, -1, 1))
+    const coord = vec2(theta, phi).mul(gridScale)
+    const cell = floor(coord)
+    const cellUv = fract(coord)
+
+    const h = hash21(cell.add(gridScale))
+    const starProb = step(float(1).sub(density), h)
+    const starPos = hash22(cell.add(42)).mul(0.7).add(0.15)
+    const d = length(cellUv.sub(starPos))
+
+    const size = sizeBase.add(hash21(cell.add(100)).mul(sizeBase))
+    const core = smoothstep(size, 0, d)
+    const glow = smoothstep(size.mul(3.2), 0, d).mul(0.28)
+    const intensity = pow(max(core.add(glow), 0), 1.7).mul(starProb)
+
+    const temp = hash21(cell.add(200))
+    const warm = vec3(1, 0.78, 0.48)
+    const cool = vec3(0.56, 0.74, 1)
+    return mix(cool, warm, temp).mul(intensity)
   }
-`
+)
 
-export const BLACK_HOLE_FRAG = /* glsl */ `
-  // Three.js auto-injects viewMatrix + cameraPosition in the fragment stage
-  // but not projectionMatrix — declare it manually; the renderer fills it
-  // because the name matches the built-in.
-  uniform mat4 projectionMatrix;
-  uniform samplerCube sceneCube;
+const starField = Fn(([rayDir]: [THREE.Node<'vec3'>]) => {
+  const s1 = starLayer(rayDir, float(60), float(0.02), float(0.12))
+  const s2 = starLayer(rayDir, float(25), float(0.015), float(0.03)).mul(1.35)
+  return s1.add(s2)
+})
 
-  uniform vec2  resolution;
-  uniform float time;
-  uniform vec3  camPos;
-  uniform mat3  camBasis;
+export function createBlackHoleMaterial(
+  u: BlackHoleUniformNodes,
+  sceneCube: THREE.CubeTexture,
+  bhSteps: number
+): THREE.MeshBasicNodeMaterial {
+  const discColor = Fn(
+    ([hit, dir, hr]: [
+      THREE.Node<'vec3'>,
+      THREE.Node<'vec3'>,
+      THREE.Node<'float'>,
+    ]) => {
+      const nr = hr.sub(u.diskInner).div(u.diskOuter.sub(u.diskInner))
+      const hot = vec3(1, 0.62, 0.22)
+      const cool = vec3(0.95, 0.14, 0.01)
+      const dc = mix(hot, cool, pow(max(nr, 0.0001), 0.7)).toVar()
 
-  uniform float bhMass;
-  uniform float diskInner;
-  uniform float diskOuter;
-  uniform float diskTilt;
-  uniform float diskBrightness;
-  uniform float diskRotSpeed;
-  uniform float maxRayDistance;
-  uniform float stepSize;
-  uniform float lensingStrength;
+      const edge = smoothstep(0, 0.18, nr).mul(smoothstep(1, 0.82, nr))
 
-  float hash21(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-  }
-  vec2 hash22(vec2 p) {
-    return vec2(
-      fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453),
-      fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453)
-    );
-  }
+      const ang = atan(hit.z, hit.x)
+      const kep = u.time.mul(u.diskRotSpeed).div(pow(max(hr, 0.5), 1.3))
+      const n1 = float(0.5).add(sin(ang.mul(5).add(kep)).mul(0.5))
+      const n2 = float(0.5).add(
+        sin(ang.mul(13).add(kep.mul(1.6)).add(hr.mul(0.6))).mul(0.5)
+      )
+      const pat = n1.mul(0.65).add(n2.mul(0.35))
 
-  vec3 rotateX(vec3 v, float a) {
-    float c = cos(a);
-    float s = sin(a);
-    return vec3(v.x, v.y*c - v.z*s, v.y*s + v.z*c);
-  }
+      const tangent = normalize(vec2(hit.z.negate(), hit.x)).mul(
+        sign(u.diskRotSpeed)
+      )
+      const cosTh = dot(tangent, dir.xz)
+      const beta = float(0.42).mul(sqrt(u.diskInner.div(max(hr, u.diskInner))))
+      const dopplerFactor = float(1).div(
+        max(float(1).sub(beta.mul(cosTh)), 0.001)
+      )
+      const doppler = clamp(pow(dopplerFactor, 3), 0.25, 4.5)
 
-  vec3 starLayer(vec3 rayDir, float gridScale, float sizeBase, float density) {
-    float theta = atan(rayDir.z, rayDir.x);
-    float phi   = asin(clamp(rayDir.y, -1.0, 1.0));
+      dc.mulAssign(doppler)
 
-    vec2 coord  = vec2(theta, phi) * gridScale;
-    vec2 cell   = floor(coord);
-    vec2 cellUV = fract(coord);
-
-    float h = hash21(cell + gridScale);
-    float starProb = step(1.0 - density, h);
-    vec2  starPos  = hash22(cell + 42.0) * 0.7 + 0.15;
-    float d        = length(cellUV - starPos);
-
-    float size = sizeBase + hash21(cell + 100.0) * sizeBase;
-    float core = smoothstep(size, 0.0, d);
-    float glow = smoothstep(size * 4.0, 0.0, d) * 0.4;
-    float intensity = (core + glow) * starProb;
-
-    float temp = hash21(cell + 200.0);
-    vec3  warm = vec3(1.00, 0.90, 0.72);
-    vec3  cool = vec3(0.78, 0.88, 1.00);
-    return mix(cool, warm, temp) * intensity;
-  }
-
-  vec3 starField(vec3 rayDir) {
-    vec3 s1 = starLayer(rayDir, 60.0, 0.020, 0.12);
-    vec3 s2 = starLayer(rayDir, 25.0, 0.015, 0.03) * 1.4;
-    return s1 + s2;
-  }
-
-  vec4 discColor(vec3 hit, vec3 dir, float hr) {
-    float nr = (hr - diskInner) / (diskOuter - diskInner);
-    vec3  hot  = vec3(1.00, 0.85, 0.55);
-    vec3  cool = vec3(0.95, 0.38, 0.10);
-    vec3  dc   = mix(hot, cool, pow(nr, 0.7));
-
-    float edge = smoothstep(0.0, 0.18, nr) * smoothstep(1.0, 0.82, nr);
-
-    float ang = atan(hit.z, hit.x);
-    float kep = time * diskRotSpeed / pow(max(hr, 0.5), 1.3);
-    float n1  = 0.5 + 0.5 * sin(ang * 5.0 + kep);
-    float n2  = 0.5 + 0.5 * sin(ang * 13.0 + kep * 1.6 + hr * 0.6);
-    float pat = n1 * 0.65 + n2 * 0.35;
-
-    // Doppler beaming: orbital tangent velocity vs viewing direction.
-    vec2 tangent = normalize(vec2(-hit.z, hit.x)) * sign(diskRotSpeed);
-    vec2 rayXZ   = normalize(dir.xz);
-    float cosTh  = dot(tangent, rayXZ);
-    float beta   = 0.42 * sqrt(diskInner / max(hr, diskInner));
-    float D      = 1.0 / max(1.0 - beta * cosTh, 0.001);
-    float doppler = clamp(pow(D, 3.0), 0.25, 4.5);
-
-    dc *= doppler;
-
-    float op = edge * (0.35 + 0.65 * pat);
-    return vec4(dc * diskBrightness, op);
-  }
-
-  void main() {
-    vec2 ndc = (gl_FragCoord.xy / resolution) * 2.0 - 1.0;
-    // Reconstruct the view-space direction from the real projection matrix
-    // (tan(fov/2) = 1 / projectionMatrix[1][1]; aspect baked into [0][0]),
-    // then rotate by the camera's actual world basis. This matches the
-    // camera exactly — including yaw/pitch/roll — so the BH parallaxes
-    // with the rest of the scene instead of drifting against it.
-    float tanHalfFov = 1.0 / projectionMatrix[1][1];
-    float aspect     = projectionMatrix[1][1] / projectionMatrix[0][0];
-    vec3 viewDir = normalize(vec3(ndc.x * tanHalfFov * aspect, ndc.y * tanHalfFov, -1.0));
-    vec3 rayDirW = normalize(camBasis * viewDir);
-
-    vec3 pos = rotateX(camPos,   -diskTilt);
-    vec3 dir = rotateX(rayDirW, -diskTilt);
-
-    float rs        = bhMass * 2.0;
-    float captureR  = rs * 2.6;
-    float ringOuter = captureR * 1.18;
-
-    vec4  originClip = projectionMatrix * viewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-    float originDepth = clamp(originClip.z / max(originClip.w, 0.0001) * 0.5 + 0.5, 0.0, 1.0);
-
-    float tCP    = -dot(pos, dir);
-    float perpSq = dot(pos, pos) - tCP * tCP;
-
-    if (tCP > 0.0 && perpSq < captureR * captureR) {
-      gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-      gl_FragDepth = originDepth;
-      return;
+      const op = edge.mul(float(0.35).add(pat.mul(0.65)))
+      return vec4(dc.mul(u.diskBrightness), op)
     }
+  )
 
-    vec3 photonRing = vec3(0.0);
-    float ringAlpha = 0.0;
-    if (tCP > 0.0 && perpSq < ringOuter * ringOuter) {
-      float r = sqrt(perpSq);
-      float t = 1.0 - smoothstep(captureR * 1.02, ringOuter, r);
-      photonRing = vec3(2.4, 1.9, 1.3) * t * diskBrightness * 0.55;
-      ringAlpha = t;
-    }
+  const evaluateBlackHole = Fn(() => {
+    const rayDirW = normalize(positionWorld.sub(cameraPosition))
+    const pos = rotateX(cameraPosition, u.diskTilt.negate()).toVar()
+    const dir = rotateX(rayDirW, u.diskTilt.negate()).toVar()
 
-    // Raymarch with Newtonian-analog deflection. lensingStrength scales
-    // the bend — kept small so only rays grazing the event horizon curve
-    // visibly; rays further than a few rs barely deflect at all.
-    vec3  discColorRGB = vec3(0.0);
-    float discAlpha    = 0.0;
-    const int STEPS = 64;
-    for (int i = 0; i < STEPS; i++) {
-      float r = length(pos);
-      if (r < captureR || r > maxRayDistance || discAlpha > 0.99) break;
+    const rs = u.bhMass.mul(2)
+    const captureR = rs.mul(2.6)
+    const ringOuter = captureR.mul(1.18)
 
-      vec3  toC  = -pos / max(r, 0.0001);
-      float bend = rs / (r * r) * stepSize * lensingStrength;
-      dir = normalize(dir + toC * bend);
+    const originViewZ = min(
+      cameraViewMatrix.mul(vec4(0, 0, 0, 1)).z,
+      cameraNear.negate()
+    )
+    const originDepth = clamp(
+      viewZToPerspectiveDepth(originViewZ, cameraNear, cameraFar),
+      0,
+      1
+    )
 
-      vec3 prev = pos;
-      pos += dir * stepSize;
+    const tCP = dot(pos, dir).negate()
+    const perpSq = dot(pos, pos).sub(tCP.mul(tCP))
+    const captured = tCP
+      .greaterThan(0)
+      .and(perpSq.lessThan(captureR.mul(captureR)))
 
-      if (prev.y * pos.y < 0.0) {
-        float t   = -prev.y / (pos.y - prev.y);
-        vec3  hit = prev + (pos - prev) * t;
-        float hr  = length(hit.xz);
-        if (hr > diskInner && hr < diskOuter) {
-          vec4 d = discColor(hit, dir, hr);
-          float rem = 1.0 - discAlpha;
-          discColorRGB += d.rgb * d.a * rem;
-          discAlpha    += rem * d.a;
-        }
+    const photonRing = vec3(0).toVar()
+    const ringAlpha = float(0).toVar()
+    If(
+      captured
+        .not()
+        .and(tCP.greaterThan(0))
+        .and(perpSq.lessThan(ringOuter.mul(ringOuter))),
+      () => {
+        const r = sqrt(max(perpSq, 0))
+        const t = float(1).sub(smoothstep(captureR.mul(1.02), ringOuter, r))
+        photonRing.assign(
+          vec3(2.8, 1.5, 0.65).mul(t).mul(u.diskBrightness).mul(0.45)
+        )
+        ringAlpha.assign(t)
       }
-    }
+    )
 
-    // Starfield sampled with the DEFLECTED ray direction (rotated back to
-    // world space) so stars near the BH appear gently lensed.
-    vec3 dirWorld = rotateX(dir, diskTilt);
-    vec3 stars = starField(dirWorld);
+    const discColorRGB = vec3(0).toVar()
+    const discAlpha = float(0).toVar()
+    const marchRadius = max(u.diskOuter.mul(3.5), 24)
+    const marchRadiusSq = marchRadius.mul(marchRadius)
+    const intersectsWell = tCP
+      .greaterThan(0)
+      .or(dot(pos, pos).lessThan(marchRadiusSq))
+      .and(perpSq.lessThan(marchRadiusSq))
 
-    // Lensed scene: gate the cubemap sample on the ray's impact parameter
-    // so lookups stay in a thin annulus around the photon sphere. We also
-    // OCCLUDE whatever the main camera would draw here (via gl_FragDepth
-    // below) — otherwise the real planet mesh, rendered after the BH,
-    // would just sit over the top of the deflected sample.
-    float b = sqrt(max(0.0, perpSq));
-    float lensingAnnulus = smoothstep(captureR * 3.0, captureR * 1.03, b)
-                         * step(0.0, tCP);
-    vec3 sceneSample = textureCube(sceneCube, dirWorld).rgb;
-    stars = mix(stars, sceneSample, lensingAnnulus);
+    If(captured.not().and(intersectsWell), () => {
+      const halfChord = sqrt(max(marchRadiusSq.sub(perpSq), 0))
+      const tEnter = max(0, tCP.sub(halfChord))
+      pos.addAssign(dir.mul(tEnter))
 
-    // Dim stars near the BH so it reads as a foreground body occluding
-    // the starfield, not just another bright spot among the stars.
-    vec3  bhDir   = normalize(-camPos);
-    float bhAlign = max(0.0, dot(rayDirW, bhDir));
-    float starDim = 1.0 - 0.85 * smoothstep(0.985, 1.0, bhAlign);
-    stars *= starDim;
+      const stepLen = marchRadius.mul(2).div(float(bhSteps)).min(u.stepSize)
+      Loop(int(bhSteps), () => {
+        const r = length(pos)
+        If(
+          r
+            .lessThan(captureR)
+            .or(r.greaterThan(u.maxRayDistance))
+            .or(discAlpha.greaterThan(0.99)),
+          () => {
+            Break()
+          }
+        )
 
-    // Warm nebula halo, tight around the photon sphere — pure glow, no
-    // refraction.
-    float haloCore = pow(bhAlign, 55.0);
-    float haloWide = pow(bhAlign, 18.0);
-    float n1 = hash21(rayDirW.xy * 14.0 + rayDirW.z);
-    float n2 = hash21(rayDirW.yz * 22.0 - rayDirW.x);
-    float cloud = mix(0.5, 1.0, 0.5 * (n1 + n2));
-    vec3 nebulaWarm = vec3(1.0, 0.55, 0.25);
-    vec3 nebulaCool = vec3(0.35, 0.3, 0.55);
-    vec3 nebulaColor = mix(nebulaWarm, nebulaCool, smoothstep(0.55, 0.95, haloWide));
-    vec3 nebula = nebulaColor * (haloCore * 0.55 + haloWide * 0.14) * cloud;
+        const toC = pos.negate().div(max(r, 0.0001))
+        const bend = rs
+          .div(max(r.mul(r), 0.0001))
+          .mul(stepLen)
+          .mul(u.lensingStrength)
+        dir.assign(normalize(dir.add(toC.mul(bend))))
 
-    vec3 color = discColorRGB + (stars + nebula) * (1.0 - discAlpha);
-    color += photonRing;
+        const prev = pos.toConst()
+        pos.addAssign(dir.mul(stepLen))
 
-    // Write origin-depth for EVERY pixel the BH owns: the capture shadow,
-    // the photon ring, the disc hits, AND the lensing annulus. Writing it
-    // over the annulus is what makes the real planet mesh behind the BH
-    // get depth-culled, letting the cubemap-deflected version show
-    // through as an actual gravitational-lens distortion of the scene.
-    float bhMask = max(max(discAlpha, ringAlpha), lensingAnnulus);
-    gl_FragColor = vec4(color, 1.0);
-    gl_FragDepth = mix(1.0, originDepth, bhMask);
-  }
-`
+        If(prev.y.mul(pos.y).lessThan(0), () => {
+          const hitT = prev.y.negate().div(pos.y.sub(prev.y))
+          const hit = prev.add(pos.sub(prev).mul(hitT))
+          const hr = length(hit.xz)
+          If(hr.greaterThan(u.diskInner).and(hr.lessThan(u.diskOuter)), () => {
+            const d = discColor(hit, dir, hr)
+            const rem = float(1).sub(discAlpha)
+            discColorRGB.addAssign(d.rgb.mul(d.a).mul(rem))
+            discAlpha.addAssign(rem.mul(d.a))
+          })
+        })
+      })
+    })
+
+    const dirWorld = rotateX(dir, u.diskTilt)
+    const stars = starField(dirWorld).toVar()
+
+    const b = sqrt(max(0, perpSq))
+    const lensingAnnulus = smoothstep(captureR.mul(3), captureR.mul(1.03), b)
+      .mul(step(0, tCP))
+      .mul(u.cubemapEnabled)
+    // Explicit LOD 0 emits textureSampleLevel in WGSL so cubemap sampling
+    // stays legal across every driver and matches generateMipmaps: false.
+    const sceneSample = cubeTexture(sceneCube, dirWorld, float(0)).rgb
+    stars.assign(mix(stars, sceneSample, lensingAnnulus))
+
+    const bhDir = normalize(cameraPosition.negate())
+    const bhAlign = max(0, dot(rayDirW, bhDir))
+    const starDim = float(1).sub(smoothstep(0.985, 1, bhAlign).mul(0.85))
+    stars.mulAssign(starDim)
+
+    const haloCore = pow(max(bhAlign, 0.0001), 55)
+    const haloWide = pow(max(bhAlign, 0.0001), 22)
+    const n1 = hash21(rayDirW.xy.mul(14).add(rayDirW.z))
+    const n2 = hash21(rayDirW.yz.mul(22).sub(rayDirW.x))
+    const cloud = mix(0.5, 1, n1.add(n2).mul(0.5))
+    const nebulaWarm = vec3(1, 0.3, 0.06)
+    const nebulaCool = vec3(0.14, 0.1, 0.32)
+    const nebulaColor = mix(
+      nebulaWarm,
+      nebulaCool,
+      smoothstep(0.55, 0.95, haloWide)
+    )
+    const nebula = nebulaColor
+      .mul(haloCore.mul(0.16).add(haloWide.mul(0.022)))
+      .mul(cloud)
+
+    const shadedColor = discColorRGB
+      .add(stars.add(nebula).mul(float(1).sub(discAlpha)))
+      .add(photonRing)
+
+    const bhMask = max(max(discAlpha, ringAlpha), lensingAnnulus)
+    const finalColor = select(captured, vec3(0), shadedColor)
+    const finalDepth = select(
+      captured,
+      originDepth,
+      mix(1, originDepth, bhMask)
+    )
+
+    return vec4(finalColor, finalDepth)
+  })
+
+  const result = evaluateBlackHole()
+  const material = new THREE.MeshBasicNodeMaterial({
+    side: THREE.BackSide,
+    depthWrite: true,
+    depthTest: true,
+    fog: false,
+  })
+  material.colorNode = result.xyz
+  material.depthNode = result.w
+  return material
+}

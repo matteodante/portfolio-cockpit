@@ -1,4 +1,4 @@
-import * as THREE from 'three'
+import * as THREE from 'three/webgpu'
 
 type LightsBundle = {
   /** Primary radial glow from the accretion disc — pulse via `setDiskGlow`. */
