@@ -16,7 +16,6 @@ type LandingMotionProps = {
   labels: {
     navigation: string
     section: string
-    scroll: string
     pause: string
     resume: string
   }
@@ -47,7 +46,6 @@ export default function LandingMotion({
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const progressRef = useRef<HTMLSpanElement>(null)
-  const hintRef = useRef<HTMLAnchorElement>(null)
   const navRef = useRef<HTMLElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const configureRef = useRef<(() => void) | null>(null)
@@ -107,10 +105,6 @@ export default function LandingMotion({
       root.toggleAttribute('data-scrolled', scroll > 80)
       if (progressRef.current) {
         progressRef.current.style.transform = `scaleY(${clamp(scroll / scrollEnd)})`
-      }
-      if (hintRef.current) {
-        hintRef.current.style.visibility =
-          scroll < height * 0.12 ? '' : 'hidden'
       }
       if (!drawing) return
       drawing.clearRect(0, 0, width, height)
@@ -357,22 +351,6 @@ export default function LandingMotion({
       <div className="landing-progress" aria-hidden="true">
         <span ref={progressRef} />
       </div>
-      <Link ref={hintRef} className="landing-scroll-hint" href="#services">
-        <span>{labels.scroll}</span>
-        <svg
-          width="16"
-          height="20"
-          viewBox="0 0 16 20"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M8 2v15m-5-5 5 5 5-5"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
-        </svg>
-      </Link>
       {eligible && (
         <button
           className="landing-motion-toggle"

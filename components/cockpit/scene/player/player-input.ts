@@ -29,6 +29,7 @@ type InputOptions = {
    * When present: press-and-hold = forward, horizontal swipe = turn.
    */
   touchTarget?: HTMLElement
+  isActive?: () => boolean
 }
 
 // Map lowercase key → PlayerInput field it flips.
@@ -68,7 +69,9 @@ function isActivatableTarget(): boolean {
 export function createInputController({
   onDockKey,
   touchTarget,
+  isActive,
 }: InputOptions): InputController {
+  const active = () => (isActive ? isActive() : true)
   const input: PlayerInput = {
     forward: false,
     back: false,
@@ -112,7 +115,7 @@ export function createInputController({
   }
 
   const handleDown = (e: KeyboardEvent) => {
-    if (isTypingTarget()) return
+    if (!active() || isTypingTarget()) return
 
     if (e.code === 'Space') {
       if (isActivatableTarget()) return
@@ -195,7 +198,7 @@ export function createInputController({
   }
 
   const onTouchStart = (e: TouchEvent) => {
-    if (isTypingTarget()) return
+    if (!active() || isTypingTarget()) return
     if (e.targetTouches.length !== 1) return
     const touch = e.targetTouches[0]
     if (!touch) return
@@ -205,6 +208,7 @@ export function createInputController({
   }
 
   const onTouchMove = (e: TouchEvent) => {
+    if (!active()) return
     if (e.targetTouches.length !== 1 || lastTouchX === null) return
     const touch = e.targetTouches[0]
     if (!touch) return

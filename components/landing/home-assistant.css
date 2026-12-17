@@ -318,9 +318,6 @@
     width: 22px;
     height: 22px;
   }
-  body:has(.home-assistant) .landing-scroll-hint {
-    right: 72px;
-  }
   .home-assistant {
     right: 16px;
     bottom: calc(70px + env(safe-area-inset-bottom));

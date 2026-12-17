@@ -20,6 +20,7 @@ type Props = {
   onNearChange: (section: PlanetSection | null) => void
   onDockRequest: (section: PlanetSection) => void
   onUnavailable: () => void
+  onReady?: () => void
 }
 
 export function CockpitScene({
@@ -30,6 +31,7 @@ export function CockpitScene({
   onNearChange,
   onDockRequest,
   onUnavailable,
+  onReady,
 }: Props) {
   const mountRef = useRef<HTMLDivElement | null>(null)
 
@@ -37,18 +39,32 @@ export function CockpitScene({
   const thrustersRef = useRef<ThrustersInstance | null>(null)
   const planetsRef = useRef<PlanetsInstance | null>(null)
   const lockedRef = useRef<PlanetSection | null>(null)
+  const wakeRef = useRef<(() => void) | null>(null)
 
-  const handlersRef = useRef({ onNearChange, onDockRequest, onUnavailable })
+  const handlersRef = useRef({
+    onNearChange,
+    onDockRequest,
+    onUnavailable,
+    ...(onReady ? { onReady } : {}),
+  })
 
   const startedRef = useRef(started)
 
   const suspendedRef = useRef(suspended)
 
   useLayoutEffect(() => {
-    handlersRef.current = { onNearChange, onDockRequest, onUnavailable }
+    handlersRef.current = {
+      onNearChange,
+      onDockRequest,
+      onUnavailable,
+      ...(onReady ? { onReady } : {}),
+    }
+    const startedChanged = startedRef.current !== started
+    const resumed = suspendedRef.current && !suspended
     startedRef.current = started
     suspendedRef.current = suspended
-  }, [onNearChange, onDockRequest, onUnavailable, started, suspended])
+    if (resumed || startedChanged) wakeRef.current?.()
+  }, [onNearChange, onDockRequest, onUnavailable, onReady, started, suspended])
 
   const mountLabelsRef = useRef(sectionLabels)
   const initialSectionsRef = useRef(initialSections)
@@ -68,6 +84,7 @@ export function CockpitScene({
         thrusters: thrustersRef,
         planets: planetsRef,
         locked: lockedRef,
+        wake: wakeRef,
       },
     })
   }, [])
@@ -80,7 +97,13 @@ export function CockpitScene({
   return (
     <div
       ref={mountRef}
-      style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        overflow: 'hidden',
+        pointerEvents: started ? 'auto' : 'none',
+        touchAction: started ? 'none' : 'pan-y',
+      }}
     />
   )
 }

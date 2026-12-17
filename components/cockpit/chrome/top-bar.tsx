@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import type { RefObject } from 'react'
 import CockpitMenu from '@/components/cockpit/chrome/mobile-actions'
 import MusicToggle from '@/components/cockpit/chrome/music-toggle'
 import BrandAvatar from '@/components/shared/brand-avatar'
@@ -18,6 +19,8 @@ type Props = {
   onOpenSection: (section: CockpitSection) => void
   onOpenChat: () => void
   onMenuChange: (open: boolean) => void
+  onExit?: () => void
+  exitButtonRef?: RefObject<HTMLButtonElement | null>
 }
 
 export default function TopBar({
@@ -28,25 +31,53 @@ export default function TopBar({
   onOpenSection,
   onOpenChat,
   onMenuChange,
+  onExit,
+  exitButtonRef,
 }: Props) {
   const t = useT()
   const { unlocked } = useUnlock()
+  const identityContent = (
+    <>
+      <BrandAvatar />
+      <span>
+        Matteo Dante<small>{t('cockpit.flight.playableCv')}</small>
+      </span>
+    </>
+  )
   return (
     <header className="flight-header">
-      <Link
-        href={`/${locale}`}
-        className="flight-identity"
-        aria-label={t('cockpit.mobile.backToHome')}
-      >
-        <BrandAvatar />
-        <span>
-          Matteo Dante<small>{t('cockpit.flight.playableCv')}</small>
-        </span>
-      </Link>
+      {onExit ? (
+        <button
+          type="button"
+          className="flight-identity flight-identity-button"
+          onClick={onExit}
+          aria-label={t('cockpit.flight.exitToSite')}
+        >
+          {identityContent}
+        </button>
+      ) : (
+        <Link
+          href={`/${locale}`}
+          className="flight-identity"
+          aria-label={t('cockpit.mobile.backToHome')}
+        >
+          {identityContent}
+        </Link>
+      )}
       <nav
         className="flight-header-actions"
         aria-label={t('cockpit.mobile.menu')}
       >
+        {onExit && (
+          <button
+            ref={exitButtonRef}
+            type="button"
+            className="flight-exit-button"
+            onClick={onExit}
+          >
+            {t('cockpit.flight.exitToSite')}
+          </button>
+        )}
         <Link
           href={cvPdfPath(locale, unlocked) as `/${string}`}
           download
@@ -65,7 +96,7 @@ export default function TopBar({
           {t('cockpit.mobile.contact')}
         </button>
         <div className="flight-desktop-language">
-          <LanguageSwitcher locale={locale} cockpit />
+          <LanguageSwitcher locale={locale} cockpit={!onExit} />
         </div>
         <MusicToggle
           muted={muted}
@@ -79,6 +110,7 @@ export default function TopBar({
           onOpenSection={onOpenSection}
           onOpenChat={onOpenChat}
           onOpenChange={onMenuChange}
+          {...(onExit ? { onExit } : {})}
         />
       </nav>
     </header>

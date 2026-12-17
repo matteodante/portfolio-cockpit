@@ -15,6 +15,7 @@ type Props = {
   onOpenSection: (section: CockpitSection) => void
   onOpenChat: () => void
   onOpenChange: (open: boolean) => void
+  onExit?: () => void
 }
 
 /** Shared navigation: native dialog owns focus trapping, Escape and return. */
@@ -23,6 +24,7 @@ export default function CockpitMenu({
   onOpenSection,
   onOpenChat,
   onOpenChange,
+  onExit,
 }: Props) {
   const t = useT()
   const { unlocked } = useUnlock()
@@ -119,8 +121,21 @@ export default function CockpitMenu({
         </nav>
         <ControlsPanel />
         <div className="flight-menu-footer">
-          <LanguageSwitcher locale={locale} cockpit />
-          <Link href={`/${locale}`}>{t('cockpit.mobile.backToHome')}</Link>
+          <LanguageSwitcher locale={locale} cockpit={!onExit} />
+          {onExit ? (
+            <button
+              type="button"
+              className="flight-menu-exit"
+              onClick={() => {
+                close()
+                onExit()
+              }}
+            >
+              {t('cockpit.flight.exitToSite')}
+            </button>
+          ) : (
+            <Link href={`/${locale}`}>{t('cockpit.mobile.backToHome')}</Link>
+          )}
         </div>
       </dialog>
     </>

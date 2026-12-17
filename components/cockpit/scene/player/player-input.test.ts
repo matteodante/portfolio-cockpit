@@ -106,3 +106,38 @@ test('releasing a touch control preserves a held keyboard turn', () => {
   key('keyup')
   expect(controller.input.turnRight).toBe(false)
 })
+
+test('inactive controller leaves Space and touch scroll unintercepted', () => {
+  controller.dispose()
+  let docked = 0
+  controller = createInputController({
+    onDockKey: () => {
+      docked += 1
+    },
+    touchTarget: canvas as HTMLElement,
+    isActive: () => false,
+  })
+
+  const spaceEvent = new Event('keydown', { cancelable: true })
+  Object.defineProperties(spaceEvent, {
+    code: { value: 'Space' },
+    key: { value: ' ' },
+  })
+  eventWindow.dispatchEvent(spaceEvent)
+  expect(spaceEvent.defaultPrevented).toBe(false)
+  expect(controller.consumeSpaceEdge()).toBe(false)
+
+  const dockEvent = new Event('keydown', { cancelable: true })
+  Object.defineProperty(dockEvent, 'key', { value: 'e' })
+  eventWindow.dispatchEvent(dockEvent)
+  expect(docked).toBe(0)
+
+  const touchEvent = new Event('touchstart', { cancelable: true })
+  Object.defineProperties(touchEvent, {
+    targetTouches: { value: [{ clientX: 100 }] },
+    touches: { value: [{ clientX: 100 }] },
+  })
+  canvas.dispatchEvent(touchEvent)
+  expect(touchEvent.defaultPrevented).toBe(false)
+  expect(controller.input.forward).toBe(false)
+})

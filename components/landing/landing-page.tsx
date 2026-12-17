@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import BrandsSection from '@/components/landing/brands-section'
 import HeroIdentity from '@/components/landing/hero-identity'
+import HomeCockpitHero from '@/components/landing/home-cockpit-hero'
 import { makeT } from '@/components/landing/i18n'
 import LandingMotion from '@/components/landing/landing-motion'
 import ServicesSection from '@/components/landing/services-section'
@@ -105,12 +106,17 @@ const PROJECTS = [
 
 export default function LandingPage({ locale }: { locale: Locale }) {
   const t = makeT(locale)
-  const sections = ['intro', 'services', 'brands', 'work', 'contact'].map(
-    (id) => ({
-      id,
-      label: t(`home.nav.${id}`),
-    })
-  )
+  const sections = [
+    'play',
+    'intro',
+    'services',
+    'brands',
+    'work',
+    'contact',
+  ].map((id) => ({
+    id,
+    label: t(`home.nav.${id}`),
+  }))
 
   return (
     <LandingMotion
@@ -119,12 +125,11 @@ export default function LandingPage({ locale }: { locale: Locale }) {
       labels={{
         navigation: t('home.nav.label'),
         section: t('home.nav.section'),
-        scroll: t('home.scroll'),
         pause: t('home.motion.pause'),
         resume: t('home.motion.resume'),
       }}
     >
-      <Link className="landing-skip" href="#services">
+      <Link className="landing-skip" href="#intro">
         {t('home.skip')}
       </Link>
       <header className="landing-header landing-header-home">
@@ -159,6 +164,19 @@ export default function LandingPage({ locale }: { locale: Locale }) {
       </header>
 
       <main id="main-content">
+        <HomeCockpitHero
+          locale={locale}
+          copy={{
+            titleLine1: t('home.playHero.titleLine1'),
+            titleLine2: t('home.playHero.titleLine2'),
+            role: t('home.playHero.role'),
+            lead: t('home.playHero.lead'),
+            cta: t('home.playHero.cta'),
+            scroll: t('home.playHero.scroll'),
+            exit: t('cockpit.flight.exitToSite'),
+          }}
+        />
+
         <section
           id="intro"
           className="hero-scene"
@@ -172,7 +190,6 @@ export default function LandingPage({ locale }: { locale: Locale }) {
                   src="/landing-v2/lunar-world.webp"
                   alt=""
                   fill
-                  priority
                   quality={90}
                   sizes="100vw"
                 />
@@ -183,9 +200,9 @@ export default function LandingPage({ locale }: { locale: Locale }) {
             <div className="hero-composition">
               <div className="hero-copy">
                 <div className="hero-title" data-hero-glitch="title">
-                  <h1 id="intro-heading" className="hero-name">
+                  <h2 id="intro-heading" className="hero-name">
                     <NameLines />
-                  </h1>
+                  </h2>
                   <div
                     className="hero-name hero-name-ghost hero-name-echo"
                     aria-hidden="true"

@@ -35,7 +35,7 @@
   outline: 2px solid var(--landing-accent);
   outline-offset: 6px;
 }
-.landing h2 {
+:where(.landing) h2 {
   font-family: var(--font-display), sans-serif;
   font-weight: 400;
   line-height: 1.3;
@@ -73,6 +73,10 @@
   gap: 24px;
   padding: 26px 32px;
   background: #05060aeb;
+  transition: background 220ms ease-out;
+}
+.landing:not([data-scrolled]) .landing-header-home {
+  background: linear-gradient(180deg, #05060ae6 0%, #05060a66 72%, transparent);
 }
 .landing-brand {
   display: inline-flex;
@@ -857,34 +861,6 @@
   transform: scaleY(0);
   transform-origin: top;
 }
-.landing-scroll-hint {
-  position: fixed;
-  bottom: 26px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  min-height: 44px;
-  pointer-events: auto;
-  z-index: 15;
-}
-.landing-scroll-hint > span:first-child {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.landing-scroll-hint svg {
-  transition: transform 180ms ease-out;
-}
-.landing-scroll-hint:hover {
-  color: var(--landing-accent);
-}
-.landing[data-cinema="true"] .landing-scroll-hint:hover svg {
-  transform: translateY(3px);
-}
 .landing-motion-toggle {
   min-height: 44px;
   position: fixed;
@@ -1154,17 +1130,6 @@
   .landing-progress {
     right: 14px;
   }
-  .landing-scroll-hint {
-    flex-direction: row;
-    bottom: calc(env(safe-area-inset-bottom) + 65px);
-    left: auto;
-    right: 18px;
-    transform: none;
-  }
-  .landing-scroll-hint > span:first-child {
-    font-size: 10px;
-    letter-spacing: 0.06em;
-  }
   .landing-motion-toggle {
     right: 12px;
     bottom: calc(env(safe-area-inset-bottom) + 13px);
@@ -1251,8 +1216,7 @@
   }
 }
 .landing:not([data-interactive]) .landing-section-nav,
-.landing:not([data-interactive]) .landing-progress,
-.landing:not([data-interactive]) .landing-scroll-hint {
+.landing:not([data-interactive]) .landing-progress {
   display: none;
 }
 
@@ -2002,5 +1966,286 @@ body:has(.booking-dialog[open]) {
   }
   .work-film-visor {
     width: min(34vw, 55svh);
+  }
+}
+
+.play-hero {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 540px;
+  overflow: clip;
+  background: transparent;
+}
+.play-hero-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding-top: 48px;
+  background: radial-gradient(
+    ellipse 46% 42% at 50% 44%,
+    #ff6b351c 0%,
+    #0d101b80 42%,
+    transparent 72%
+  );
+  transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.play-hero-poster-image {
+  width: min(340px, 52vw);
+  height: auto;
+  max-height: 60svh;
+  object-fit: contain;
+  opacity: 0.9;
+}
+.play-hero[data-scene-ready="true"] .play-hero-poster {
+  opacity: 0;
+  pointer-events: none;
+}
+.play-hero-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.play-hero-stage-active {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.play-hero-booting {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.play-hero-booting-exit {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  right: max(20px, env(safe-area-inset-right, 0px));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--landing-line);
+  border-radius: 2px;
+  background: #14161ce6;
+  color: var(--landing-ink);
+  font-family: var(--font-body), sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.play-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #05060ae6 0%, #05060a80 38%, transparent 72%),
+    linear-gradient(0deg, #05060a 0%, #05060a66 22%, transparent 52%);
+}
+.play-hero-overlay {
+  position: relative;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.play-hero-copy {
+  position: absolute;
+  left: max(32px, 6vw);
+  bottom: clamp(104px, 12vh, 144px);
+  width: min(620px, calc(100vw - 64px));
+  pointer-events: auto;
+}
+.play-hero-title {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 900;
+  font-size: clamp(36px, 4.6vw, 68px);
+  line-height: 1.08;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--landing-ink);
+}
+.play-hero-title-outline {
+  display: block;
+  color: #05060a;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px var(--landing-ink);
+}
+.play-hero-title-solid {
+  display: block;
+  font-weight: inherit;
+}
+.play-hero-role {
+  margin-top: 18px;
+  color: var(--landing-ink);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.play-hero-lead {
+  margin-top: 12px;
+  max-width: 52ch;
+  font-size: clamp(18px, 1.7vw, 22px);
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+  color: var(--landing-ink);
+}
+.play-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 24px;
+}
+.play-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 14px 26px;
+  border: 1px solid var(--landing-accent);
+  border-radius: 2px;
+  background: var(--landing-accent);
+  color: var(--landing-bg);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  cursor: pointer;
+  transition:
+    background 200ms ease-out,
+    border-color 200ms ease-out,
+    transform 200ms ease-out;
+}
+.play-hero-scroll-inline {
+  display: none;
+}
+.play-hero-scroll {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: var(--landing-ink);
+  pointer-events: auto;
+  transition: color 180ms ease-out;
+}
+.play-hero-scroll-label {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.play-hero-scroll-icon {
+  transition: transform 180ms ease-out;
+}
+.landing[data-section="play"] .landing-progress {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .play-hero-cta:hover {
+    background: #ff8458;
+    border-color: #ff8458;
+    transform: translateY(-2px);
+  }
+  .play-hero-scroll:hover {
+    color: var(--landing-accent);
+  }
+  .play-hero-scroll:hover .play-hero-scroll-icon {
+    transform: translateY(3px);
+  }
+  .play-hero-scroll-inline:hover {
+    border-color: var(--landing-accent);
+    color: var(--landing-accent);
+  }
+}
+@media (width < 800px) {
+  .play-hero-scrim {
+    background: linear-gradient(
+      0deg,
+      #05060a 0%,
+      #05060af0 38%,
+      #05060a30 62%,
+      #05060a99 100%
+    );
+  }
+  .play-hero-copy {
+    left: 20px;
+    right: 24px;
+    width: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 124px);
+  }
+  .play-hero-title {
+    font-size: clamp(28px, 8.2vw, 40px);
+  }
+  .play-hero-title-outline {
+    -webkit-text-stroke: 1.5px var(--landing-ink);
+  }
+  .play-hero-role {
+    margin-top: 12px;
+    font-size: 11px;
+  }
+  .play-hero-lead {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .play-hero-actions {
+    margin-top: 16px;
+    gap: 10px;
+  }
+  .play-hero-cta {
+    min-height: 48px;
+    padding: 12px 22px;
+    font-size: 14px;
+  }
+  .play-hero-scroll {
+    display: none;
+  }
+  .play-hero-scroll-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 12px 16px;
+    border: 1px solid var(--landing-line);
+    border-radius: 2px;
+    background: #14161ce6;
+    color: var(--landing-ink);
+    font-size: 14px;
+    font-weight: 500;
+    transition:
+      border-color 180ms ease-out,
+      color 180ms ease-out;
+  }
+}
+@media (height < 640px) and (width >= 800px) {
+  .play-hero-copy {
+    bottom: 84px;
+  }
+  .play-hero-title {
+    font-size: 36px;
+  }
+  .play-hero-role {
+    margin-top: 10px;
+    font-size: 11px;
+  }
+  .play-hero-lead {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .play-hero-actions {
+    margin-top: 16px;
   }
 }

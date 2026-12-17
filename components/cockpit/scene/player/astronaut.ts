@@ -144,7 +144,8 @@ function createSuitNodeMaterial(
 export function createAstronaut(
   scene: THREE.Scene,
   accentHex: string,
-  environment: THREE.Texture
+  environment: THREE.Texture,
+  onLoaded?: () => void
 ): AstronautBundle {
   const accentColor = new THREE.Color(accentHex)
 
@@ -214,10 +215,13 @@ export function createAstronaut(
         mixer = new THREE.AnimationMixer(model)
         mixer.clipAction(firstClip).play()
       }
+      onLoaded?.()
     },
     undefined,
     () => {
+      if (disposed) return
       fallback.visible = true
+      onLoaded?.()
     }
   )
 

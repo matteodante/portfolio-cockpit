@@ -146,16 +146,29 @@ directly. No Jest, no Vitest layer.
 
 ## What this is
 
-A space-inspired freelance landing at `/`, three service pages and one
-PiùUDITO case in EN/IT, plus the Three.js cockpit game (the playable CV)
-at `/cockpit`. Chat + unlock + gated CV / translations APIs. No CMS or
+A space-inspired freelance landing at `/` opening with a playable 3D cockpit
+hero (`#play`) above the main showcase, three service pages and one PiùUDITO
+case in EN/IT, plus the standalone Three.js cockpit game (the playable CV) at
+`/cockpit`. Chat + unlock + gated CV / translations APIs. No CMS or
 application database.
 
 ## Routing
 
-- `app/[lang]/page.tsx` → server-rendered `LandingPage` with five
-  sections: intro, services, brands, shipped work and contact. The header
-  shows Blog, also on phones. All surfaces share
+- `app/[lang]/page.tsx` → server-rendered `LandingPage` with six
+  sections: play, intro, services, brands, shipped work and contact. The header
+  shows Blog, also on phones. `#play` (`HomeCockpitHero` + dynamically loaded
+  `HomeCockpitStage` wrapping `CockpitApp` in `embedded` mode) boots the live
+  WebGPU 3D standby scene immediately when motion is allowed without
+  intercepting wheel or touch scroll, stops RAF when scrolled offscreen or
+  paused, and keeps a static astronaut fallback (`public/landing-v2/astronaut.webp`)
+  for reduced-motion, no-JS and WebGPU/WebGL failure. Clicking **Gioca / Play**
+  (a progressive-enhancement `<Link href="/{locale}/cockpit">`) launches
+  full-screen 3D gameplay in-place with HUD (`Torna al sito` / `Exit to site`
+  and `Escape` return to standby); scrolling passes directly into `#intro`
+  (demoted to `<h2>` while `#play` owns the page's single `<h1>`). Both `#play`
+  and the active cockpit HUD share `#intro`'s outlined+solid `Unbounded` display
+  typography, tracked uppercase micro-labels and `#14161c`/`#f2ede333` flat
+  controls. All surfaces share
   Unbounded and Space Grotesk; landing composition styles are scoped in
   `components/landing/landing.css`. `LandingMotion` progressively adds
   a subtle Canvas 2D star field and GSAP ScrollTrigger driving photographic
@@ -289,17 +302,23 @@ application database.
 
 ## Cockpit
 
-`components/cockpit/cockpit-app.tsx` owns the main gameplay state:
+`components/cockpit/cockpit-app.tsx` owns the main gameplay state and accepts
+an optional `embedded` prop (`CockpitEmbeddedProps`) when mounted inside the
+homepage `#play` hero (standalone `/[lang]/cockpit` passes no `embedded` prop):
 
 - `near` — planet within docking range
 - `docked` — section in overlay (or `null`)
-- `started` — intro gate. `false` until the player launches; gates the
-  chrome, the background music, gameplay input and camera framing.
+- `started` — intro gate. `false` until the player launches (or `embedded.playing`
+  in embedded mode); gates the chrome, the background music, gameplay input and
+  camera framing.
 
-The shared native menu also owns `menuOpen`; menu/dock state suspends world
-input, simulation and rendering (`suspended` prop). `sceneUnavailable` provides
-direct CV, email and home links when WebGPU/WebGL2 initialization or device
-recovery fails.
+The shared native menu also owns `menuOpen`; menu/dock state (and offscreen or
+motion-paused standby in embedded mode) suspends world input, simulation and
+rendering (`suspended` prop), stopping RAF cleanly until woken via `wakeRef` or
+a single-frame `pendingStaticFrame` repaint on GLB load/resize/exit.
+`sceneUnavailable` provides direct CV, email and home links on standalone
+`/cockpit`, or falls back to the static poster and direct `/cockpit` link in
+embedded mode when WebGPU/WebGL2 initialization or device recovery fails.
 
 Composition (single `position: relative` container, `100vw` ×
 `100dvh`, `overflow: hidden`):

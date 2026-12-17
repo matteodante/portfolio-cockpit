@@ -269,10 +269,9 @@
   "home.nav.section": "Section",
   "home.header.label": "Main navigation",
   "home.language.label": "Language",
-  "home.scroll": "Explore services",
   "home.motion.pause": "Reduce motion",
   "home.motion.resume": "Enable motion",
-  "home.skip": "Skip to services",
+  "home.skip": "Skip to content",
   "home.hero.role": "Freelance software engineer & AI consultant",
   "home.hero.line1": "Websites, apps & custom AI.",
   "home.hero.line2": "From your idea to launch.",
@@ -351,5 +350,13 @@
   "projects.portico.desc": "Open-source library for running Direct3D 9 C++ programs in the browser from source: Direct3D 9 on WebGL2, D3DX and a Win32 subset for Emscripten, tested against Windows Direct3D 9. MPL-2.0; the demo runs Microsoft's DirectX tutorials unchanged.",
   "projects.portico.badge": "open source",
   "projects.portico.link": "Source and docs",
-  "home.nav.blog": "Blog"
+  "home.nav.blog": "Blog",
+  "home.nav.play": "Play",
+  "home.playHero.titleLine1": "Fly in",
+  "home.playHero.titleLine2": "my space",
+  "home.playHero.role": "Playable 3D portfolio",
+  "home.playHero.lead": "Press Play to fly, or scroll down for the site.",
+  "home.playHero.cta": "Play",
+  "home.playHero.scroll": "Scroll to the site",
+  "cockpit.flight.exitToSite": "Exit to site"
 }

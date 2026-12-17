@@ -55,12 +55,14 @@ export type BuildWorldRefs = {
   thrusters: RefObject<ThrustersInstance | null>
   planets: RefObject<PlanetsInstance | null>
   locked: RefObject<PlanetSection | null>
+  wake?: RefObject<(() => void) | null>
 }
 
 export type BuildWorldHandlers = {
   onNearChange: (section: PlanetSection | null) => void
   onDockRequest: (section: PlanetSection) => void
   onUnavailable: () => void
+  onReady?: () => void
 }
 
 export type BuildWorldArgs = {
@@ -182,10 +184,26 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     })
     cleanups.push(() => backdropText.dispose())
 
+    let astronautLoaded = false
+    let frameRendered = false
+    let readyNotified = false
+    let pendingStaticFrame = false
+    const notifyReady = () => {
+      if (readyNotified || !astronautLoaded || !frameRendered) return
+      readyNotified = true
+      handlersRef.current.onReady?.()
+    }
+    let wakeLoop: (() => void) | null = null
+
     const astronaut = createAstronaut(
       scene,
       COCKPIT_ACCENT,
-      backdropText.environment
+      backdropText.environment,
+      () => {
+        astronautLoaded = true
+        pendingStaticFrame = true
+        wakeLoop?.()
+      }
     )
     refs.astronaut.current = astronaut
     cleanups.push(() => {
@@ -220,8 +238,19 @@ export function buildWorld(args: BuildWorldArgs): () => void {
         if (locked) handlersRef.current.onDockRequest(locked)
       },
       touchTarget: rendererBundle.renderer.domElement,
+      isActive: () => startedRef.current && !suspendedRef.current,
     })
     cleanups.push(() => inputCtrl.dispose())
+
+    let wasStarted = startedRef.current
+    const syncTouchAction = (active: boolean) => {
+      if (rendererBundle.renderer.domElement.style) {
+        rendererBundle.renderer.domElement.style.touchAction = active
+          ? 'none'
+          : 'pan-y'
+      }
+    }
+    syncTouchAction(wasStarted)
 
     const resize = () => {
       const w = getWidth()
@@ -230,6 +259,10 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       rendererBundle.setSize(w, h)
+      if (suspendedRef.current) {
+        pendingStaticFrame = true
+        wakeLoop?.()
+      }
     }
     resize()
     const resizeObserver = new ResizeObserver(resize)
@@ -238,7 +271,10 @@ export function buildWorld(args: BuildWorldArgs): () => void {
 
     let raf = 0
     cleanups.push(() => {
-      cancelAnimationFrame(raf)
+      if (raf !== 0) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
       resetHud()
     })
 
@@ -322,14 +358,82 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       }
     }
 
+    const setIntroCamera = () => {
+      const portrait = camera.aspect < 0.75
+      _introPos
+        .copy(player.position)
+        .addScaledVector(
+          player.forward,
+          portrait ? INTRO_FORWARD + 0.65 : INTRO_FORWARD
+        )
+        .addScaledVector(
+          player.up,
+          portrait ? INTRO_HEIGHT - 0.15 : INTRO_HEIGHT
+        )
+      camera.position.copy(_introPos)
+      camera.up.copy(player.up)
+      _introLook
+        .copy(player.position)
+        .addScaledVector(
+          player.up,
+          portrait ? INTRO_LOOK_OFFSET - 0.78 : INTRO_LOOK_OFFSET
+        )
+      camera.lookAt(_introLook)
+    }
+
     const loop = (now: number) => {
+      raf = 0
       if (disposed) return
+      const isStarted = startedRef.current
+      let forceSingleRender = pendingStaticFrame
+      pendingStaticFrame = false
+      if (isStarted !== wasStarted) {
+        syncTouchAction(isStarted)
+        if (!isStarted) {
+          inputCtrl.reset()
+          player.position.set(RESPAWN_POS[0], RESPAWN_POS[1], RESPAWN_POS[2])
+          player.velocity.set(0, 0, 0)
+          player.up.set(0, 1, 0)
+          player.forward.set(0, 0, 1)
+          player.phase = 'flying'
+          player.lastGravity = 0
+          deathElapsed = 0
+          asteroids.reset()
+          thrusters.update(1, {
+            flying: false,
+            speed: 0,
+            position: player.position,
+            forward: player.forward,
+            up: player.up,
+          })
+          explosion.update(2)
+          astronaut.setTransform(player.position, player.forward, player.up)
+          setIntroCamera()
+          camera.updateMatrixWorld()
+          rendererBundle.setGodRays(0, 0, false)
+          if (nearId !== null) {
+            nearId = null
+            refs.locked.current = null
+            handlersRef.current.onNearChange(null)
+          }
+          resetHud()
+          forceSingleRender = true
+        }
+        wasStarted = isStarted
+      }
       if (suspendedRef.current) {
         inputCtrl.reset()
-        last = now
-        fpsSampleStart = now
-        fpsSampleFrames = 0
-        raf = requestAnimationFrame(loop)
+        if (forceSingleRender) {
+          if (!isStarted) {
+            astronaut.setTransform(player.position, player.forward, player.up)
+            setIntroCamera()
+            camera.updateMatrixWorld()
+            rendererBundle.setGodRays(0, 0, false)
+          }
+          rendererBundle.render()
+          frameRendered = true
+          notifyReady()
+        }
         return
       }
       const dt = Math.min(0.05, (now - last) / 1000)
@@ -367,16 +471,7 @@ export function buildWorld(args: BuildWorldArgs): () => void {
           dt,
         })
       } else {
-        _introPos
-          .copy(player.position)
-          .addScaledVector(player.forward, INTRO_FORWARD)
-          .addScaledVector(player.up, INTRO_HEIGHT)
-        camera.position.copy(_introPos)
-        camera.up.copy(player.up)
-        _introLook
-          .copy(player.position)
-          .addScaledVector(player.up, INTRO_LOOK_OFFSET)
-        camera.lookAt(_introLook)
+        setIntroCamera()
       }
 
       camera.updateMatrixWorld()
@@ -421,6 +516,8 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       }
 
       rendererBundle.render()
+      frameRendered = true
+      notifyReady()
 
       fpsSampleFrames += 1
       const sampleElapsed = now - fpsSampleStart
@@ -447,21 +544,59 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       raf = requestAnimationFrame(loop)
     }
 
-    const onVisibilityChange = () => {
-      cancelAnimationFrame(raf)
-      inputCtrl.reset()
-      if (document.hidden || disposed) return
+    const scheduleFrame = () => {
+      if (disposed || document.hidden || raf !== 0) return
       last = performance.now()
       fpsSampleStart = last
       fpsSampleFrames = 0
       lastDowngradeAt = last
       raf = requestAnimationFrame(loop)
     }
+    wakeLoop = scheduleFrame
+    if (refs.wake) {
+      refs.wake.current = scheduleFrame
+      cleanups.push(() => {
+        if (refs.wake) refs.wake.current = null
+      })
+    }
+
+    const onVisibilityChange = () => {
+      if (raf !== 0) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+      inputCtrl.reset()
+      if (
+        document.hidden ||
+        disposed ||
+        (suspendedRef.current &&
+          !pendingStaticFrame &&
+          startedRef.current === wasStarted)
+      ) {
+        return
+      }
+      scheduleFrame()
+    }
     document.addEventListener('visibilitychange', onVisibilityChange)
     cleanups.push(() =>
       document.removeEventListener('visibilitychange', onVisibilityChange)
     )
-    if (!document.hidden) raf = requestAnimationFrame(loop)
+    if (typeof document !== 'undefined' && document.fonts) {
+      const fontTasks: Promise<unknown>[] = [document.fonts.ready]
+      if (document.fonts.load) {
+        fontTasks.push(document.fonts.load('700 30px "Unbounded"'))
+      }
+      void Promise.allSettled(fontTasks).then(() => {
+        if (disposed) return
+        planets.updateLabels(labelsRef.current)
+        if (suspendedRef.current && startedRef.current) {
+          pendingStaticFrame = true
+          wakeLoop?.()
+        }
+      })
+    }
+
+    if (!document.hidden) scheduleFrame()
   }
 
   void boot().catch((err) => {

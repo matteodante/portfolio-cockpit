@@ -8,7 +8,8 @@ shared instructions for coding agents. `CLAUDE.md` imports that file.
 ```
 matteodante.it
 ├── /[lang]           → LandingPage (SSR) + LandingMotion
-└── /[lang]/cockpit   → CockpitApp
+│   └── #play         → HomeCockpitHero ──► HomeCockpitStage (dynamic) ──► CockpitApp (embedded)
+└── /[lang]/cockpit   → CockpitApp (standalone)
     ├── CockpitScene  (React shell) ──► build-world.ts (imperative Three.js)
     ├── chrome/*      (HUD panels + interactive consoles)
     └── DockOverlay   (modal shell) ──► DockContent (section switch)
@@ -16,15 +17,16 @@ matteodante.it
                                   └── comm-chat ──► /api/chat (streaming)
 ```
 
-No CMS, no database. The freelance landing at `/` renders its offer,
-services, two shipped apps and contact links on the server. A small
-client shell adds Canvas 2D stars and GSAP ScrollTrigger depth transitions
-on desktop and mobile. Hero/work scenes use CSS sticky stages; scroll
-sets CSS progress variables with a 0.3-second scrub response. Other
-sections stay in normal flow. Pause, reduced motion and no JavaScript
-retain static imagery and normal flow. No Three.js or video is loaded
-on this route.
-The separate `/cockpit` route contains the interactive 3D CV and chat.
+No CMS, no database. The freelance landing at `/` opens with `#play`
+(`HomeCockpitHero`), which lazily mounts `CockpitApp` in embedded standby mode
+when motion is allowed and launches full-screen 3D gameplay in-place on Play
+without blocking native scroll to `#intro` and the rest of the showcase
+(offer, services, shipped work, brands and contact links rendered on the
+server). Offscreen, paused, reduced-motion and no-JS states stop RAF and fall
+back to static imagery and normal flow. A client shell (`LandingMotion`) adds
+Canvas 2D stars and GSAP ScrollTrigger depth transitions on desktop and mobile.
+The standalone `/cockpit` route mounts the same `CockpitApp` directly for
+deep-linking and progressive fallback.
 
 Both routes share Unbounded / Space Grotesk fonts from the locale layout,
 JetBrains Mono for instrumentation, color tokens and `brand.css` controls.
@@ -185,12 +187,14 @@ COMM button in the bottom console.
 ## Routing & locale
 
 - `app/[lang]/page.tsx` → visible server-rendered `LandingPage` plus
-  JSON-LD. `LandingMotion` adds stars and scroll depth as progressive
-  enhancement; the page has a single visible H1 and native links.
+  JSON-LD, opening with `#play` (`HomeCockpitHero`, owning the page's single
+  `<h1>`) above `#intro` (`<h2>`). `LandingMotion` adds stars and scroll depth
+  as progressive enhancement, while `HomeCockpitStage` lazily mounts the
+  embedded 3D cockpit only when motion is allowed or Play is clicked.
 - `app/[lang]/cockpit/page.tsx` → `CockpitLauncher` → `CockpitApp`
-  (client-only, `ssr: false`), wrapped in `<div data-viewport-lock>`
-  so `global.css` can lock body scroll via
-  `body:has([data-viewport-lock])`.
+  (standalone, client-only, `ssr: false`), wrapped in `<div data-viewport-lock>`
+  so `global.css` locks body scroll via `body:has([data-viewport-lock])` (also
+  used by embedded Play while active).
 - `app/[lang]/[...rest]/page.tsx` calls `notFound()` so unknown paths
   under a valid locale render `app/[lang]/not-found.tsx` instead of
   the root `/_not-found`, which sits outside the locale layout (no

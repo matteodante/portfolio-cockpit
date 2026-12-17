@@ -26,12 +26,12 @@ export default function DeathOverlay() {
     >
       <div
         style={{
-          fontFamily: 'var(--font-body), sans-serif',
-          fontSize: 'clamp(28px, 5vw, 64px)',
-          color: '#ff3b3b',
-          letterSpacing: '0.3em',
-          textShadow: '0 0 16px rgba(255,60,60,0.85)',
-          fontWeight: 700,
+          fontFamily: 'var(--font-display), sans-serif',
+          fontSize: 'clamp(28px, 5vw, 60px)',
+          color: '#ff5252',
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          fontWeight: 900,
         }}
       >
         {t('cockpit.death.title')}
@@ -41,8 +41,9 @@ export default function DeathOverlay() {
           marginTop: 18,
           fontFamily: 'var(--font-mono), monospace',
           fontSize: 'clamp(11px, 1.1vw, 14px)',
-          color: '#ffb3b3',
-          letterSpacing: '0.25em',
+          color: '#f2ede3',
+          letterSpacing: '0.2em',
+          textTransform: 'uppercase',
         }}
       >
         {t('cockpit.death.subtitle')}

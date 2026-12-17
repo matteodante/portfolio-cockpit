@@ -40,8 +40,8 @@ export function buildLabelTexture(label: string): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')
   if (ctx) {
     ctx.clearRect(0, 0, LABEL_CANVAS_W, LABEL_CANVAS_H)
-    ctx.font = '500 40px "Space Grotesk", sans-serif'
-    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 30px "Unbounded", "Space Grotesk", sans-serif'
+    ctx.fillStyle = '#f2ede3'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(label.toUpperCase(), LABEL_CANVAS_W / 2, LABEL_CANVAS_H / 2)

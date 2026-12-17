@@ -2,7 +2,7 @@
 version: 1
 slug: "app-lang-page-tsx"
 primary_target: "app/[lang]/page.tsx"
-related_targets: ["components/landing","components/landing/landing-page.tsx","components/landing/landing-motion.tsx","components/landing/landing.css"]
+related_targets: ["components/landing","components/landing/landing-page.tsx","components/landing/landing-motion.tsx","components/landing/landing.css","components/landing/home-cockpit-hero.tsx","components/landing/home-cockpit-stage.tsx"]
 ---
 
 # Homepage — client project enquiries
@@ -432,3 +432,12 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 On mobile, use a 44px icon-only chat launcher with its accessible name.
 Desktop retains the helmet and text. Delay automatic first-visit cookie
 display by 20 seconds; manual footer preferences open immediately.
+
+## Playable 3D hero extension — 2026-12-17
+
+THESIS: Open the homepage inside Matteo's live WebGPU 3D cockpit so visitors either fly immediately in place or scroll directly into the existing commercial portfolio without friction.
+OWN-WORLD: Established Portfolio Cockpit system — near-black `#05060a`, warm ivory `#f2ede3`, thruster orange `#ff6b35`, Unbounded 900 display, Space Grotesk copy and controls, 2px corners, thin `#f2ede333` hairlines, no kickers above headings.
+STORY: Land in deep space facing the live 3D toy astronaut and extruded orange MATTEO DANTE lettering; press Play to enter full-screen WebGPU flight in place (with Exit/Escape back to the site), or scroll cleanly down to the existing Matteo/astronaut hero, services, brands, projects, and Cal.com booking.
+FIRST VIEWPORT: 100svh live WebGPU 3D stage behind a quiet directional bottom-left scrim; top bar keeps the landing header; lower-left holds the two-line outlined+solid uppercase Unbounded display heading with orange period, tracked role line, one-line Space Grotesk statement, and solid thruster-orange Play CTA matching `#intro`; bottom-center (inline beside Play on mobile) holds one unmistakable scroll-to-site cue pointing to `#intro`. Standby never intercepts wheel or touch scroll and stops RAF when scrolled out of view; reduced-motion and no-JS render a composed static fallback over the site starfield. Active play HUD and floating 3D planet labels share the same Unbounded display, tracked uppercase telemetry, and `#14161c`/`#f2ede333` flat controls.
+FORM: Local surface extension inside the established Portfolio Cockpit world, code-led. seed: none (pinned) "portare nella hero del sito nella home il Gioco, scorrendo poi si va all attuale home, usare frontend design skill e rimanere coerente".
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
