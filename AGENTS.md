@@ -164,10 +164,11 @@ application database.
   `Save-Data`, and motion pause) with an opacity crossfade and no scroll
   interception. Offscreen or paused states stop RAF cleanly; reduced-motion,
   no-JS and WebGPU/WebGL failure retain the static poster. **Gioca / Play**
-  accepts an optional CV code. During loading, Escape cancels the launch.
-  Flight requires both models and a rendered gameplay frame. An unsupported
-  browser gets a direct CV link and a retry action. The HUD (`Torna al sito`
-  and `Escape` return to standby); scrolling passes directly into `#intro`
+  accepts an optional CV code. Cancel, Escape or leaving the hero aborts
+  pending code verification. Escape also cancels loading. Flight requires
+  both models and a rendered gameplay frame. Import, model or rendering
+  failures restore the poster with a direct CV link and a retry action.
+  `Torna al sito` and `Escape` return to standby. Scrolling leads into `#intro`
   (demoted to `<h2>` while `#play` owns the page's single `<h1>`, with
   `HeroIdentity` WebGL/plates deferred until `#intro` enters the viewport). Both `#play`
   and the active cockpit HUD share `#intro`'s outlined+solid `Unbounded` display

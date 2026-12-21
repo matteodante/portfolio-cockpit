@@ -260,6 +260,7 @@ const makeArgs = (
 })
 
 const savedWindow = globalThis.window
+const savedNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
 const savedDocument = globalThis.document
 const savedResizeObserver = globalThis.ResizeObserver
 const savedRaf = globalThis.requestAnimationFrame
@@ -323,6 +324,11 @@ beforeEach(() => {
 
 afterEach(() => {
   console.error = savedConsoleError
+  if (savedNavigator) {
+    Object.defineProperty(globalThis, 'navigator', savedNavigator)
+  } else {
+    Reflect.deleteProperty(globalThis, 'navigator')
+  }
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
     value: savedWindow,
@@ -616,20 +622,64 @@ describe('buildWorld async lifecycle', () => {
     cleanup()
   })
 
-  test('WebGL2 fallback steps down initial high preset to mid unless overridden', async () => {
-    const fake = makeFakeRendererBundle('webgl')
-    const labelsRef = { current: makeLabels('en') }
-    const args = makeArgs(labelsRef, () => undefined)
+  for (const { cores, search, updates, quality } of [
+    { cores: 8, search: '', updates: ['mid'], quality: 'mid' },
+    { cores: 2, search: '', updates: [], quality: 'mid' },
+    { cores: 2, search: '?quality=high', updates: [], quality: 'high' },
+  ]) {
+    test(`WebGL2 fallback on ${cores} cores with ${search || 'automatic quality'}`, async () => {
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: { hardwareConcurrency: cores },
+      })
+      window.location.search = search
+      const fake = makeFakeRendererBundle('webgl')
+      const args = makeArgs({ current: makeLabels('en') }, () => undefined)
+      const cleanup = buildWorld(args)
+      nextRendererDeferred?.resolve(fake.bundle)
+      await flushMicrotasks()
 
-    const cleanup = buildWorld(args)
-    nextRendererDeferred?.resolve(fake.bundle)
-    await flushMicrotasks()
+      expect(fake.qualityUpdates).toEqual(updates)
+      expect(args.mount.dataset.quality).toBe(quality)
+      expect(args.mount.dataset.backend).toBe('webgl')
+      cleanup()
+    })
+  }
 
-    expect(fake.qualityUpdates).toEqual(['mid'])
-    expect(args.mount.dataset.quality).toBe('mid')
-    expect(args.mount.dataset.backend).toBe('webgl')
-    cleanup()
-  })
+  for (const flight of [false, true]) {
+    test(`a render failure during ${flight ? 'flight' : 'standby'} releases the scene once`, async () => {
+      ;(document as unknown as { hidden: boolean }).hidden = false
+      const fake = makeFakeRendererBundle()
+      let unavailable = 0
+      const cleanup = buildWorld(
+        makeArgs(
+          { current: makeLabels('en') },
+          () => {
+            unavailable += 1
+          },
+          { startedRef: { current: flight } }
+        )
+      )
+      nextRendererDeferred?.resolve(fake.bundle)
+      await flushMicrotasks()
+      capturedOnAstronautLoaded?.(true)
+      if (flight) capturedOnAstronautLoaded?.(true)
+      rafCallbacks.shift()?.(16)
+      expect(flight ? fake.gameRenderCount : fake.standbyRenderCount).toBe(1)
+
+      const renderer = flight ? fake.bundle : fake.bundle.renderer
+      renderer.render = () => {
+        throw new Error('device lost during draw')
+      }
+      rafCallbacks.shift()?.(32)
+      expect(rafCallbacks).toHaveLength(0)
+      expect(unavailable).toBe(1)
+      capturedOnDeviceLost?.()
+      cleanup()
+      expect(unavailable).toBe(1)
+      expect(fake.disposedCount).toBe(1)
+    })
+  }
 
   test('parallel precompilation runs once before first flight render without concurrent RAF and skips on re-entry', async () => {
     ;(document as unknown as { hidden: boolean }).hidden = false

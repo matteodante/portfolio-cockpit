@@ -14,6 +14,12 @@ export function downloadModel(model: FlightModel) {
     // Play can start the download before the renderer is listening.
     .catch(() => null)
   downloads.set(model, request)
+  // An abandoned prefetch may fail after a new scene has started a retry.
+  void request.then((bytes) => {
+    if (bytes === null && downloads.get(model) === request) {
+      downloads.delete(model)
+    }
+  })
   return request
 }
 

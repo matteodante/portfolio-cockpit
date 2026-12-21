@@ -33,9 +33,12 @@ flow. A client shell (`LandingMotion`) adds Canvas 2D stars and GSAP
 ScrollTrigger depth transitions on desktop and mobile. Old game links redirect
 to the localized `#play` section. The loading view keeps the HUD and audio
 inactive until both models are available and the first flight frame has
-rendered. Escape cancels launch. A failed launch restores the poster with
-a retry action and a direct CV download. Without JavaScript, the hero
-offers the public PDF and the portfolio remains navigable.
+rendered. Escape cancels launch. While an optional CV code is checked,
+the play button becomes Cancel. Cancelling or scrolling past the hero
+aborts the request and ignores late responses. A failed scene import,
+model load or frame draw restores the poster with a retry action and a
+direct CV download. Without JavaScript, the hero offers the public PDF
+and the portfolio remains navigable.
 
 Play starts downloading the two Blender models alongside the Three.js chunk.
 Standby only requests the astronaut. Both models use Meshopt compression
