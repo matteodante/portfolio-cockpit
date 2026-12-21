@@ -1,18 +1,10 @@
 import { Matrix4, type Quaternion, Vector3 as V } from 'three/webgpu'
 
-export type RagdollObstacle = {
-  axis: V
-  radius: number
-  height: number
-}
-
 // Particle centers in the pilot's bind pose. In model space, +X is
 // right, +Y is up, +Z is front (visor/chest) and -Z is back (jetpack at 15).
 export const SUIT_SCALE = 0.62
 const COUNT = 16
 const ITERATIONS = 10
-const RESTITUTION_SPEED = 1.8
-const STATIC_SLIDE_SPEED = 0.18
 const MAX_SPIN = 9.5
 const MAX_WHIP = 3.5
 
@@ -34,10 +26,6 @@ const pose = [
   [0.28, -1.34, 0.06],
   [0, 0, -0.48],
 ] as const
-const radii = [
-  0.35, 0.23, 0.5, 0.16, 0.13, 0.15, 0.16, 0.13, 0.15, 0.17, 0.14, 0.17, 0.17,
-  0.14, 0.17, 0.27,
-]
 const invMass = [
   0.28, 0.45, 0.38, 0.65, 1, 1, 0.65, 1, 1, 0.6, 0.8, 1, 0.6, 0.8, 1, 0.5,
 ]
@@ -71,12 +59,9 @@ export class Ragdoll {
   readonly previous: V[]
   private readonly links: { a: number; b: number; min: number; max: number }[] =
     []
-  private readonly bones: { a: number; b: number; length: number }[] = []
   private readonly limbLengths = new Float64Array(4)
   private readonly delta = new V()
-  private readonly normal = new V()
   private readonly velocity = new V()
-  private readonly tangent = new V()
   private readonly right = new V()
   private readonly up = new V()
   private readonly front = new V()
@@ -87,19 +72,6 @@ export class Ragdoll {
   private readonly hinge = new V()
   private readonly bendDir = new V()
   private readonly target = new V()
-  private readonly relStart = new V()
-  private readonly relEnd = new V()
-  private readonly perpStart = new V()
-  private readonly perpEnd = new V()
-  private readonly seg = new V()
-  private readonly closest = new V()
-  private readonly groundHit = new Uint8Array(COUNT)
-  private readonly groundVn = new Float64Array(COUNT)
-  private readonly groundNormal = Array.from({ length: COUNT }, () => new V())
-  private readonly obsHit = new Uint8Array(COUNT)
-  private readonly obsVn = new Float64Array(COUNT)
-  private readonly obsNormal = Array.from({ length: COUNT }, () => new V())
-  private readonly nearbyObstacles: number[] = []
   age = 0
 
   constructor(
@@ -190,7 +162,6 @@ export class Ragdoll {
 
     const bone = (a: number, b: number) => {
       const length = this.points[a]!.distanceTo(this.points[b]!)
-      this.bones.push({ a, b, length })
       this.links.push({ a, b, min: length, max: length })
     }
     const minDist = (a: number, b: number, min: number) =>
@@ -396,225 +367,9 @@ export class Ragdoll {
     }
   }
 
-  private collectNearbyObstacles(
-    center: V,
-    radius: number,
-    obstacles: readonly RagdollObstacle[] | undefined
-  ) {
-    this.nearbyObstacles.length = 0
-    if (!obstacles || obstacles.length === 0) return
-    const p0 = this.points[0]!
-    this.vecA.subVectors(p0, center)
-    for (let j = 0; j < obstacles.length; j++) {
-      const obs = obstacles[j]!
-      const along = this.vecA.dot(obs.axis)
-      if (along < radius - 2.5 || along > radius + obs.height + 2.5) continue
-      this.vecB.copy(this.vecA).addScaledVector(obs.axis, -along)
-      const reach = obs.radius + 3
-      if (this.vecB.lengthSq() > reach * reach) continue
-      this.nearbyObstacles.push(j)
-    }
-  }
-
-  private resolveObstacles(
-    dt: number,
-    center: V,
-    radius: number,
-    groundSpeed: V,
-    obstacles: readonly RagdollObstacle[]
-  ) {
-    const nearby = this.nearbyObstacles
-    if (nearby.length === 0) return
-    for (let i = 0; i < COUNT; i++) {
-      const p = this.points[i]!
-      const old = this.previous[i]!
-      const pr = radii[i]!
-      for (const idx of nearby) {
-        const obs = obstacles[idx]!
-        const axis = obs.axis
-        const reach = obs.radius + pr
-        const reachSq = reach * reach
-        this.relEnd.subVectors(p, center)
-        const alongEnd = this.relEnd.dot(axis)
-        if (alongEnd < radius - 1 || alongEnd > radius + obs.height + pr) {
-          continue
-        }
-        this.perpEnd.copy(this.relEnd).addScaledVector(axis, -alongEnd)
-        const radSq = this.perpEnd.lengthSq()
-        let hit = false
-        let onTop = false
-        let pushX = 0
-        let pushY = 0
-        let pushZ = 0
-        let hasSnap = false
-
-        if (radSq < reachSq) {
-          hit = true
-          const radDist = Math.sqrt(radSq)
-          const topPen = radius + obs.height + pr - alongEnd
-          const sidePen = reach - radDist
-          if (alongEnd > radius + obs.height - pr * 0.5 && topPen < sidePen) {
-            onTop = true
-            this.normal.copy(axis)
-            pushX = axis.x * topPen
-            pushY = axis.y * topPen
-            pushZ = axis.z * topPen
-          } else {
-            if (radDist > 1e-6) {
-              this.normal.copy(this.perpEnd).multiplyScalar(1 / radDist)
-            } else {
-              // Dead center on axis: push opposite incoming motion or along a
-              // deterministic perpendicular vector.
-              this.relStart
-                .subVectors(old, center)
-                .addScaledVector(groundSpeed, dt)
-              this.perpStart
-                .copy(this.relStart)
-                .addScaledVector(axis, -this.relStart.dot(axis))
-              if (this.perpStart.lengthSq() > 1e-10) {
-                this.normal.copy(this.perpStart).normalize()
-              } else {
-                const ref =
-                  Math.abs(axis.y) < 0.9
-                    ? this.vecC.set(0, 1, 0)
-                    : this.vecC.set(1, 0, 0)
-                this.normal.crossVectors(axis, ref).normalize()
-              }
-            }
-            pushX = this.normal.x * sidePen
-            pushY = this.normal.y * sidePen
-            pushZ = this.normal.z * sidePen
-          }
-        } else {
-          // Segment check in planet frame to prevent fast limb tunneling.
-          this.relStart.subVectors(old, center).addScaledVector(groundSpeed, dt)
-          const alongStart = this.relStart.dot(axis)
-          this.perpStart.copy(this.relStart).addScaledVector(axis, -alongStart)
-          this.seg.subVectors(this.perpEnd, this.perpStart)
-          const segLenSq = this.seg.lengthSq()
-          if (segLenSq > 1e-10) {
-            const t = clamp(-this.perpStart.dot(this.seg) / segLenSq, 0, 1)
-            const alongT = alongStart + (alongEnd - alongStart) * t
-            if (alongT >= radius - 1 && alongT <= radius + obs.height + pr) {
-              this.closest.copy(this.perpStart).addScaledVector(this.seg, t)
-              if (this.closest.lengthSq() < reachSq) {
-                hit = true
-                hasSnap = true
-                if (this.perpStart.lengthSq() > 1e-10) {
-                  this.normal.copy(this.perpStart).normalize()
-                } else {
-                  const ref =
-                    Math.abs(axis.y) < 0.9
-                      ? this.vecC.set(0, 1, 0)
-                      : this.vecC.set(1, 0, 0)
-                  this.normal.crossVectors(axis, ref).normalize()
-                }
-              }
-            }
-          }
-        }
-
-        if (hit && !this.obsHit[i]) {
-          // Capture incoming velocity BEFORE projecting p out of the cylinder.
-          this.velocity.subVectors(p, old).addScaledVector(groundSpeed, -dt)
-          this.obsHit[i] = 1
-          const preVn = this.velocity.dot(this.normal)
-          this.obsVn[i] = onTop ? Math.min(preVn, 0) : preVn
-          this.obsNormal[i]!.copy(this.normal)
-        }
-        if (hit) {
-          if (hasSnap) {
-            p.copy(center)
-              .addScaledVector(axis, alongEnd)
-              .addScaledVector(this.normal, reach)
-          } else {
-            p.x += pushX
-            p.y += pushY
-            p.z += pushZ
-          }
-        }
-      }
-    }
-  }
-
-  private resolveGround(dt: number, center: V, radius: number, groundSpeed: V) {
-    for (let i = 0; i < COUNT; i++) {
-      const p = this.points[i]!
-      const n = this.normal.subVectors(p, center)
-      const r = radius + radii[i]!
-      const distSq = n.lengthSq()
-      if (distSq >= r * r) continue
-      if (distSq > 1e-12) {
-        n.multiplyScalar(1 / Math.sqrt(distSq))
-      } else {
-        n.set(0, 1, 0)
-      }
-      if (!this.groundHit[i]) {
-        this.velocity
-          .subVectors(p, this.previous[i]!)
-          .addScaledVector(groundSpeed, -dt)
-        this.groundHit[i] = 1
-        this.groundVn[i] = this.velocity.dot(n)
-        this.groundNormal[i]!.copy(n)
-      }
-      p.copy(center).addScaledVector(n, r)
-    }
-  }
-
-  private applyContactResponse(
-    i: number,
-    dt: number,
-    n: V,
-    preVn: number,
-    groundSpeed: V,
-    bounceMin: number,
-    bounceMax: number,
-    frictionSlide: number,
-    frictionRest: number
-  ) {
-    const p = this.points[i]!
-    const old = this.previous[i]!
-    const v = this.velocity.subVectors(p, old).addScaledVector(groundSpeed, -dt)
-    const vnCurr = v.dot(n)
-    const vnIn = Math.min(preVn, vnCurr)
-    this.tangent.copy(v).addScaledVector(n, -vnCurr)
-    const impactSpeed = -vnIn / dt
-    let vnOut = Math.max(0, vnCurr)
-    if (impactSpeed > RESTITUTION_SPEED) {
-      const blend = Math.min(1, (impactSpeed - RESTITUTION_SPEED) / 14)
-      const restitution = bounceMin + (bounceMax - bounceMin) * blend
-      vnOut = Math.max(vnCurr, -vnIn * restitution)
-    }
-    const tSpeed = this.tangent.length()
-    if (impactSpeed <= RESTITUTION_SPEED && tSpeed < STATIC_SLIDE_SPEED * dt) {
-      this.tangent.set(0, 0, 0)
-    } else if (tSpeed > 1e-9) {
-      const normalImpulse = Math.max(0, vnOut - vnIn)
-      const mu = impactSpeed > RESTITUTION_SPEED ? frictionSlide : frictionRest
-      let scale = Math.max(0, 1 - (mu * normalImpulse) / tSpeed)
-      if (impactSpeed <= RESTITUTION_SPEED) scale *= 0.985
-      this.tangent.multiplyScalar(scale)
-    }
-    old
-      .copy(p)
-      .sub(this.tangent)
-      .addScaledVector(n, -vnOut)
-      .addScaledVector(groundSpeed, -dt)
-  }
-
-  step(
-    dt: number,
-    gravity: V,
-    center: V,
-    radius: number,
-    groundSpeed: V,
-    obstacles?: readonly RagdollObstacle[]
-  ) {
+  step(dt: number) {
     if (dt <= 0) return
     this.age += dt
-    const dtSq = dt * dt
-    this.groundHit.fill(0)
-    this.obsHit.fill(0)
 
     // No artificial linear damping in free space: preserve exact momentum.
     for (let i = 0; i < COUNT; i++) {
@@ -622,10 +377,8 @@ export class Ragdoll {
       const old = this.previous[i]!
       this.velocity.subVectors(p, old)
       old.copy(p)
-      p.add(this.velocity).addScaledVector(gravity, dtSq)
+      p.add(this.velocity)
     }
-
-    this.collectNearbyObstacles(center, radius, obstacles)
 
     for (let iteration = 0; iteration < ITERATIONS; iteration++) {
       for (const { a, b, min, max } of this.links) {
@@ -641,40 +394,6 @@ export class Ragdoll {
         q.addScaledVector(this.delta, -wb)
       }
       this.applyJointLimits()
-      if (obstacles && this.nearbyObstacles.length > 0) {
-        this.resolveObstacles(dt, center, radius, groundSpeed, obstacles)
-      }
-      if (radius > 0) this.resolveGround(dt, center, radius, groundSpeed)
-    }
-
-    // Apply elastic rebound and Coulomb friction once per step per particle.
-    for (let i = 0; i < COUNT; i++) {
-      if (this.obsHit[i]) {
-        this.applyContactResponse(
-          i,
-          dt,
-          this.obsNormal[i]!,
-          this.obsVn[i]!,
-          groundSpeed,
-          0.28,
-          0.42,
-          0.24,
-          0.72
-        )
-      }
-      if (this.groundHit[i]) {
-        this.applyContactResponse(
-          i,
-          dt,
-          this.groundNormal[i]!,
-          this.groundVn[i]!,
-          groundSpeed,
-          0.3,
-          0.44,
-          0.24,
-          0.78
-        )
-      }
     }
   }
 

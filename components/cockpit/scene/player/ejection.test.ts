@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as THREE from 'three/webgpu'
 import { WINDSHIELD_TIME } from '@/components/cockpit/scene/player/player-constants'
@@ -18,7 +19,7 @@ import { disposeSceneGraph } from '@/components/cockpit/scene/three/dispose-help
 
 async function readModel(name: string) {
   const data = await Bun.file(`public/models/cockpit/${name}.glb`).arrayBuffer()
-  return new GLTFLoader().parseAsync(data, '')
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '')
 }
 
 test('the Blender rig plants both feet at rest and alternates arms and legs without accumulating rotations', async () => {
@@ -131,7 +132,7 @@ test('the animated Blender pilot hands off the seated pose to articulated limbs'
   const forearm = scene.getObjectByName('ForearmR')!
   const start = forearm.quaternion.clone()
   for (let i = 0; i < 60; i++) {
-    doll.step(dt, zero, zero, 0, zero)
+    doll.step(dt)
     doll.orientation(scene.quaternion)
     rig(doll, 0)
   }

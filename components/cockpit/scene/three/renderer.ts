@@ -1,16 +1,27 @@
 import { pass } from 'three/tsl'
 import * as THREE from 'three/webgpu'
-import { createBlackHole } from '@/components/cockpit/scene/blackhole/blackhole'
+import {
+  createBlackHole,
+  createStarField,
+} from '@/components/cockpit/scene/blackhole/blackhole'
 import { resolvePixelRatio, type SceneQuality } from '@/lib/utils/scene-quality'
 
 export type RendererBackendKind = 'webgpu' | 'webgl'
 
+export type RendererWakes = Pick<
+  ReturnType<typeof createBlackHole>['wakes'],
+  'clear' | 'disturb'
+>
+
 export type RendererBundle = {
   renderer: THREE.WebGPURenderer
-  pipeline: THREE.RenderPipeline
-  wakes: ReturnType<typeof createBlackHole>['wakes']
+  wakes: RendererWakes
   stars: THREE.Texture
   backend: RendererBackendKind
+  /** Build Gargantua and the HDR RenderPipeline if deferred for home standby. */
+  ensureWorld(): void
+  /** Precompile scenePass pipelines in parallel once before the first flight frame. */
+  compileWorld?(): Promise<void>
   setQuality(quality: SceneQuality, width: number, height: number): void
   setSize(width: number, height: number): void
   render(dt?: number): void
@@ -24,6 +35,7 @@ type CreateRendererOptions = {
   initialWidth: number
   initialHeight: number
   quality: SceneQuality
+  deferWorld?: boolean
   isAborted?: () => boolean
   onDeviceLost?: () => void
 }
@@ -40,11 +52,12 @@ export async function createRenderer({
   initialWidth,
   initialHeight,
   quality,
+  deferWorld = false,
   isAborted,
   onDeviceLost,
 }: CreateRendererOptions): Promise<RendererBundle | null> {
   const renderer = new THREE.WebGPURenderer({
-    antialias: quality.preset !== 'low',
+    antialias: quality.preset === 'high',
     alpha: false,
     forceWebGL: shouldForceWebGL(),
   })
@@ -98,16 +111,69 @@ export async function createRenderer({
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.02
-  renderer.domElement.style.touchAction = 'none'
+  renderer.domElement.style.touchAction = deferWorld ? 'pan-y' : 'none'
   mount.appendChild(renderer.domElement)
 
   renderer.setClearColor(0x000000, 0)
+  const stars = createStarField(quality.preset === 'low' ? 1024 : 1536)
+  let scenePass: ReturnType<typeof pass> | null = null
+  let hole: ReturnType<typeof createBlackHole> | null = null
+  let pipeline: THREE.RenderPipeline | null = null
+  let compilePromise: Promise<void> | null = null
+  let disposed = false
+
   // One HDR view and one depth buffer. All deflection, occlusion and gas
   // emission happen on the scene geometry before the final tone mapping.
-  const scenePass = pass(scene, camera)
-  const hole = createBlackHole(scene, camera, quality.gasSamples)
-  const pipeline = new THREE.RenderPipeline(renderer)
-  pipeline.outputNode = scenePass.getTextureNode()
+  // Deferred during homepage standby so visitors who do not launch flight
+  // skip turbulence, orbit-table generation and offscreen HDR buffers.
+  const ensureWorld = () => {
+    if (hole || disposed) return
+    scenePass = pass(scene, camera)
+    hole = createBlackHole(
+      scene,
+      camera,
+      activeQuality.gasSamples,
+      stars,
+      activeQuality.gasDetail
+    )
+    pipeline = new THREE.RenderPipeline(renderer)
+    pipeline.outputNode = scenePass.getTextureNode()
+  }
+  if (!deferWorld) ensureWorld()
+
+  const compileWorld = (): Promise<void> => {
+    ensureWorld()
+    if (!scenePass || disposed) return Promise.resolve()
+    if (compilePromise) return compilePromise
+    // Mirror PassNode.setup() target types so compileAsync cache keys match
+    // the exact HDR/depth formats used by pipeline.render() on WebGPU & WebGL2.
+    scenePass.renderTarget.texture.type = renderer.getOutputBufferType()
+    if (
+      renderer.reversedDepthBuffer === true &&
+      scenePass.renderTarget.depthTexture !== null
+    ) {
+      scenePass.renderTarget.depthTexture.type = THREE.FloatType
+    }
+    compilePromise = scenePass.compileAsync(renderer)
+    return compilePromise
+  }
+
+  const releaseResources = () => {
+    hole?.dispose()
+    scenePass?.dispose()
+    pipeline?.dispose()
+    stars.dispose()
+    void renderer.dispose().catch(() => undefined)
+  }
+
+  const wakes: RendererWakes = {
+    clear() {
+      hole?.wakes.clear()
+    },
+    disturb(position, velocity, radius) {
+      hole?.wakes.disturb(position, velocity, radius)
+    },
+  }
   const backend: RendererBackendKind = (
     renderer.backend as { isWebGPUBackend?: boolean }
   ).isWebGPUBackend
@@ -116,28 +182,34 @@ export async function createRenderer({
 
   return {
     renderer,
-    pipeline,
-    stars: hole.stars,
-    wakes: hole.wakes,
+    stars,
+    wakes,
     backend,
+    ensureWorld,
+    compileWorld,
     setQuality(nextQuality, width, height) {
       applyViewport(nextQuality, width, height)
-      hole.setSamples(nextQuality.gasSamples)
+      hole?.setQuality(nextQuality.gasSamples, nextQuality.gasDetail)
     },
     setSize(width, height) {
       applyViewport(activeQuality, width, height)
     },
     render(dt = 0) {
-      hole.update(dt)
-      pipeline.render()
+      if (disposed) return
+      ensureWorld()
+      hole?.update(dt)
+      pipeline?.render()
     },
     dispose() {
-      hole.dispose()
-      scenePass.dispose()
-      pipeline.dispose()
-      void renderer.dispose().catch(() => undefined)
+      if (disposed) return
+      disposed = true
       if (mount.contains(renderer.domElement)) {
         mount.removeChild(renderer.domElement)
+      }
+      if (compilePromise) {
+        void compilePromise.then(releaseResources, releaseResources)
+      } else {
+        releaseResources()
       }
     },
   }

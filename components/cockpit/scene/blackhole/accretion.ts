@@ -6,6 +6,7 @@ import {
   exp,
   float,
   fract,
+  If,
   length,
   max,
   mix,
@@ -35,15 +36,23 @@ type Point = THREE.Node<'vec3'>
 export function diskLight(
   noise: THREE.Data3DTexture,
   clock: Scalar,
-  momentum: Scalar
+  momentum: Scalar,
+  detailTier: THREE.UniformNode<'int'>
 ) {
   const flow = texture3D(noise)
   const density = (p: Point) => flow.sample(p).level(float(0)).r
+  // Hoist frame-uniform orbital phase and hot-spot direction outside the ray loop.
   const time = clock.mul(DISK_SPEED)
   const cycle = fract(time.div(10))
+  const otherCycle = fract(cycle.add(0.5))
   const blend = cos(cycle.mul(2 * Math.PI))
     .mul(-0.5)
     .add(0.5)
+  const turnScaleA = otherCycle.sub(0.5).mul(10)
+  const turnScaleB = cycle.sub(0.5).mul(10)
+  const spotDir = vec2(cos(time.mul(0.61)), sin(time.mul(0.61)))
+  const veinDrift = time.mul(0.041)
+
   return (
     p: Point,
     step: Scalar,
@@ -57,35 +66,59 @@ export function diskLight(
     const shear = float(DISK_INNER).mul(inverse).pow(1.5)
     // Advect full 3D cells, preserving their thickness as the inner flow
     // overtakes the outer rim. Overlap two turns so the shear stays bounded.
-    const advect = (phase: Scalar) => {
-      const turn = phase.sub(0.5).mul(10).mul(shear)
-      const u = dot(p.xy, vec2(cos(turn), sin(turn)))
-      const v = dot(p.xy, vec2(sin(turn).negate(), cos(turn)))
-      const cell = vec3(
+    const cellAt = (turnScale: Scalar) => {
+      const turn = turnScale.mul(shear)
+      const c = cos(turn)
+      const s = sin(turn)
+      const u = dot(p.xy, vec2(c, s))
+      const v = dot(p.xy, vec2(s.negate(), c))
+      return vec3(
         u.mul(0.085).add(radius.mul(0.12)),
         v.mul(0.085).sub(radius.mul(0.035)),
         p.z.mul(0.18)
       )
-      const bulk = density(cell)
-      const curl = density(cell.mul(vec3(2.33, 2.8, 2.24)).add(bulk.mul(0.28)))
-      return vec2(bulk, curl)
     }
-    const cells = mix(
-      advect(fract(cycle.add(0.5))),
-      advect(cycle),
-      blend
-    ).toVar()
-    const billow = cells.x.sub(0.5)
-    const curl = cells.y.sub(0.5)
+    const cellA = cellAt(turnScaleA)
+    const cellB = cellAt(turnScaleB)
+    const bulkA = density(cellA).toVar()
+    const bulkB = density(cellB).toVar()
+    const billow = mix(bulkA, bulkB, blend).sub(0.5).toVar()
+
+    // Uniform-branched detail octave: full 2-phase curl on high, single
+    // continuous curl on mid, gradient-derived curl on low (zero warp divergence).
+    const curl = float(0).toVar()
+    If(detailTier.greaterThanEqual(2), () => {
+      const curlA = density(
+        cellA.mul(vec3(2.33, 2.8, 2.24)).add(bulkA.mul(0.28))
+      )
+      const curlB = density(
+        cellB.mul(vec3(2.33, 2.8, 2.24)).add(bulkB.mul(0.28))
+      )
+      curl.assign(mix(curlA, curlB, blend).sub(0.5))
+    }).ElseIf(detailTier.equal(1), () => {
+      const midCurl = density(
+        vec3(
+          radius.mul(0.32).add(billow.mul(0.22)),
+          p.z.mul(0.42),
+          direction.x.mul(0.72).sub(direction.y.mul(0.52)).sub(time.mul(0.085))
+        )
+      )
+      curl.assign(midCurl.sub(0.5))
+    })
+
     const height = radius.mul(0.066).add(0.19)
     // Elongated veins follow orbital shear. Estimate the illuminated
     // slope and self-shadow along the inward light direction in the gas.
     const stratum = vec3(
       radius.mul(0.51).add(curl.mul(0.18)),
       p.z.mul(1.16).add(billow.mul(0.34)),
-      direction.x.mul(0.46).add(direction.y.mul(0.35)).sub(time.mul(0.041))
+      direction.x.mul(0.46).add(direction.y.mul(0.35)).sub(veinDrift)
     )
     const vein = flow.sample(stratum).level(float(0)).toVar()
+    If(detailTier.equal(0), () => {
+      // Reuse already-fetched perpendicular turbulence gradients on low tier.
+      curl.assign(vein.g.sub(0.5).mul(0.85).add(vein.b.sub(0.5).mul(0.55)))
+    })
     const detail = smoothstep(0.15, 0.66, step.add(span.mul(1.35))).oneMinus()
     const ridge = vein.r.sub(0.5).mul(detail.mul(0.55).add(0.45))
     // Mirrored texture coordinates reverse the corresponding gradient.
@@ -156,7 +189,7 @@ export function diskLight(
       )
       .clamp(0.44, 1.48)
       .toVar()
-    const spot = dot(direction, vec2(cos(time.mul(0.61)), sin(time.mul(0.61))))
+    const spot = dot(direction, spotDir)
     const knot = exp(
       spot
         .sub(1)

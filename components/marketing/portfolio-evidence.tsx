@@ -68,7 +68,7 @@ export default function PortfolioEvidence({
         <div className="portfolio-proof-actions">
           <Link
             className="hero-play"
-            href={`/${locale}/cockpit`}
+            href={`/${locale}#play`}
             prefetch={false}
             data-track="project_opened"
             data-placement={placement}

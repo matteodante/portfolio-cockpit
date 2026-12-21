@@ -135,8 +135,11 @@ export function traceAccretion(
   orbits: THREE.DataTexture,
   volume: THREE.Data3DTexture,
   wakes: THREE.Data3DTexture,
+  wakeMin: THREE.UniformNode<'vec3'>,
+  wakeMax: THREE.UniformNode<'vec3'>,
   clock: Scalar,
-  samples: THREE.UniformNode<'int'>
+  samples: THREE.UniformNode<'int'>,
+  detailTier: THREE.UniformNode<'int'>
 ) {
   const viewZ = perspectiveDepthToViewZ(
     viewportDepthTexture(),
@@ -165,7 +168,7 @@ export function traceAccretion(
         .and(inbound.or(distance.lessThan((DISK_OUTER + 0.36) * HORIZON))),
       () => {
         const momentum = dot(transverse, cross(direction, axis)).mul(r)
-        const shade = diskLight(volume, clock, momentum)
+        const shade = diskLight(volume, clock, momentum, detailTier)
         const turn = lookup(float(1)).g
         const peak = lookup(turn.div(ANGLE_LIMIT)).r
         const minimum = r
@@ -176,8 +179,8 @@ export function traceAccretion(
         // s² = R² - Rmin² is regular at closest approach. Clip both sides
         // before sampling so contact with a mesh cannot drop a whole layer.
         const eye = chord(distance.div(HORIZON))
-        const inner = chord(float(DISK_INNER - 0.3))
-        const outer = chord(float(DISK_OUTER + 0.36))
+        const inner = chord(float(DISK_INNER - 0.28))
+        const outer = chord(float(DISK_OUTER))
         const nearStart = eye.min(outer)
         const nearEnd = max(inner, eye.sub(limit))
         const farStart = inbound.select(inner, max(inner, eye))
@@ -194,8 +197,8 @@ export function traceAccretion(
         const transmission = float(1).toVar()
         const foreground = float(1).toVar()
         Loop(nearCount.add(farCount), ({ i }) => {
-          // Stop once the ray carries less than a thousandth of the light.
-          If(transmission.lessThan(0.001), () => {
+          // Stop once the ray carries less than 0.4% of the light.
+          If(transmission.lessThan(0.004), () => {
             Break()
           })
           const far = i.greaterThanEqual(nearCount)
@@ -228,43 +231,64 @@ export function traceAccretion(
           )
           const world = radial(angle).mul(radius)
           const height = dot(world, axis)
-          If(abs(height).lessThan(radius.mul(0.25).add(0.82)), () => {
-            const point = vec3(
-              dot(world, tangent),
-              dot(world, bitangent),
-              height
-            )
-            const position = world.mul(HORIZON)
-            const range = length(position.sub(cameraPosition))
-            const angular = transverse
-              .mul(cos(angle))
-              .add(direction.mul(sin(angle)))
-            const climb = dot(angular, axis).mul(sin(alpha))
-            const drift = height.mul(u).mul(cos(alpha))
-            const span = abs(
-              far.select(climb.add(drift), climb.sub(drift))
-            ).mul(segment)
-            const wake = texture3D(
-              wakes,
-              position.div(vec3(...WAKE_EXTENT)).add(0.5)
-            )
-              .level(float(0))
-              .r.mul(255)
-              .sub(128)
-              .div(127)
-            const gas = shade(
-              point,
-              segment,
-              span,
-              smoothstep(1.35, 6, range),
-              wake
-            )
-            sum.addAssign(gas.rgb.mul(transmission).mul(gas.a))
-            transmission.mulAssign(gas.a.oneMinus())
-            If(far.not(), () => {
-              foreground.assign(transmission)
-            })
-          })
+          If(
+            abs(height)
+              .lessThan(radius.mul(0.25).add(0.82))
+              .and(radius.greaterThan(DISK_INNER - 0.28))
+              .and(radius.lessThan(DISK_OUTER)),
+            () => {
+              const point = vec3(
+                dot(world, tangent),
+                dot(world, bitangent),
+                height
+              )
+              const position = world.mul(HORIZON)
+              const range = length(position.sub(cameraPosition))
+              const angular = transverse
+                .mul(cos(angle))
+                .add(direction.mul(sin(angle)))
+              const climb = dot(angular, axis).mul(sin(alpha))
+              const drift = height.mul(u).mul(cos(alpha))
+              const span = abs(
+                far.select(climb.add(drift), climb.sub(drift))
+              ).mul(segment)
+              // Skip the 3D wake fetch outside the active disturbance AABB.
+              const wake = float(0).toVar()
+              If(
+                position.x
+                  .greaterThan(wakeMin.x)
+                  .and(position.x.lessThan(wakeMax.x))
+                  .and(position.y.greaterThan(wakeMin.y))
+                  .and(position.y.lessThan(wakeMax.y))
+                  .and(position.z.greaterThan(wakeMin.z))
+                  .and(position.z.lessThan(wakeMax.z)),
+                () => {
+                  wake.assign(
+                    texture3D(
+                      wakes,
+                      position.div(vec3(...WAKE_EXTENT)).add(0.5)
+                    )
+                      .level(float(0))
+                      .r.mul(255)
+                      .sub(128)
+                      .div(127)
+                  )
+                }
+              )
+              const gas = shade(
+                point,
+                segment,
+                span,
+                smoothstep(1.35, 6, range),
+                wake
+              )
+              sum.addAssign(gas.rgb.mul(transmission).mul(gas.a))
+              transmission.mulAssign(gas.a.oneMinus())
+              If(far.not(), () => {
+                foreground.assign(transmission)
+              })
+            }
+          )
         })
         // Preserve foreground emission while terminating all background
         // light at the shadow. A solid in front of the turning point also
@@ -274,41 +298,47 @@ export function traceAccretion(
           0.15,
           stop.sub(distance.mul(facing))
         ).mul(smoothstep(0, 0.08, facing))
-        const offset = r.sub(1)
-        const width = px.mul(0.44).add(0.0038)
-        const distanceToRing = abs(offset)
-        const edgeHeat = clamp(momentum.mul(0.64).add(1), 0.35, 1.7)
-        const rim = exp(distanceToRing.div(width).negate())
-          .mul(float(0.015).div(width))
-          .mul(edgeHeat)
-        const outside = smoothstep(px.mul(-0.55), px.mul(0.55), offset)
-        const eddies = texture3D(
-          volume,
-          transverse.mul(r.mul(0.64).add(0.32)).add(axis.mul(clock.mul(-0.028)))
-        ).level(float(0)).r
-        const corona = exp(abs(r.sub(1.43)).mul(-3.1))
-          .mul(eddies.mul(eddies))
-          .mul(edgeHeat)
-          .mul(outside)
-        const haze = exp(distanceToRing.mul(-5.4))
-          .mul(0.043)
-          .add(exp(distanceToRing.mul(-25)).mul(0.22))
-          .mul(edgeHeat)
-          .mul(outside)
-        const limb = vec3(1, 0.4, 0.12)
-          .mul(rim)
-          .add(vec3(1, 0.18, 0.028).mul(haze))
-          .add(vec3(0.22, 0.036, 0.009).mul(corona))
+        const limb = vec3(0).toVar()
+        const shadowTransmittance = float(1).toVar()
+        If(behind.greaterThan(0.001), () => {
+          const offset = r.sub(1)
+          const width = px.mul(0.44).add(0.0038)
+          const distanceToRing = abs(offset)
+          const edgeHeat = clamp(momentum.mul(0.64).add(1), 0.35, 1.7)
+          const rim = exp(distanceToRing.div(width).negate())
+            .mul(float(0.015).div(width))
+            .mul(edgeHeat)
+          const outside = smoothstep(px.mul(-0.55), px.mul(0.55), offset)
+          const eddies = texture3D(
+            volume,
+            transverse
+              .mul(r.mul(0.64).add(0.32))
+              .add(axis.mul(clock.mul(-0.028)))
+          ).level(float(0)).r
+          const corona = exp(abs(r.sub(1.43)).mul(-3.1))
+            .mul(eddies.mul(eddies))
+            .mul(edgeHeat)
+            .mul(outside)
+          const haze = exp(distanceToRing.mul(-5.4))
+            .mul(0.043)
+            .add(exp(distanceToRing.mul(-25)).mul(0.22))
+            .mul(edgeHeat)
+            .mul(outside)
+          limb.assign(
+            vec3(1, 0.4, 0.12)
+              .mul(rim)
+              .add(vec3(1, 0.18, 0.028).mul(haze))
+              .add(vec3(0.22, 0.036, 0.009).mul(corona))
+          )
+          // Keep the far planet dark out to the broad outer arc. The
+          // foreground stream and a passing ship retain their own radiance.
+          const opticalDepth = exp(r.sub(1.86).mul(-5)).mul(4.4)
+          shadowTransmittance.assign(
+            mix(float(1), outside.mul(exp(opticalDepth.negate())), behind)
+          )
+        })
         const exposure = smoothstep(17, 69, distance).mul(0.64).add(0.55)
         const light = sum.add(limb.mul(behind).mul(foreground)).mul(exposure)
-        // Keep the far planet dark out to the broad outer arc. The
-        // foreground stream and a passing ship retain their own radiance.
-        const opticalDepth = exp(r.sub(1.86).mul(-5)).mul(4.4)
-        const shadowTransmittance = mix(
-          float(1),
-          outside.mul(exp(opticalDepth.negate())),
-          behind
-        )
         const opacity = shadowTransmittance.mul(transmission).oneMinus()
         const extent = smoothstep(LENS_OUTER - 0.35, LENS_OUTER, r).oneMinus()
         if (debug)

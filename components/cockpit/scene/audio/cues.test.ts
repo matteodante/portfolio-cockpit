@@ -1,8 +1,19 @@
 import { expect, test } from 'bun:test'
 import { createCues, WORLDS } from '@/components/cockpit/scene/audio/cues'
+import { wellPresence } from '@/components/cockpit/scene/audio/flight-sound'
 import type { createSynth } from '@/components/cockpit/scene/audio/synth'
 import { WINDSHIELD_TIME } from '@/components/cockpit/scene/player/player-constants'
 import { SECTIONS } from '@/lib/data/cockpit-sections'
+
+test('the disk is silent at spawn, swells inward and peaks at capture', () => {
+  expect(wellPresence(114)).toBe(0)
+  expect(wellPresence(80)).toBe(0)
+  expect(wellPresence(60)).toBeLessThan(0.05)
+  expect(wellPresence(30)).toBeGreaterThan(wellPresence(60))
+  expect(wellPresence(10)).toBeGreaterThan(wellPresence(30))
+  expect(wellPresence(5)).toBe(1)
+  expect(wellPresence(0)).toBe(1)
+})
 
 // Record the score before it reaches browser-only Web Audio nodes.
 function capture() {

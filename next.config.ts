@@ -81,6 +81,15 @@ const nextConfig: NextConfig = {
       ],
     },
     {
+      source: '/models/cockpit/:model.glb',
+      headers: [
+        {
+          key: 'Cache-Control',
+          value: 'public, max-age=86400, stale-while-revalidate=604800',
+        },
+      ],
+    },
+    {
       // Landing hero assets: the ascent clips + posters change only when they
       // are re-rendered. Without this they carry Next's default no-cache for
       // unfingerprinted /public files, so every return visit re-validates the

@@ -8,12 +8,9 @@ Freelance portfolio with two experiences: a cinematic landing for web,
 mobile and AI projects, and a playable 3D cockpit CV. Streaming AI chat
 and a password-gated full CV (AES-256-GCM encrypted at rest). EN/IT.
 
-Business setup, prospecting and client delivery live in the sibling
-[freelance workspace](../freelance/README.md). Its
-[strategy](../freelance/STRATEGIA.md) records the restaurant focus and
-website-plus-management model; this does not change public offer terms.
-
-**Live demo:** <https://matteodante.it>
+[Open the Italian homepage](https://www.matteodante.it/it#play) or
+[open the English homepage](https://www.matteodante.it/en#play). Choose
+**Play** to fly, or scroll straight to the portfolio. A code is optional.
 
 ## Featured App Store products
 
@@ -98,7 +95,8 @@ on macOS/Linux. See the workflow guide for first-time installation.
 ## Layout
 
 - `app/[lang]/page.tsx` → landing hero, services, projects, contact
-- `app/[lang]/cockpit/page.tsx` → `CockpitLauncher` → `CockpitApp`
+- `components/landing/home-cockpit-hero.tsx` → dynamic `CockpitApp` from `#play`
+- The old localized `/cockpit` URLs redirect to the matching homepage.
 - `proxy.ts` — Next 16 middleware. Locale detect + redirect.
 - `components/landing/` — server-rendered sections, scoped CSS and Canvas 2D motion
 - `components/cockpit/` — scene, HUD, dock overlay
@@ -117,6 +115,9 @@ Shared agent instructions: [`AGENTS.md`](./AGENTS.md).
 
 ## CV access gate
 
+Enter a code beside Play and submit with the button or Enter. A valid
+code opens the full version in the same visit. Leave the field empty to
+play immediately. The Experience panel also accepts the code during play.
 The site shows a skeletal public CV by default. A shared access code
 unlocks the full CV, the detailed chat profile, and the private
 translation overrides. `/llms.txt` is always public so robots and
@@ -183,7 +184,9 @@ sliding window otherwise (the site runs as one Railway instance).
 
 The current astronaut and ship are original Blender models. See the
 [model manifest](./public/models/cockpit/origin.json) for provenance.
-The cockpit generates planetary surfaces and synthesizes its audio locally.
+The models are compressed with Meshopt and decoded by Three.js. The cockpit
+generates planetary surfaces and synthesizes its audio locally. For packing
+options and checks after a new export, see [the architecture guide](ARCHITECTURE.md).
 
 Third-party assets bundled in `public/`:
 
@@ -191,8 +194,8 @@ Third-party assets bundled in `public/`:
   [Pexels](https://www.pexels.com/video/private-jet-flying-through-clear-blue-skies-32301926/)
   ([Pexels License](https://www.pexels.com/license/))
 - **Fonts** Unbounded, Space Grotesk, JetBrains Mono — loaded via `next/font/google`
-  (SIL OFL 1.1). Inter and Instrument Serif self-hosted in
-  `public/fonts/` (SIL OFL 1.1).
+  (SIL OFL 1.1). Social previews use local Unbounded and Space Grotesk
+  files in `public/fonts/` with their licenses.
 
 ## License
 

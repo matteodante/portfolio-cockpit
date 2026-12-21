@@ -48,6 +48,33 @@ export function createGasWakes() {
   texture.needsUpdate = true
   const relative = new THREE.Vector3()
   let dirty = false
+  let dirtyX0 = SIZE
+  let dirtyX1 = -1
+  let dirtyY0 = HEIGHT
+  let dirtyY1 = -1
+  let dirtyZ0 = SIZE
+  let dirtyZ1 = -1
+  const boundsMin = new THREE.Vector3(1e9, 1e9, 1e9)
+  const boundsMax = new THREE.Vector3(-1e9, -1e9, -1e9)
+  const syncBounds = () => {
+    if (!dirty) {
+      boundsMin.set(1e9, 1e9, 1e9)
+      boundsMax.set(-1e9, -1e9, -1e9)
+      return
+    }
+    // Pad by 1.5 cells in world space so trilinear sampling near the boundary
+    // transitions seamlessly back to neutral without skipping active texels.
+    boundsMin.set(
+      (dirtyX0 - 1.5 - SIZE / 2 + 0.5) * CELL,
+      (dirtyY0 - 1.5 - HEIGHT / 2 + 0.5) * CELL,
+      (dirtyZ0 - 1.5 - SIZE / 2 + 0.5) * CELL
+    )
+    boundsMax.set(
+      (dirtyX1 + 1.5 - SIZE / 2 + 0.5) * CELL,
+      (dirtyY1 + 1.5 - HEIGHT / 2 + 0.5) * CELL,
+      (dirtyZ1 + 1.5 - SIZE / 2 + 0.5) * CELL
+    )
+  }
   function disturb(
     position: THREE.Vector3,
     velocity: THREE.Vector3,
@@ -59,59 +86,93 @@ export function createGasWakes() {
     const speed = relative.length()
     const strength = Math.sqrt(density) * Math.min(1, speed / 8)
     if (!strength) return
-    if (!dirty) {
-      dirty = true
-      texture.needsUpdate = true
-    }
     relative.divideScalar(speed)
     const width = (radius + 1.05) / CELL
+    const invWidthSq = 1 / (width * width)
     const tail = Math.min(8, speed * 0.27) / CELL
-    const range = Math.ceil(width * 1.65 + tail)
+    const pad = width * 1.6
     const cx = position.x / CELL + SIZE / 2 - 0.5
     const cy = position.y / CELL + HEIGHT / 2 - 0.5
     const cz = position.z / CELL + SIZE / 2 - 0.5
-    for (
-      let z = Math.max(1, Math.ceil(cz - range));
-      z < SIZE - 1 && z <= cz + range;
-      z++
-    )
-      for (
-        let y = Math.max(1, Math.ceil(cy - range));
-        y < HEIGHT - 1 && y <= cy + range;
-        y++
-      )
-        for (
-          let x = Math.max(1, Math.ceil(cx - range));
-          x < SIZE - 1 && x <= cx + range;
-          x++
-        ) {
+    const tx = cx - tail * relative.x
+    const ty = cy - tail * relative.y
+    const tz = cz - tail * relative.z
+    const x0 = Math.max(1, Math.ceil(Math.min(cx, tx) - pad))
+    const x1 = Math.min(SIZE - 2, Math.floor(Math.max(cx, tx) + pad))
+    const y0 = Math.max(1, Math.ceil(Math.min(cy, ty) - pad))
+    const y1 = Math.min(HEIGHT - 2, Math.floor(Math.max(cy, ty) + pad))
+    const z0 = Math.max(1, Math.ceil(Math.min(cz, tz) - pad))
+    const z1 = Math.min(SIZE - 2, Math.floor(Math.max(cz, tz) + pad))
+    if (x0 > x1 || y0 > y1 || z0 > z1) return
+    const rx = relative.x
+    const ry = relative.y
+    const rz = relative.z
+    const invTail = 1 / (tail + 1)
+    let wrote = false
+    for (let z = z0; z <= z1; z++) {
+      const dz = z - cz
+      const dzSq = dz * dz
+      const zBase = z * HEIGHT
+      for (let y = y0; y <= y1; y++) {
+        const dy = y - cy
+        const dyzSq = dy * dy + dzSq
+        const dyzDot = dy * ry + dz * rz
+        const rowBase = SIZE * (y + zBase)
+        for (let x = x0; x <= x1; x++) {
           const dx = x - cx
-          const dy = y - cy
-          const dz = z - cz
-          const along = dx * relative.x + dy * relative.y + dz * relative.z
-          const sideSq = dx * dx + dy * dy + dz * dz - along * along
+          const along = dx * rx + dyzDot
+          const sideSq = dx * dx + dyzSq - along * along
           const behind = THREE.MathUtils.clamp(-along, 0, tail)
-          const distanceSq = sideSq + (along + behind) ** 2
-          const r = distanceSq / (width * width)
+          const sum = along + behind
+          const r = (sideSq + sum * sum) * invWidthSq
           if (r >= 2.56) continue
           const edge = Math.max(0, 1 - 1.85 * Math.abs(r - 1))
           const cavity = Math.max(0, 1 - r)
           const wake = edge * (along > 0 ? 1 : 0.32) - cavity
-          const index = x + SIZE * (y + HEIGHT * z)
-          const delta = 127 * strength * wake * (1 - behind / (tail + 1))
-          cells[index] = THREE.MathUtils.clamp(
-            Math.round(cells[index]! + delta),
-            1,
-            255
-          )
+          const index = rowBase + x
+          const prev = cells[index]!
+          const delta = 127 * strength * wake * (1 - behind * invTail)
+          const next = THREE.MathUtils.clamp(Math.round(prev + delta), 1, 255)
+          if (next === prev) continue
+          cells[index] = next
+          wrote = true
         }
+      }
+    }
+    if (!wrote) return
+    if (x0 < dirtyX0) dirtyX0 = x0
+    if (x1 > dirtyX1) dirtyX1 = x1
+    if (y0 < dirtyY0) dirtyY0 = y0
+    if (y1 > dirtyY1) dirtyY1 = y1
+    if (z0 < dirtyZ0) dirtyZ0 = z0
+    if (z1 > dirtyZ1) dirtyZ1 = z1
+    if (!dirty) {
+      dirty = true
+      texture.needsUpdate = true
+    }
+    syncBounds()
   }
   return {
     texture,
+    boundsMin,
+    boundsMax,
     clear() {
       if (!dirty) return
       dirty = false
-      cells.fill(NEUTRAL)
+      for (let z = dirtyZ0; z <= dirtyZ1; z++) {
+        const zBase = z * HEIGHT
+        for (let y = dirtyY0; y <= dirtyY1; y++) {
+          const start = SIZE * (y + zBase) + dirtyX0
+          cells.fill(NEUTRAL, start, start + (dirtyX1 - dirtyX0 + 1))
+        }
+      }
+      dirtyX0 = SIZE
+      dirtyX1 = -1
+      dirtyY0 = HEIGHT
+      dirtyY1 = -1
+      dirtyZ0 = SIZE
+      dirtyZ1 = -1
+      syncBounds()
       texture.needsUpdate = true
     },
     disturb,

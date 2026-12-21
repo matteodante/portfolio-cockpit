@@ -1,0 +1,474 @@
+.landing {
+  --landing-bg: #05060a;
+  --landing-ink: #f2ede3;
+  --landing-muted: #a7a5a1;
+  --landing-line: #f2ede333;
+  --landing-accent: #ff6b35;
+  position: relative;
+  isolation: isolate;
+  background: var(--landing-bg);
+  color: var(--landing-ink);
+  font-family: var(--font-body), sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.landing * {
+  box-sizing: border-box;
+}
+.landing *::selection {
+  background: var(--landing-accent);
+  color: var(--landing-bg);
+}
+.landing :where(a) {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 5px;
+}
+.landing button {
+  font-family: inherit;
+}
+.landing :where(h1, h2, h3, p, figure) {
+  margin: 0;
+}
+:where(.landing) h2 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.landing-stars {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.5;
+}
+.landing-skip {
+  position: fixed;
+  top: 10px;
+  left: 20px;
+  z-index: 50;
+  padding: 10px 16px;
+  background: var(--landing-ink);
+  color: var(--landing-bg);
+  transform: translateY(-150%);
+}
+.landing-skip:focus-visible {
+  transform: translateY(0);
+}
+.landing-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 32px;
+  background: #05060aeb;
+  transition: background 220ms ease-out;
+}
+.landing:not([data-scrolled]) .landing-header-home {
+  background: linear-gradient(180deg, #05060ae6 0%, #05060a66 72%, transparent);
+}
+.landing-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 12px;
+  font-size: 15px;
+  letter-spacing: 0.045em;
+  white-space: nowrap;
+}
+.landing-header-links {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  font-size: 13px;
+}
+.booking-label-short {
+  display: none;
+}
+.landing-work-link {
+  color: var(--landing-muted);
+}
+.booking-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: 52px;
+  padding: 14px 24px;
+  border: 1px solid var(--landing-accent);
+  border-radius: 2px;
+  background: var(--landing-accent);
+  color: var(--landing-bg);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+.booking-link svg {
+  flex: none;
+  transition: transform 0.2s;
+}
+.booking-link-compact {
+  min-height: 43px;
+  padding: 10px 16px;
+  font-size: 12px;
+  gap: 18px;
+}
+.booking-link:disabled {
+  cursor: default;
+  background: #d77845;
+  border-color: #d77845;
+}
+.flight-stop {
+  position: relative;
+  min-height: 100svh;
+}
+.flight-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  padding: 140px 70px;
+}
+.section-lead {
+  margin-top: 25px;
+  color: var(--landing-muted);
+  font-size: 18px;
+  max-width: 520px;
+  line-height: 1.65;
+}
+.text-link {
+  display: inline-flex;
+  gap: 25px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--landing-line);
+  font-size: 14px;
+}
+.text-link svg {
+  width: 17px;
+}
+
+/* Photographic layers share a camera, each with a different depth. */
+.cinema-stage {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  overflow: clip;
+}
+.landing[data-cinema="true"] .cinema-stage {
+  position: sticky;
+  top: 0;
+}
+.cinema-world {
+  position: absolute;
+  inset: 0;
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+.landing-section-nav {
+  position: fixed;
+  z-index: 25;
+  left: 24px;
+  bottom: 22px;
+}
+.landing-section-trigger {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 44px;
+  border: 0;
+  padding: 10px 12px;
+  background: #05060ae8;
+  color: var(--landing-ink);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.landing-section-trigger svg {
+  transition: transform 0.2s;
+}
+.landing-section-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.landing-section-menu {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  min-width: 224px;
+  padding: 12px 0;
+  margin: 0;
+  list-style: none;
+  background: #0c0d11;
+  border: 1px solid var(--landing-line);
+}
+.landing-section-menu a {
+  display: block;
+  padding: 12px 20px;
+  font-size: 13px;
+}
+.landing-progress {
+  position: fixed;
+  z-index: 15;
+  top: 31%;
+  right: 31px;
+  width: 1px;
+  height: 38vh;
+  background: var(--landing-line);
+  pointer-events: none;
+}
+.landing-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--landing-accent);
+  transform: scaleY(0);
+  transform-origin: top;
+}
+.landing-section-trigger > span:first-child {
+  color: var(--landing-muted);
+}
+.landing-motion-toggle {
+  min-height: 44px;
+  position: fixed;
+  bottom: 22px;
+  right: 24px;
+  z-index: 25;
+  padding: 12px;
+  border: 0;
+  background: #05060ae8;
+  color: var(--landing-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.landing:not([data-interactive]) .landing-section-nav,
+.landing:not([data-interactive]) .landing-progress {
+  display: none;
+}
+
+.booking-dialog {
+  width: min(1000px, calc(100vw - 40px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--landing-line);
+  border-radius: 2px;
+  color: var(--landing-ink);
+  background: #101010;
+  overflow: auto;
+}
+.booking-dialog[open] {
+  animation: booking-open 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.booking-dialog::backdrop {
+  background: #05060aca;
+  backdrop-filter: blur(8px);
+}
+.booking-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 24px;
+  background: #101010;
+  border-bottom: 1px solid var(--landing-line);
+}
+.booking-dialog-header h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+.booking-dialog-header button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  color: var(--landing-ink);
+  background: transparent;
+  border: 1px solid var(--landing-line);
+}
+.booking-calendar {
+  min-height: 540px;
+  width: 100%;
+}
+.booking-dialog-footer {
+  padding: 12px 24px 20px;
+  font-size: 12px;
+  text-align: center;
+}
+.booking-dialog-footer a {
+  text-decoration: underline;
+}
+body:has(.booking-dialog[open]) {
+  overflow: hidden;
+}
+@keyframes booking-open {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.landing a:focus-visible,
+.landing button:focus-visible {
+  outline: 2px solid var(--landing-accent);
+  outline-offset: 6px;
+}
+.landing-section-menu a[aria-current] {
+  color: var(--landing-accent);
+}
+
+@media (hover: hover) {
+  .booking-link:not(:disabled):hover {
+    color: var(--landing-bg);
+    background: #ff8458;
+    border-color: #ff8458;
+    transform: translateY(-2px);
+  }
+  .booking-link:not(:disabled):hover svg {
+    transform: translateX(3px);
+  }
+  .text-link:hover,
+  .landing-header a:hover {
+    color: var(--landing-accent);
+  }
+  .landing-section-menu a:hover {
+    background: #f2ede310;
+  }
+}
+@media (width < 800px) {
+  .landing-header {
+    padding: calc(env(safe-area-inset-top) + 18px) 20px 18px;
+    gap: 12px;
+  }
+  .landing-brand {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .landing-header-links {
+    gap: 10px;
+  }
+  .landing-work-link {
+    display: none;
+  }
+  /* The blog is the one header link kept on phones. */
+  .landing-header .landing-blog-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+  .brand-languages {
+    gap: 3px;
+    font-size: 10px;
+  }
+  .booking-link {
+    min-height: 46px;
+    padding: 12px 18px;
+    font-size: 13px;
+    gap: 24px;
+  }
+  .landing-header .booking-link {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 10px;
+    gap: 8px;
+  }
+  .landing-header .booking-link svg {
+    width: 14px;
+  }
+  .booking-label-full {
+    display: none;
+  }
+  .booking-label-short {
+    display: inline;
+    white-space: nowrap;
+  }
+  .flight-panel {
+    padding: 100px 25px;
+  }
+  .section-lead {
+    font-size: 16px;
+    margin-top: 20px;
+  }
+  .landing-section-nav {
+    left: 13px;
+    bottom: calc(env(safe-area-inset-bottom) + 13px);
+  }
+  .landing-section-trigger {
+    font-size: 9px;
+    gap: 8px;
+    letter-spacing: 0.1em;
+  }
+  .landing-progress {
+    right: 14px;
+  }
+  .landing-motion-toggle {
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + 13px);
+    font-size: 10px;
+  }
+  .booking-dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+  .booking-dialog-header {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+  .booking-dialog-header h2 {
+    font-size: 16px;
+  }
+}
+/* On the home the header also holds the language switcher: below 430px the name gives way to the blog link
+   (the avatar stays, and the hero shows the name right below). */
+@media (width < 430px) {
+  .landing-header-home .landing-brand {
+    min-width: 44px;
+  }
+  .landing-header-home .landing-brand > span {
+    display: none;
+  }
+}
+@media (width < 360px) {
+  .landing-header {
+    padding-inline: 15px;
+  }
+  .landing-brand {
+    min-width: 44px;
+  }
+  .landing-brand > span {
+    display: none;
+  }
+  .landing-header .booking-link {
+    white-space: nowrap;
+  }
+  .landing-header .booking-link svg {
+    display: none;
+  }
+  .landing-header-links {
+    gap: 6px;
+  }
+  .flight-panel {
+    padding-inline: 22px;
+  }
+}

@@ -1,17 +1,18 @@
 ---
 version: 1
 slug: "app-lang-cockpit-page-tsx"
-primary_target: "app/[lang]/cockpit/page.tsx"
-related_targets: ["components/cockpit","components/cockpit/cockpit-app.tsx","components/cockpit/scene/cockpit-scene.tsx","components/cockpit/chrome/intro-overlay.tsx","components/cockpit/dock/dock-overlay.tsx","components/cockpit/dock/dock-content.tsx"]
+primary_target: "components/cockpit/cockpit-app.tsx"
+related_targets: ["components/cockpit","components/landing/home-cockpit-hero.tsx","components/cockpit/scene/cockpit-scene.tsx","components/cockpit/dock/dock-overlay.tsx","components/cockpit/dock/dock-content.tsx"]
 ---
 
 # Cockpit — playable CV
 
 ## Scope and mode
 
-Mode: Experience. `/{locale}/cockpit` is the playable CV, with its intro,
-scene, HUD and docked content. The September 14 refinement updates the HUD,
-lighting, materials and effects within the existing game.
+Mode: Experience. The playable CV opens in place from `/{locale}#play`.
+The optional access code belongs beside Play. Keep a direct route to
+the public CV when graphics are unavailable. Keep loading cancellable
+until the first complete frame with both models.
 
 ## Job and outcome
 
@@ -78,13 +79,6 @@ contextual action, with the 3D world visible behind the lower controls.
 
 The owner subsequently approved the 3D work, emphasizing global illumination
 and particles without sacrificing older-device performance. iPhone 16 is an
-indicative mobile reference, not a certified minimum. Implementation reuses the
-existing light budget and baked environment, preserves the astronaut mesh, and
-batches the jets. Black-hole shader/config and global post-processing settings
-remain protected. Runtime quality still adapts to sustained frame rate.
-
-The compact HUD is now implemented on desktop and touch layouts, including
-landscape safe areas. Menu and dock content suspend scene rendering. The
-study's mockups remain historical proposals; current captures and measured
-limits are in `docs/design/cockpit-visual-upgrade-validation.md`. This is a
-local preview, not a published release or physical-phone performance claim.
+indicative mobile reference, not a certified minimum. Current behavior and quality tiers are
+documented in `ARCHITECTURE.md`. The current release uses the rigged
+astronaut and independent ship with the shared volumetric scene.

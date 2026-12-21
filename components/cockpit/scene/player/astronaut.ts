@@ -1,10 +1,15 @@
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as THREE from 'three/webgpu'
 import { gravityVertex } from '@/components/cockpit/scene/blackhole/gravity'
 import {
   HOME_LAYER,
   type HomeDrift,
 } from '@/components/cockpit/scene/player/home-drift'
+import {
+  downloadModel,
+  type FlightModel,
+} from '@/components/cockpit/scene/player/model-download'
 import { finishModel } from '@/components/cockpit/scene/player/model-finish'
 import { WALK_SPEED } from '@/components/cockpit/scene/player/player-constants'
 import {
@@ -28,84 +33,6 @@ const SCALE = 1.15
 const ZERO = new THREE.Vector3()
 const X = new THREE.Vector3(1, 0, 0)
 const Z = new THREE.Vector3(0, 0, 1)
-
-function buildFallbackAstronaut(accent: THREE.Color) {
-  const fallback = new THREE.Group()
-
-  const helmetMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.3,
-    metalness: 0.3,
-  })
-  const visorMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1a1a,
-    roughness: 0.2,
-    metalness: 0.9,
-    emissive: accent.clone(),
-    emissiveIntensity: 0.3,
-  })
-  const suitMat = new THREE.MeshStandardMaterial({
-    color: 0xe8e8e8,
-    roughness: 0.7,
-    metalness: 0.1,
-  })
-  const bootMat = new THREE.MeshStandardMaterial({
-    color: 0xbbbbbb,
-    roughness: 0.8,
-  })
-  const packMat = new THREE.MeshStandardMaterial({
-    color: 0xaaaaaa,
-    roughness: 0.6,
-  })
-  const chestMat = new THREE.MeshStandardMaterial({
-    color: accent.clone(),
-    emissive: accent.clone(),
-    emissiveIntensity: 0.6,
-  })
-
-  const helmet = new THREE.Mesh(
-    new THREE.SphereGeometry(0.55, 16, 12),
-    helmetMat
-  )
-  helmet.position.y = 1.6
-  fallback.add(helmet)
-
-  const visor = new THREE.Mesh(
-    new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI, 0, Math.PI),
-    visorMat
-  )
-  visor.position.set(0, 1.6, 0.15)
-  visor.rotation.y = -Math.PI / 2
-  fallback.add(visor)
-
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.55), suitMat)
-  torso.position.y = 0.8
-  fallback.add(torso)
-
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.3), packMat)
-  pack.position.set(0, 0.9, -0.4)
-  fallback.add(pack)
-
-  for (const side of [-1, 1] as const) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, 0.25), suitMat)
-    arm.position.set(side * 0.6, 0.75, 0)
-    fallback.add(arm)
-  }
-  for (const side of [-1, 1] as const) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.9, 0.3), suitMat)
-    leg.position.set(side * 0.2, -0.05, 0)
-    fallback.add(leg)
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.45), bootMat)
-    boot.position.set(side * 0.2, -0.55, 0.05)
-    fallback.add(boot)
-  }
-
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.15, 0.02), chestMat)
-  chest.position.set(0, 1.1, 0.29)
-  fallback.add(chest)
-
-  return fallback
-}
 
 function disposeModel(model: THREE.Group) {
   const skins = new Set<THREE.Skeleton>()
@@ -134,7 +61,6 @@ function shipModel(model: THREE.Group) {
 
 export function createAstronaut(
   scene: THREE.Scene,
-  accent: string,
   environment: THREE.Texture,
   library: THREE.WebGPURenderer['library'],
   volume: THREE.Data3DTexture,
@@ -143,15 +69,13 @@ export function createAstronaut(
     source: THREE.MeshPhysicalMaterial
   ) => THREE.MeshPhysicalNodeMaterial
 ) {
-  const fallback = buildFallbackAstronaut(new THREE.Color(accent))
   let captured = false
   const falling = new THREE.Group()
   const toAxis = new THREE.Quaternion()
   const basisChange = new THREE.Matrix4()
   falling.matrixAutoUpdate = false
-  falling.add(fallback)
   scene.add(falling)
-  const loader = new GLTFLoader()
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const reduced =
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   let disposed = false
@@ -219,28 +143,34 @@ export function createAstronaut(
     parent.add(model)
   }
 
-  loader.load(
-    '/models/cockpit/astronaut.glb',
-    (gltf) => {
+  async function load(model: FlightModel, attach: (gltf: GLTF) => void) {
+    try {
+      const bytes = await downloadModel(model)
+      if (disposed) return
+      if (!bytes) return onLoaded(false)
+      const gltf = await loader.parseAsync(bytes, '')
       if (disposed) return disposeModel(gltf.scene)
-      pilot = pilotModel(gltf)
-      prepare(pilot.model, falling)
-      pilot.model.traverse((o) => {
-        o.layers.enable(HOME_LAYER)
-      })
-      fallback.visible = false
+      attach(gltf)
       onLoaded(true)
-    },
-    undefined,
-    () => {
-      if (!disposed) onLoaded(false)
+    } catch (error) {
+      if (disposed) return
+      console.error(`cockpit: could not load ${model}`, error)
+      onLoaded(false)
     }
-  )
+  }
+
+  void load('astronaut', (gltf) => {
+    pilot = pilotModel(gltf)
+    prepare(pilot.model, falling)
+    pilot.model.traverse((o) => {
+      o.layers.enable(HOME_LAYER)
+    })
+  })
 
   function loadShip() {
+    if (shipRequested || disposed) return
     shipRequested = true
-    loader.load('/models/cockpit/ship.glb', (gltf) => {
-      if (disposed) return disposeModel(gltf.scene)
+    void load('ship', (gltf) => {
       ship = shipModel(gltf.scene)
       prepare(ship.model)
       ship.model.visible = false
@@ -249,6 +179,10 @@ export function createAstronaut(
 
   return {
     reducedMotion: reduced,
+    loadShip,
+    get pilotReady() {
+      return !!pilot
+    },
     get boardingAnchor() {
       return ship?.scanner
     },
@@ -309,12 +243,9 @@ export function createAstronaut(
         falling.matrixWorldNeedsUpdate = true
         if (ship?.model.parent === falling) scene.add(ship.model)
       }
-      if (started && !shipRequested) loadShip()
       if (!reduced) time += dt
       right.crossVectors(up, forward).normalize()
       orientation.setFromRotationMatrix(basis.makeBasis(right, up, forward))
-      fallback.quaternion.copy(orientation)
-      fallback.position.copy(position)
       const flying = phase === 'flying'
       const landed = phase === 'landed'
       const departure =
@@ -389,7 +320,7 @@ export function createAstronaut(
             reduced ? 0.085 : duration - RECOVERY,
             player.stunElapsed
           )
-          while (doll.age + STEP <= until) doll.step(STEP, ZERO, ZERO, 0, ZERO)
+          while (doll.age + STEP <= until) doll.step(STEP)
           if (player.stunElapsed < duration - RECOVERY) {
             doll.orientation(saved)
             if (reduced) saved.slerp(orientation, 0.87)
@@ -447,8 +378,6 @@ export function createAstronaut(
     dispose() {
       disposed = true
       scene.remove(falling)
-      falling.remove(fallback)
-      disposeSceneGraph(fallback)
       if (pilot) {
         falling.remove(pilot.model)
         pilot.dispose()

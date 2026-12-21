@@ -72,11 +72,11 @@ export default function BookingPopup({
   useEffect(() => {
     const dialog = dialogRef.current
     if (!(open && dialog)) return
-    dialog.showModal()
+    if (!dialog.open) dialog.showModal()
     const disconnect = connectCalendar(id)
     return () => {
       disconnect()
-      dialog.close()
+      if (dialog.open) dialog.close()
     }
   }, [id, open])
 

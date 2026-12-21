@@ -1,0 +1,374 @@
+.hero-scene {
+  --scene-progress: 0;
+  position: relative;
+}
+.landing[data-cinema="true"] .hero-scene {
+  height: 160svh;
+}
+.hero-landscape {
+  position: absolute;
+  width: 130%;
+  height: 110%;
+  left: -15%;
+  top: 15%;
+  transform: translate3d(
+      calc(var(--scene-progress) * -7vw),
+      calc(var(--scene-progress) * -21vh),
+      -300px
+    )
+    scale(calc(1.35 + var(--scene-progress) * 0.75));
+}
+.hero-landscape img {
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0.38;
+}
+.hero-identity {
+  position: absolute;
+  top: 8%;
+  right: -1%;
+  height: 108%;
+  aspect-ratio: 4 / 5;
+  transform-origin: 50% 45%;
+  mask-image:
+    linear-gradient(0deg, transparent 0%, #000 24%, #000 97%, transparent),
+    linear-gradient(90deg, transparent, #000 14%, #000 92%, transparent);
+  mask-composite: intersect;
+  transform: translate3d(
+      calc(var(--scene-progress) * 52vw),
+      calc(var(--scene-progress) * 8vh),
+      calc(var(--scene-progress) * 350px)
+    )
+    rotateY(calc(var(--scene-progress) * -16deg))
+    rotateZ(calc(var(--scene-progress) * 6deg));
+}
+.hero-identity img,
+.hero-identity canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hero-identity canvas {
+  visibility: hidden;
+}
+.hero-identity[data-identity-ready] canvas {
+  visibility: visible;
+}
+.hero-identity[data-identity-ready] img {
+  visibility: hidden;
+}
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #05060adc 0%, #05060a77 32%, transparent 64%),
+    linear-gradient(0deg, #05060a 0%, transparent 32%);
+  pointer-events: none;
+}
+.hero-composition {
+  position: relative;
+  width: min(1160px, 100%);
+  height: 100%;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  padding: 110px 40px 80px;
+}
+.hero-copy {
+  position: relative;
+  max-width: 660px;
+  transform: translate3d(
+    calc(var(--scene-progress) * -12vw),
+    calc(var(--scene-progress) * -6vh),
+    0
+  );
+  opacity: clamp(0, calc(1 - var(--scene-progress) * 1.25), 1);
+}
+/* Keep the playable-CV link visible when reached by keyboard mid-scroll. */
+.hero-copy:focus-within {
+  opacity: 1;
+  transform: none;
+}
+.hero-title {
+  position: relative;
+  user-select: none;
+}
+.hero-name {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 900;
+  font-size: clamp(62px, 7.2vw, 96px);
+  line-height: 1.1;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+.hero-name > span {
+  display: block;
+  color: #05060a;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px var(--landing-ink);
+}
+.hero-name strong {
+  display: block;
+  font-weight: inherit;
+}
+.name-period {
+  color: var(--landing-accent);
+}
+.hero-role {
+  color: var(--landing-ink);
+  font-size: 12px;
+  margin-top: 23px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hero-offer {
+  font-size: clamp(22px, 2.2vw, 29px);
+  line-height: 1.45;
+  margin: 25px 0 28px;
+  letter-spacing: -0.02em;
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+.hero-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 14px 22px;
+  background: var(--color-cockpit-panel-light);
+  color: var(--landing-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  border: 1px solid var(--landing-line);
+  border-radius: 2px;
+  transition:
+    background 180ms ease-out,
+    border-color 180ms ease-out;
+}
+.hero-play:hover {
+  background: var(--color-cockpit-panel);
+  border-color: var(--landing-accent);
+}
+.hero-actions > a {
+  position: relative;
+  isolation: isolate;
+  min-height: 52px;
+  padding-block: 13px;
+  box-sizing: border-box;
+}
+.hero-actions > a::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--landing-ink);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.hero-actions > .booking-link:hover {
+  transform: none;
+}
+
+/* Optical interference: the semantic text and link hit areas never move. */
+.hero-name-ghost {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.landing[data-cinema="true"] .hero-name-ghost {
+  display: block;
+  opacity: var(--hero-glitch-opacity, 0);
+}
+.hero-name-echo {
+  color: var(--landing-accent);
+  clip-path: inset(
+    max(0px, calc(var(--hero-glitch-y, 50%) - 5px))
+      max(0px, calc(100% - var(--hero-glitch-x, 50%) - 100px))
+      max(0px, calc(100% - var(--hero-glitch-y, 50%) - 5px))
+      max(0px, calc(var(--hero-glitch-x, 50%) - 100px))
+  );
+  transform: translate3d(var(--hero-glitch-shift, 0px), 0, 0);
+}
+.hero-name-echo > span {
+  -webkit-text-stroke-color: var(--landing-accent);
+}
+.hero-name-cut {
+  clip-path: inset(
+    max(0px, calc(var(--hero-glitch-y, 50%) + 6px))
+      max(0px, calc(100% - var(--hero-glitch-x, 50%) - 75px))
+      max(0px, calc(100% - var(--hero-glitch-y, 50%) - 11px))
+      max(0px, calc(var(--hero-glitch-x, 50%) - 75px))
+  );
+  transform: translate3d(calc(var(--hero-glitch-shift, 0px) * -0.6), 1px, 0);
+}
+.landing[data-cinema="true"] .name-period {
+  text-shadow:
+    calc(var(--hero-identity-pulse, 0) * -4px) 0
+    rgb(255 107 53 / calc(var(--hero-identity-pulse, 0) * 0.55)),
+    calc(var(--hero-identity-pulse, 0) * 4px) 0
+    rgb(242 237 227 / calc(var(--hero-identity-pulse, 0) * 0.3));
+}
+.landing[data-cinema="true"] [data-hero-glitch="copy"] {
+  text-shadow: calc(var(--hero-glitch-shift, 0px) * 0.1) 0
+    rgb(255 107 53 / calc(var(--hero-glitch-opacity, 0) * 0.2));
+}
+.landing[data-cinema="true"] .hero-actions > a::before {
+  opacity: var(--hero-glitch-opacity, 0);
+  clip-path: inset(
+    0 max(0%, calc(100% - var(--hero-glitch-scan, 0%) - 12%)) 0
+      max(0%, calc(var(--hero-glitch-scan, 0%) - 12%))
+  );
+  transform: translateX(calc(var(--hero-glitch-shift, 0px) * 0.35));
+}
+.landing[data-cinema="true"] .hero-actions > a svg {
+  transform: translateX(calc(var(--hero-glitch-shift, 0px) * 0.5));
+  transition: none;
+}
+.landing[data-cinema="true"] .hero-actions > .hero-play::before {
+  opacity: calc(var(--hero-glitch-opacity, 0) * 0.65);
+}
+.landing[data-cinema="true"] .hero-actions > a:focus-visible::before {
+  opacity: 0;
+}
+.landing[data-cinema="true"] .hero-actions > a:focus-visible svg {
+  transform: none;
+}
+
+@media (width < 1100px) and (width >= 800px) {
+  .hero-composition {
+    padding-inline: 70px;
+  }
+  .hero-name {
+    font-size: 72px;
+  }
+}
+@media (width < 800px) {
+  .hero-composition {
+    padding: 100px 25px calc(126px + env(safe-area-inset-bottom));
+    align-items: flex-end;
+  }
+  .hero-copy {
+    width: 100%;
+  }
+  .hero-name {
+    font-size: clamp(38px, 12vw, 65px);
+  }
+  .hero-role {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    margin-top: 18px;
+    max-width: 320px;
+  }
+  .hero-offer {
+    font-size: 21px;
+    margin: 18px 0 22px;
+  }
+  .hero-identity {
+    width: 116%;
+    height: auto;
+    top: 9%;
+    right: -26%;
+    transform-origin: 50% 35%;
+  }
+  .hero-landscape {
+    width: 230%;
+    height: 75%;
+    left: -68%;
+    top: 20%;
+  }
+  .hero-shade {
+    background: linear-gradient(
+      0deg,
+      #05060a 0%,
+      #05060ae8 25%,
+      #05060a99 45%,
+      #05060a11 75%
+    );
+  }
+  .hero-actions {
+    gap: 10px 12px;
+  }
+  .hero-actions .booking-link {
+    padding-inline: 18px;
+  }
+  .hero-play {
+    font-size: 12px;
+    gap: 7px;
+    min-height: 46px;
+    padding-inline: 14px;
+  }
+  .hero-actions > a {
+    min-height: 48px;
+    padding-block: 12px;
+  }
+}
+@media (width < 360px) {
+  .hero-composition {
+    padding-inline: 22px;
+  }
+  .hero-name {
+    font-size: 38px;
+  }
+  .hero-offer {
+    font-size: 19px;
+  }
+  .hero-actions {
+    gap: 8px;
+  }
+  .hero-actions .booking-link {
+    padding-inline: 8px;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .hero-play {
+    font-size: 11px;
+    padding-inline: 8px;
+  }
+}
+@media (height < 600px) {
+  .hero-composition {
+    align-items: center;
+    padding-top: 85px;
+    padding-bottom: 50px;
+  }
+  .hero-name {
+    font-size: 44px;
+  }
+  .hero-role {
+    font-size: 11px;
+    margin-top: 10px;
+  }
+  .hero-offer {
+    font-size: 18px;
+    margin: 12px 0;
+  }
+  .hero-copy .booking-link {
+    min-height: 48px;
+    padding-block: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing[data-cinema="true"] .hero-name-ghost {
+    display: none;
+  }
+  .landing[data-cinema="true"] .name-period,
+  .landing[data-cinema="true"] [data-hero-glitch="copy"] {
+    text-shadow: none;
+  }
+  .landing[data-cinema="true"] .hero-actions > a::before {
+    opacity: 0;
+  }
+  .landing[data-cinema="true"] .hero-actions > a svg {
+    transform: none;
+  }
+}

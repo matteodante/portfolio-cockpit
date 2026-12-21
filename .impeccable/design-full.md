@@ -295,16 +295,15 @@ a single mathematical type scale. Existing 9–10px helper and role text is
 not a default for new content. Below 600px viewport height, the hero name
 becomes 44px and the offer 18px to preserve the complete introduction.
 
-Cockpit intro titles use Unbounded 900 at `clamp(28px, 3.5vw, 50px)` and
-line-height 1.17, reducing to `clamp(25px, 7vw, 36px)` on mobile. Dock titles
+The playable home title uses outlined and solid Unbounded, scaling from
+36 to 72px on desktop and 28 to 42px on phones. Dock titles
 use Unbounded 700 at 32px desktop and 24px mobile. Dock body copy is Space
 Grotesk 14px/1.7; shared commands use 14px/500 with no uppercase tracking.
 Access and chat fields use Space Grotesk at 16px. Monospace remains for
 instrument values, keyboard codes and telemetry rather than prose.
 
-The owner restored the original orange `MATTEO DANTE` sign inside the 3D
-world. Its bold Helvetiker TextGeometry is a scene-specific exception to
-the shared display family; it does not replace Unbounded in the interface.
+The three-dimensional `MATTEO DANTE` sign uses extruded Helvetiker outlines
+and procedural amber light. The interface uses Unbounded.
 
 Commercial page titles use Unbounded 700 at `clamp(42px, 5vw, 72px)`,
 1.1 line-height and −0.03em tracking; below 800px they use
@@ -400,9 +399,9 @@ The relationship wall becomes a complete normal-flow grid with four
 columns on desktop and two on mobile. Its headings and relationship
 captions remain present in either mode.
 
-The cockpit remains a locked 100vw × 100dvh stage. HUD chrome pins to the
-edges, the Three.js scene owns the center, and dock/intro overlays cover
-the scene. Keep its viewport lock scoped to the cockpit route.
+The cockpit starts in the homepage hero. Lock the viewport to the
+100dvh stage only while loading or flying. Keep the HUD at the edges,
+the Three.js world in the center and each open dock above the scene.
 
 The three service pages and PiùUDITO case share a normal-flow commercial
 layout capped at `min(1160px, calc(100% - 100px))`, with 144px top padding
@@ -590,7 +589,7 @@ orange hover fill, including in the header. Focus-visible uses a two-pixel
 orange outline with six-pixel offset across landing links and buttons.
 
 The hero pairs booking with the secondary “Play my CV” / “Gioca al mio CV”
-link to the current locale’s cockpit. It is a dark squared button with Panel
+link to the current locale’s `#play` controls. It is a dark squared button with Panel
 Light fill, ivory text, an outlined SVG play symbol, a full Frame Line
 border and two-pixel corners. Hover uses Panel fill and an orange border.
 Minimum height is 52px desktop and 46px mobile; desktop padding is 14px
@@ -672,9 +671,9 @@ The shared native menu dialog is at most 440px wide and scrolls within the
 viewport. It owns focus trapping, Escape and return; menu and dock opening
 suspend simulation and GPU drawing. Telemetry publishes at most 10 times per
 second, with immediate phase/target changes. Hidden documents suspend RAF.
-A failed WebGL initialization exposes direct CV, email and home links.
-See `docs/design/cockpit-visual-upgrade-validation.md` for local production
-measurements and limits; no old-device field performance is established.
+If the renderer or a model fails, return to the poster with Retry and a
+direct CV link. The rest of the homepage remains available.
+See `ARCHITECTURE.md` for current cockpit rendering and quality tiers.
 
 Cockpit dock containers use the shared Panel fill and thin Frame Line border.
 Dock headers use Panel Light; content remains in a readable scroll area.
@@ -720,12 +719,9 @@ minimum targets and 14px body type. Orange hover borders and visible focus
 give feedback without visually favoring consent. After a choice, the
 preferences button sits in normal footer flow and reopens the panel.
 
-No valid ID means no Google tag or consent interface. Google loads only
-after positive consent, and the cockpit is excluded. This is the optional
-GA control. PostHog (EU), when its key is set, follows the same choice
-through the cookie-free `/ingest` proxy; Vercel Analytics was removed.
-Activation in Google's services remains pending owner access and real IDs;
-event meanings and verification limits live in `docs/seo/measurement-plan.md`.
+The optional Google and PostHog integrations load after explicit consent.
+PostHog uses the cookie-free `/ingest` proxy. Gameplay has no dedicated
+page view or marketing events. See `docs/seo/measurement-plan.md`.
 
 ### Relationship logos
 
@@ -774,13 +770,9 @@ secondary to the content; the rail hides while Brands is active.
 Enhancement-only navigation is absent without JavaScript.
 
 The same `BrandAvatar` and `LanguageSwitcher` appear in the cockpit. Language
-links preserve the current landing/cockpit route, use an ivory current
-state and retain clear focus. The cockpit intro avatar/name link has an
-explicit localized “Back to home” label. The in-game desktop avatar and
-mobile avatar link also return to the localized landing, with 44px square
-targets and pointer events enabled. On mobile, the avatar sits beside audio
-at a 92px left offset plus the safe-area inset. Website and menu actions
-retain the same return path. HUD controls preserve direct DOCK, COMM,
+links point to the matching localized homepage, use an ivory current
+state and retain clear focus. The avatar button and exit action close
+the game and restore focus to Play. HUD controls preserve direct DOCK, COMM,
 section, contact and CV routes alongside the flight controls.
 
 ### Signature: Astronaut, photographic identity and outlined display
@@ -829,13 +821,9 @@ model, inputs, prediction IDs, source hashes and encoding. See
 `docs/design/original-work-video.md`. The real Maestro/GymTree links remain
 work evidence after the decorative sequence.
 
-The cockpit world wordmark is the original orange `MATTEO DANTE` sign,
-restored at the owner’s request. Bold Helvetiker TextGeometry supplies its
-beveled extrusion, with a physical emissive material (`#ff8a3c`) and a
-matching point light. Its material emissive intensity varies from 1.2 to
-1.8 while the light varies from 200 to 290. The scene update loop drives
-both from the same sine pulse. This is the named scene exception; the
-landing keeps its Unbounded outlined first name and solid surname.
+The cockpit wordmark uses beveled Helvetiker outlines, an amber shader,
+a light and a subdued volumetric glow. The homepage retains the outlined
+Unbounded first name and solid surname.
 
 The shared `BrandAvatar` uses `matteo-avatar-v5.webp` (200 × 200), displayed
 as a 36px circle on desktop and 32px below 800px. It replaces the former
@@ -863,7 +851,7 @@ are not promoted to shared tokens.
 
 ### Social sharing cards
 
-One static composition serves home, websites, apps, AI, PiùUDITO and cockpit
+One static composition serves home, websites, apps, AI and PiùUDITO
 in both languages. `public/social/hero-portrait-v5.jpg` is a JPEG encoding
 of the exact approved natural black-polo hero. It sits on the right at 544 × 680,
 with complete head, smile and clear black glasses. The separate existing
@@ -930,7 +918,7 @@ localized site-generated social cover with a narrow real mobile gameplay capture
 their full aspect ratio, thin frame and two-pixel corners. The image group
 uses a fluid main column and a 24% companion column; the entire proof row
 stacks below 800px. Its heading and concise copy identify a personal project.
-A dark squared action opens the localized cockpit; the website-service
+A dark squared action points to the localized play controls and the website-service
 version also has a plain homepage link. Both disable automatic prefetch.
 
 `TeamExperience` is a quiet row with a top divider and two company/role

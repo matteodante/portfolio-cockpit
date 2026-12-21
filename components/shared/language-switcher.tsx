@@ -5,23 +5,15 @@ import { MARKETING_PAGES, type MarketingPage } from '@/lib/seo/marketing-pages'
 
 export default function LanguageSwitcher({
   locale,
-  cockpit = false,
   page,
   paths: pagePaths,
 }: {
   locale: Locale
-  cockpit?: boolean
   page?: MarketingPage
   paths?: Record<Locale, string>
 }) {
   const paths: Record<Locale, string> =
-    pagePaths ??
-    (page
-      ? MARKETING_PAGES[page].paths
-      : ({
-          it: cockpit ? '/it/cockpit' : '/it',
-          en: cockpit ? '/en/cockpit' : '/en',
-        } as const))
+    pagePaths ?? (page ? MARKETING_PAGES[page].paths : { it: '/it', en: '/en' })
   return (
     <nav
       className="brand-languages"

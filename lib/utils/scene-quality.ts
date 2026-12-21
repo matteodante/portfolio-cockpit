@@ -12,27 +12,40 @@ export type SceneQuality = {
   maxPixels: number
   /** Integration steps per visible branch of the curved ray. */
   gasSamples: number
+  /** Turbulence octave tier inside the accretion raymarch (0 = low, 1 = mid, 2 = high). */
+  gasDetail: 0 | 1 | 2
 }
 
 export const QUALITY_PRESETS: Record<QualityPreset, SceneQuality> = {
   low: {
     preset: 'low',
     dprMax: 1,
-    maxPixels: 950_000,
+    maxPixels: 925_000,
     gasSamples: 13,
+    gasDetail: 0,
   },
   mid: {
     preset: 'mid',
     dprMax: 1.5,
-    maxPixels: 1_400_000,
-    gasSamples: 21,
+    maxPixels: 1_150_000,
+    gasSamples: 17,
+    gasDetail: 1,
   },
   high: {
     preset: 'high',
     dprMax: 2,
     maxPixels: 3_000_000,
     gasSamples: 33,
+    gasDetail: 2,
   },
+}
+
+// If even low cannot sustain a playable frame rate, keep the same ray paths
+// and sample count but reduce the 3D buffer. DOM controls stay full resolution.
+export const REDUCED_RESOLUTION: SceneQuality = {
+  ...QUALITY_PRESETS.low,
+  dprMax: 0.8,
+  maxPixels: 450_000,
 }
 
 const TIER_ORDER: readonly QualityPreset[] = ['high', 'mid', 'low']
@@ -61,14 +74,22 @@ export function resolvePixelRatio(
   const area = width * height
   if (!(area > 0 && Number.isFinite(area))) return capped
   const budgetDpr = Math.sqrt(quality.maxPixels / area)
-  return Math.min(capped, Math.max(MIN_BUDGET_DPR, budgetDpr))
+  const floor = quality.dprMax < 1 ? 0.5 : MIN_BUDGET_DPR
+  return Math.min(capped, Math.max(floor, budgetDpr))
+}
+
+export function hasQualityOverride(): boolean {
+  if (typeof window === 'undefined') return false
+  const override = new URLSearchParams(window.location.search).get('quality')
+  return override === 'low' || override === 'mid' || override === 'high'
 }
 
 /** Initial preset: honours explicit `?quality=low|mid|high`, otherwise picks
  *  `low` for Save-Data / very low-memory devices, `mid` for touch-primary
- *  phones/tablets so high-DPR mobile GPUs do not start overloaded, and `high`
- *  for desktop. The adaptive monitor in the scene loop still downgrades
- *  runtime when measured fps stays below threshold. */
+ *  phones/tablets or low-core CPUs so high-DPR mobile and integrated GPUs
+ *  do not start overloaded, and `high` for capable desktops. The adaptive
+ *  monitor in the scene loop still downgrades runtime when measured fps stays
+ *  below threshold. */
 export function getInitialQuality(): SceneQuality {
   if (typeof window === 'undefined') return QUALITY_PRESETS.high
   const override = new URLSearchParams(window.location.search).get('quality')
@@ -87,7 +108,11 @@ export function getInitialQuality(): SceneQuality {
   const minDim = Math.min(window.innerWidth || 0, window.innerHeight || 0)
   const compactTouch =
     minDim > 0 && minDim <= 820 && (nav?.maxTouchPoints ?? 0) > 0
-  if (coarsePointer || compactTouch) {
+  const lowCoreCount =
+    typeof nav?.hardwareConcurrency === 'number' &&
+    nav.hardwareConcurrency > 0 &&
+    nav.hardwareConcurrency <= 4
+  if (coarsePointer || compactTouch || lowCoreCount) {
     return QUALITY_PRESETS.mid
   }
   return QUALITY_PRESETS.high

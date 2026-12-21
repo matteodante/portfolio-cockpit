@@ -2,13 +2,13 @@
 
 import { type FormEvent, useId, useState } from 'react'
 import { COCKPIT_ACCENT } from '@/lib/constants/theme'
-import { useT, useUnlock } from '@/lib/i18n'
+import { type UnlockResult, useT, useUnlock } from '@/lib/i18n'
 
-type UnlockState = 'idle' | 'submitting' | 'success' | 'invalid' | 'error'
+type UnlockState = 'idle' | 'submitting' | UnlockResult
 
 export default function CvAccess() {
   const t = useT()
-  const { unlocked, applyUnlock } = useUnlock()
+  const { unlocked, unlock } = useUnlock()
   const inputId = useId()
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState<UnlockState>('idle')
@@ -17,25 +17,9 @@ export default function CvAccess() {
     e.preventDefault()
     if (status === 'submitting' || password.length === 0) return
     setStatus('submitting')
-    try {
-      const res = await fetch('/api/unlock', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      })
-      if (res.ok) {
-        setStatus('success')
-        setPassword('')
-        await applyUnlock()
-      } else if (res.status === 401) {
-        setStatus('invalid')
-      } else {
-        setStatus('error')
-      }
-    } catch {
-      setStatus('error')
-    }
+    const result = await unlock(password)
+    if (result === 'success') setPassword('')
+    setStatus(result)
   }
 
   const feedback = (() => {
@@ -44,9 +28,9 @@ export default function CvAccess() {
         text: t('cockpit.intro.unlock.invalid'),
         color: 'var(--color-cockpit-hud-red)',
       }
-    if (status === 'error')
+    if (status === 'limited' || status === 'error')
       return {
-        text: t('cockpit.intro.unlock.error'),
+        text: t(`cockpit.intro.unlock.${status}`),
         color: 'var(--color-cockpit-hud-red)',
       }
     if (status === 'success' || unlocked)
@@ -66,6 +50,7 @@ export default function CvAccess() {
         <input
           id={inputId}
           type="password"
+          maxLength={256}
           autoComplete="off"
           spellCheck={false}
           placeholder={t('cockpit.intro.unlock.placeholder')}

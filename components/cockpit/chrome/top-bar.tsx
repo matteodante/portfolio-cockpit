@@ -18,7 +18,7 @@ type Props = {
   onOpenSection: (section: CockpitSection) => void
   onOpenChat: () => void
   onMenuChange: (open: boolean) => void
-  onExit?: () => void
+  onExit: () => void
 }
 
 export default function TopBar({
@@ -43,35 +43,24 @@ export default function TopBar({
   )
   return (
     <header className="flight-header">
-      {onExit ? (
-        <button
-          type="button"
-          className="flight-identity flight-identity-button"
-          onClick={onExit}
-          aria-label={t('cockpit.flight.exitToSite')}
-        >
-          {identityContent}
-        </button>
-      ) : (
-        <Link
-          href={`/${locale}`}
-          className="flight-identity"
-          aria-label={t('cockpit.mobile.backToHome')}
-        >
-          {identityContent}
-        </Link>
-      )}
+      <button
+        type="button"
+        className="flight-identity flight-identity-button"
+        onClick={onExit}
+        aria-label={t('cockpit.flight.exitToSite')}
+      >
+        {identityContent}
+      </button>
       <nav
         className="flight-header-actions"
         aria-label={t('cockpit.mobile.menu')}
       >
-        {onExit && (
-          <button type="button" className="flight-exit-button" onClick={onExit}>
-            {t('cockpit.flight.exitToSite')}
-          </button>
-        )}
+        <button type="button" className="flight-exit-button" onClick={onExit}>
+          {t('cockpit.flight.exitToSite')}
+        </button>
         <Link
           href={cvPdfPath(locale, unlocked) as `/${string}`}
+          prefetch={false}
           download
           onClick={(event) => {
             event.currentTarget.download = cvDownloadFilename()
@@ -88,7 +77,7 @@ export default function TopBar({
           {t('cockpit.mobile.contact')}
         </button>
         <div className="flight-desktop-language">
-          <LanguageSwitcher locale={locale} cockpit={!onExit} />
+          <LanguageSwitcher locale={locale} />
         </div>
         <MusicToggle
           muted={muted}
@@ -102,7 +91,7 @@ export default function TopBar({
           onOpenSection={onOpenSection}
           onOpenChat={onOpenChat}
           onOpenChange={onMenuChange}
-          {...(onExit ? { onExit } : {})}
+          onExit={onExit}
         />
       </nav>
     </header>

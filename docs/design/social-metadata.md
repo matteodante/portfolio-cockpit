@@ -1,15 +1,17 @@
 # Social images and metadata
 
-The current twelve EN/IT previews share the approved natural black-polo hero,
+The current ten EN/IT previews share the approved natural black-polo hero,
 encoded as `public/social/hero-portrait-v5.jpg`, and the existing lunar
 background. `lib/seo/social-image.tsx` uses the exact photo, local fonts and
 existing composition. Copy and localized alt text live in `lib/seo/social.ts`;
 alt text describes glasses and a black polo, with no folded-arm claim.
 
-`/social/{en|it}/{home|websites|apps|ai|piuudito|cockpit}.png?v=portrait-5`
+`/social/{en|it}/{home|websites|apps|ai|piuudito}.png?v=portrait-5`
 prerenders at build time. The existing localized OG/Twitter image endpoints
 use the same renderer. JSON-LD and sitemap images share these versioned URLs.
 Person uses `PERSON_IMAGE_PATH`, the exact approved hero.
+The game shares the homepage preview. Earlier twelve-card checks below
+predate the removal of its standalone route.
 
 `matteo-avatar-v5.webp`, favicon, Apple icon and
 `/social/avatar-v5-{192,512}.png` derive from the approved color close-up

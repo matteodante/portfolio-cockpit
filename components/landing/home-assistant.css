@@ -147,6 +147,18 @@
   margin: 0;
   line-height: 1.6;
 }
+.assistant-error {
+  margin-top: 20px;
+  color: var(--assistant-ink);
+}
+.assistant-error button {
+  color: var(--assistant-orange);
+  background: transparent;
+  border: 0;
+  padding: 10px 0;
+  min-height: 44px;
+  text-decoration: underline;
+}
 .assistant-suggestions {
   margin-top: 22px;
 }
@@ -268,18 +280,6 @@
   color: var(--assistant-muted);
   margin: 20px 0 0;
   font-size: 13px;
-}
-.assistant-error {
-  margin-top: 20px;
-  color: var(--assistant-ink);
-}
-.assistant-error button {
-  color: var(--assistant-orange);
-  background: transparent;
-  border: 0;
-  padding: 10px 0;
-  min-height: 44px;
-  text-decoration: underline;
 }
 .assistant-sr-only {
   position: absolute;

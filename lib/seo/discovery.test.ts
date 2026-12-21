@@ -15,7 +15,6 @@ import {
 } from '@/lib/seo/marketing-pages'
 import { HOME_PATHS, pageMetadata } from '@/lib/seo/page-metadata'
 import {
-  getCockpitPageSchema,
   getJsonLdGraph,
   getLandingPageSchema,
   getPersonSchema,
@@ -93,7 +92,6 @@ describe('public search discovery', () => {
       const shared = getJsonLdGraph(locale)['@graph']
       const pages = [
         [getLandingPageSchema(locale)],
-        [getCockpitPageSchema(locale)],
         ...Object.keys(MARKETING_PAGES).map(
           (page) => marketingSchema(page as MarketingPage, locale)['@graph']
         ),
@@ -148,7 +146,7 @@ describe('public search discovery', () => {
       day: '2-digit',
     }).format(new Date())
     expect(ARTICLE_SLUGS.length).toBeGreaterThan(0)
-    expect(entries).toHaveLength(15 + ARTICLE_SLUGS.length)
+    expect(entries).toHaveLength(13 + ARTICLE_SLUGS.length)
     for (const slug of ARTICLE_SLUGS) {
       expect(entries.map((entry) => entry.url)).toContain(
         `${BASE_URL}/en/blog/${slug}`
@@ -164,6 +162,7 @@ describe('public search discovery', () => {
       expect(url.origin).toBe(BASE_URL)
       expect(url.search).toBe('')
       expect(url.pathname).not.toStartWith('/api/')
+      expect(url.pathname).not.toEndWith('/cockpit')
       expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(Date.parse(String(entry.lastModified))).toBeLessThanOrEqual(
         Date.parse(today)

@@ -14,6 +14,7 @@ import {
   reflectVector,
   smoothstep,
   texture3D,
+  uniform,
   vec3,
 } from 'three/tsl'
 import type * as THREE from 'three/webgpu'
@@ -51,9 +52,10 @@ export function finishModel(
   const variation = coarse.mul(0.7).add(fine)
   const hardSurface = metal ? 0.009 : 0.004
   const strength = fabric ? 0.022 : hardSurface
+  // Keep the program shared across paint colors with different PBR values.
   const rough = variation
     .mul(glass ? 0.036 : 0.26)
-    .add(mat.roughness)
+    .add(uniform(mat.roughness))
     .clamp(0.07, 0.96)
   mat.roughnessNode = rough
   if (!glass) {
@@ -83,7 +85,7 @@ export function finishModel(
     .saturate()
     .oneMinus()
     .pow(5)
-  const fresnel = mix(float(0.044 + 0.46 * mat.metalness), float(1), edge)
+  const fresnel = mix(uniform(0.044 + 0.46 * mat.metalness), float(1), edge)
   const glint = band
     .mul(fresnel)
     .mul(rough.oneMinus().pow(3))

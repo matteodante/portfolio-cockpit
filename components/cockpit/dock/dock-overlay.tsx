@@ -15,7 +15,7 @@ type Props = {
   sections: readonly CockpitSection[]
   onNavigate: (section: CockpitSection) => void
   onClose: () => void
-  onExit: (() => void) | undefined
+  onExit: () => void
   locale: Locale
 }
 

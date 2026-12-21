@@ -47,7 +47,7 @@ export type PlanetEntry = {
 type PlanetsBundle = {
   planets: PlanetEntry[]
   update(dt: number): void
-  frameLabels(camera: THREE.PerspectiveCamera): void
+  frameLabels(camera: THREE.PerspectiveCamera, frustum?: THREE.Frustum): void
   /** Angle every planet has swept since mount. The mini radar rotates the
    *  static section positions by it so blips track the meshes. */
   getOrbitAngle(): number
@@ -205,6 +205,7 @@ export function createPlanets(
   const closest = new THREE.Vector3()
   const bhAxis = new THREE.Vector3()
   const toPlanet = new THREE.Vector3()
+  const cullSphere = new THREE.Sphere()
   let orbitAngle = 0
   const clock = uniform(0)
 
@@ -217,11 +218,42 @@ export function createPlanets(
 
   return {
     planets,
-    frameLabels(camera) {
+    frameLabels(camera, frustum) {
       const camDist = camera.position.length()
       const hasAxis = camDist > 1e-4
       if (hasAxis) bhAxis.copy(camera.position).multiplyScalar(-1 / camDist)
       for (const p of planets) {
+        let lensed = false
+        let showArc = false
+        if (hasAxis) {
+          toPlanet.subVectors(p.group.position, camera.position)
+          const centerAlong = toPlanet.dot(bhAxis)
+          const margin =
+            p.data.radius * (p.data.ring || p.moon ? 2.1 : 1.15) + 1
+          const farEdge = centerAlong + margin
+          if (farEdge > 14) {
+            const perpSq = Math.max(
+              0,
+              toPlanet.lengthSq() - centerAlong * centerAlong
+            )
+            const minPerp = Math.max(0, Math.sqrt(perpSq) - margin)
+            const minProjected = (minPerp * camDist) / Math.max(1, farEdge)
+            if (minProjected < COUNTER_IMAGE_IMPACT_LIMIT) {
+              lensed = true
+              showArc = farEdge > camDist
+            }
+          }
+        }
+        if (frustum && !lensed) {
+          cullSphere.center.copy(p.group.position)
+          cullSphere.radius = p.data.radius * 2.15 + 6
+          p.group.visible = frustum.intersectsSphere(cullSphere)
+        } else {
+          p.group.visible = true
+        }
+        if (p.arc) p.arc.visible = showArc
+        if (!p.group.visible) continue
+
         const distance = p.group.position.distanceTo(camera.position)
         const width = THREE.MathUtils.clamp(distance * 0.182, 8, 41)
         p.sprite.scale.set(width, width / 4, 1)
@@ -245,28 +277,6 @@ export function createPlanets(
           THREE.MathUtils.smoothstep(along, 0, 12)
         p.spriteMaterial.opacity = closeUp * (1 - behind * bend)
         p.sprite.visible = p.spriteMaterial.opacity > 0
-
-        if (p.arc) {
-          if (!hasAxis) {
-            p.arc.visible = false
-          } else {
-            toPlanet.subVectors(p.group.position, camera.position)
-            const centerAlong = toPlanet.dot(bhAxis)
-            const margin = p.data.radius + 1
-            const farEdge = centerAlong + margin
-            if (farEdge <= camDist || farEdge <= 14) {
-              p.arc.visible = false
-            } else {
-              const perpSq = Math.max(
-                0,
-                toPlanet.lengthSq() - centerAlong * centerAlong
-              )
-              const minPerp = Math.max(0, Math.sqrt(perpSq) - margin)
-              const minProjected = (minPerp * camDist) / Math.max(1, farEdge)
-              p.arc.visible = minProjected < COUNTER_IMAGE_IMPACT_LIMIT
-            }
-          }
-        }
       }
     },
     update(dt) {

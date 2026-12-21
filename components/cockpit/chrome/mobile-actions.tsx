@@ -15,7 +15,7 @@ type Props = {
   onOpenSection: (section: CockpitSection) => void
   onOpenChat: () => void
   onOpenChange: (open: boolean) => void
-  onExit?: () => void
+  onExit: () => void
 }
 
 /** Shared navigation: native dialog owns focus trapping, Escape and return. */
@@ -86,6 +86,7 @@ export default function CockpitMenu({
         >
           <Link
             href={cvPdfPath(locale, unlocked) as `/${string}`}
+            prefetch={false}
             download
             onClick={(event) => {
               event.currentTarget.download = cvDownloadFilename()
@@ -121,21 +122,17 @@ export default function CockpitMenu({
         </nav>
         <ControlsPanel />
         <div className="flight-menu-footer">
-          <LanguageSwitcher locale={locale} cockpit={!onExit} />
-          {onExit ? (
-            <button
-              type="button"
-              className="flight-menu-exit"
-              onClick={() => {
-                close()
-                onExit()
-              }}
-            >
-              {t('cockpit.flight.exitToSite')}
-            </button>
-          ) : (
-            <Link href={`/${locale}`}>{t('cockpit.mobile.backToHome')}</Link>
-          )}
+          <LanguageSwitcher locale={locale} />
+          <button
+            type="button"
+            className="flight-menu-exit"
+            onClick={() => {
+              close()
+              onExit()
+            }}
+          >
+            {t('cockpit.flight.exitToSite')}
+          </button>
         </div>
       </dialog>
     </>

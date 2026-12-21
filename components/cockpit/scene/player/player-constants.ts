@@ -26,10 +26,9 @@ export const TRANS_DURATION = 0.75
 export const COLLISION_EXTRA = 1.5
 
 // Black hole gravity & death
-// Pull kicks in when the player is within BH_GRAV_RADIUS of the origin;
-// acceleration magnitude follows BH_GRAV_STRENGTH / d^2. At or inside
-// BH_DEATH_RADIUS the player is captured. Rocks only stun the pilot.
-export const BH_GRAV_STRENGTH = 420
+// Subtract the field at the outer boundary for a continuous onset.
+// The suit can still escape at six units by applying full outward thrust.
+export const BH_GRAV_STRENGTH = 1280
 export const BH_GRAV_RADIUS = 80
 export const BH_DEATH_RADIUS = 5
 

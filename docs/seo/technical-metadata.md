@@ -1,8 +1,5 @@
 # Search metadata and public discovery
 
-Updated 2026-10-14. The commercial pages, public portfolio evidence and
-approved portrait are the source of truth for this revision.
-
 ## Implemented
 
 - `lib/seo/page-metadata.ts` gives each page its own title, description,
@@ -11,12 +8,12 @@ approved portrait are the source of truth for this revision.
   images, so Next's file defaults cannot replace the approved portrait.
 - The locale layout owns only shared defaults, public Person/WebSite data
   and discovery links. It no longer declares the CV as an alternative
-  representation of every service page. Only the cockpit links its localized
+  representation of every service page. Only the homepage links its localized
   public Markdown CV; all pages link `/llms.txt` with `rel="describedby"`.
 - Person data describes public identity and services. Removed detailed
   employer scope, education and occupation claims from the shared graph.
-  The homepage is a commercial `WebPage`; the cockpit is a separate page
-  about the same Person. WebSite declares both supported languages.
+  The homepage is a commercial `WebPage` that includes the playable CV at
+  `#play`. The previous localized cockpit pages redirect there with HTTP 308. WebSite declares both supported languages.
 - Service and case graphs use Schema.org types, stable connected IDs and
   BCP-47 language tags. Websites, apps and AI use quotes on request without
   numeric price offers in their structured data. The PiùUDITO creative-work
@@ -31,10 +28,10 @@ approved portrait are the source of truth for this revision.
   crawlable. Authentication still protects private content. API responses carry
   `X-Robots-Tag: noindex, nofollow`; standalone JSON/provenance records carry
   `noindex`, without blocking portrait or social image indexing.
-- Sitemap lists twelve canonical EN/IT HTML pages, their corresponding
+- Sitemap lists ten canonical EN/IT HTML pages, their corresponding
   social images, reciprocal language alternatives, two public CV
   Markdown files, the blog index and every published article (read from the
-  articles repository; each article's lastmod is its publication date, or its
+  local content folder; each article's lastmod is its publication date, or its
   `updated` date after a substantial revision). Stable content-revision dates
   are maintained for the static pages; no build-time freshness dates or guessed
   schedules. The blog also has an RSS 2.0 feed at `/feed.xml`, announced on the
@@ -68,22 +65,8 @@ nested Open Graph object with incomplete data.
 `lib/seo/discovery.test.ts` checks canonical/social/language agreement,
 connected entity references, public-profile boundaries, truthful service
 pricing, sitemap coverage and llms.txt structure. Existing tests cover
-localized routes and private-access logic. Production HTTP verification
-checks the actual served HTML, JSON-LD, images, sitemap, robots, public
-llms.txt, gated API status/headers and invalid routes.
-
-Completed locally: `bun run check` passes 36 tests and 502 assertions;
-`bun run build` passes. HTTP checks pass on all twelve pages, fourteen
-sitemap targets, twelve sitemap images, current metadata and public llms.txt.
-Three gated endpoints return 401 plus noindex; an invalid service returns
-404 plus noindex. The portrait stays indexable while its JSON provenance
-does not. All twelve social PNGs match the previously reviewed renders;
-four legacy image endpoints and both manifest icons also pass. Evidence is
-in `.impeccable/tmp/seo-metadata/`. React Doctor retains the existing single
-marketing-page complexity warning (63/100); no new issue was reported.
-
-No ranking, indexing, lead or conversion improvement is measured here.
-Search Console/GA activation remains separate in `measurement-plan.md`.
-Current browser layout and hero-interaction checks remain pending while
-the owner's Mac is locked; static assets/social cards have their own
-completed scoped review in `../design/portrait-provenance.md`.
+localized routes and private-access logic. For a release, run `bun run check` and
+`bun run build`. Check the localized homepages, old cockpit redirects,
+sitemap, RSS, social images and public guide over HTTP. Verify the gated
+endpoints return 401 without a session and that API responses carry noindex.
+See [analytics and consent](measurement-plan.md) for measurement boundaries.

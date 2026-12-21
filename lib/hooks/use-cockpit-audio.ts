@@ -49,9 +49,15 @@ export function useCockpitAudio(active: boolean, panel: SoundPanel) {
     const ctx = context.current
     if (!active || muted || !ctx) return
     let paused = false
-    const suspend = () => void ctx.suspend().catch(ignoreAudioError)
+    const suspend = () => {
+      if (ctx.state !== 'closed') void ctx.suspend().catch(ignoreAudioError)
+    }
     const resume = () => {
-      if (!(document.hidden || paused) && ctx.state !== 'running')
+      if (
+        !(document.hidden || paused) &&
+        ctx.state !== 'running' &&
+        ctx.state !== 'closed'
+      )
         void ctx.resume().catch(ignoreAudioError)
     }
     const visibility = () => (document.hidden ? suspend() : resume())
@@ -66,9 +72,9 @@ export function useCockpitAudio(active: boolean, panel: SoundPanel) {
       : undefined
     document.addEventListener('visibilitychange', visibility)
     // Some mobile browsers require another gesture after a lazy mount.
-    window.addEventListener('pointerdown', resume)
-    window.addEventListener('pointerup', resume)
-    window.addEventListener('keydown', resume)
+    window.addEventListener('pointerdown', resume, { passive: true })
+    window.addEventListener('pointerup', resume, { passive: true })
+    window.addEventListener('keydown', resume, { passive: true })
     return () => {
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', visibility)

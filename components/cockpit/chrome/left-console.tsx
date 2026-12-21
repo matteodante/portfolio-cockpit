@@ -4,6 +4,10 @@ import { useSyncExternalStore } from 'react'
 import MiniRadar from '@/components/cockpit/chrome/mini-radar'
 import { MOBILE_BREAKPOINT } from '@/lib/constants/breakpoints'
 import { useHud } from '@/lib/hooks/cockpit-store'
+import {
+  createMediaQueryStore,
+  mobileQueryStore,
+} from '@/lib/hooks/use-is-mobile'
 import { type TranslationKey, useT } from '@/lib/i18n'
 import type { PlayerPhase } from '@/lib/types/player'
 
@@ -15,35 +19,8 @@ const PHASE_KEYS: Record<PlayerPhase, TranslationKey> = {
   dead: 'cockpit.hud.phaseDead',
 }
 
-function createMediaQueryStore(query: string) {
-  let mql: MediaQueryList | null = null
-  const getList = () => {
-    if (
-      !mql &&
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function'
-    ) {
-      mql = window.matchMedia(query)
-    }
-    return mql
-  }
-  return {
-    subscribe(listener: () => void) {
-      const list = getList()
-      if (!list) return () => undefined
-      list.addEventListener('change', listener)
-      return () => list.removeEventListener('change', listener)
-    },
-    getSnapshot: () => getList()?.matches ?? false,
-    getServerSnapshot: () => false,
-  }
-}
-
 // Match cockpit.css breakpoints so hidden mobile radar/coords/telemetry
 // unmount instead of re-rendering on every HUD tick.
-const compactHudQuery = createMediaQueryStore(
-  `(max-width: ${MOBILE_BREAKPOINT - 1}px), (pointer: coarse)`
-)
 const hiddenTelemetryQuery = createMediaQueryStore(
   `(max-height: 500px) and (max-width: ${MOBILE_BREAKPOINT - 1}px), (max-height: 500px) and (pointer: coarse)`
 )
@@ -81,9 +58,9 @@ export default function LeftConsole() {
     hiddenTelemetryQuery.getServerSnapshot
   )
   const compact = useSyncExternalStore(
-    compactHudQuery.subscribe,
-    compactHudQuery.getSnapshot,
-    compactHudQuery.getServerSnapshot
+    mobileQueryStore.subscribe,
+    mobileQueryStore.getSnapshot,
+    mobileQueryStore.getServerSnapshot
   )
   if (hidden) return null
   return (

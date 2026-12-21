@@ -1,0 +1,125 @@
+#contact {
+  overflow: clip;
+}
+#contact .flight-panel {
+  min-height: 110svh;
+  padding-block: clamp(160px, 20svh, 300px);
+}
+.contact-landscape {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.contact-landscape img {
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.38;
+  transform: scale(1.3);
+}
+.contact-landscape video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+.contact-landscape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    #05060a 0%,
+    #05060a55 35%,
+    #05060a99 65%,
+    #05060a 100%
+  );
+}
+.contact-landscape[data-playing] img {
+  opacity: 0;
+}
+.contact-landscape[data-playing] video {
+  opacity: 0.65;
+}
+.landing[data-cinema="true"] .contact-landscape img,
+.landing[data-cinema="true"] .contact-landscape video {
+  transform: translateY(calc((var(--parallax-progress, 0.5) - 0.5) * -160px))
+    scale(1.3);
+}
+.contact-composition {
+  width: min(1440px, 100%);
+  text-align: center;
+}
+.contact-composition h2 {
+  font-size: clamp(44px, 5.5vw, 96px);
+  line-height: 1.2;
+  text-transform: uppercase;
+  font-weight: 900;
+}
+.contact-composition h2 span {
+  color: var(--landing-bg);
+  -webkit-text-stroke: 2px var(--landing-ink);
+  paint-order: stroke fill;
+}
+.contact-composition .section-lead {
+  max-width: 620px;
+  margin: 32px auto 36px;
+  color: var(--landing-ink);
+}
+.contact-email {
+  display: block;
+  width: fit-content;
+  padding: 12px;
+  margin: 13px auto 0;
+  font-size: 13px;
+}
+.contact-socials {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin-top: 26px;
+  font-size: 12px;
+}
+.contact-socials a {
+  padding: 8px 0;
+  color: var(--landing-muted);
+}
+.cockpit-invitation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: fit-content;
+  margin: 40px auto 0;
+  padding: 22px 0 8px;
+  border-top: 1px solid var(--landing-line);
+  color: var(--landing-muted);
+  font-size: 12px;
+}
+.cockpit-invitation svg {
+  width: 16px;
+  flex: none;
+}
+
+@media (hover: hover) {
+  .contact-email:hover,
+  .contact-socials a:hover,
+  .cockpit-invitation:hover {
+    color: var(--landing-accent);
+  }
+}
+@media (width < 800px) {
+  #contact .flight-panel {
+    padding-block: 150px;
+  }
+  .contact-composition .section-lead {
+    margin: 24px auto 28px;
+    font-size: 16px;
+  }
+  .cockpit-invitation {
+    max-width: 100%;
+    font-size: 11px;
+    gap: 10px;
+  }
+}

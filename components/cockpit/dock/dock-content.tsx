@@ -10,7 +10,7 @@ export default function DockContent({
   onExit,
 }: {
   section: CockpitSection
-  onExit: (() => void) | undefined
+  onExit: () => void
 }) {
   switch (section.id) {
     case 'about':

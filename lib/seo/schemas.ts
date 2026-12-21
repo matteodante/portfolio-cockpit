@@ -15,11 +15,7 @@ import {
 } from '@/lib/constants/site'
 import { BCP47_LOCALE, type Locale } from '@/lib/i18n/config'
 import { MARKETING_PAGES } from '@/lib/seo/marketing-pages'
-import {
-  COCKPIT_METADATA,
-  HOME_METADATA,
-  socialSchemaImage,
-} from '@/lib/seo/social'
+import { HOME_METADATA, socialSchemaImage } from '@/lib/seo/social'
 
 const SCHEMA_CONTEXT = 'https://schema.org' as const
 
@@ -108,21 +104,6 @@ export function getLandingPageSchema(locale: Locale): WithContext<WebPage> {
     significantLink: Object.values(MARKETING_PAGES).map(
       (page) => `${BASE_URL}${page.paths[locale]}`
     ),
-  }
-}
-
-export function getCockpitPageSchema(locale: Locale): WithContext<WebPage> {
-  return {
-    '@context': SCHEMA_CONTEXT,
-    '@type': 'WebPage',
-    '@id': `${BASE_URL}/${locale}/cockpit`,
-    url: `${BASE_URL}/${locale}/cockpit`,
-    name: COCKPIT_METADATA[locale].title,
-    description: COCKPIT_METADATA[locale].description,
-    inLanguage: BCP47_LOCALE[locale],
-    isPartOf: { '@id': `${BASE_URL}/#website` },
-    mainEntity: { '@id': `${BASE_URL}/#person` },
-    primaryImageOfPage: socialSchemaImage('cockpit', locale),
   }
 }
 

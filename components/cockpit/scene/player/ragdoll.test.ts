@@ -1,22 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import { Euler, Quaternion, Vector3 } from 'three/webgpu'
-import {
-  Ragdoll,
-  type RagdollObstacle,
-  SUIT_SCALE,
-} from '@/components/cockpit/scene/player/ragdoll'
+import { Ragdoll, SUIT_SCALE } from '@/components/cockpit/scene/player/ragdoll'
 
 const DT = 1 / 120
-const RADII = [
-  0.35, 0.23, 0.5, 0.16, 0.13, 0.15, 0.16, 0.13, 0.15, 0.17, 0.14, 0.17, 0.17,
-  0.14, 0.17, 0.27,
-]
 const MASS = [
   0.28, 0.45, 0.38, 0.65, 1, 1, 0.65, 1, 1, 0.6, 0.8, 1, 0.6, 0.8, 1, 0.5,
 ].map((w) => 1 / w)
 const TOTAL_MASS = MASS.reduce((sum, m) => sum + m, 0)
 const ZERO = new Vector3(0, 0, 0)
-const FAR_CENTER = new Vector3(0, -10000, 0)
 
 function comVelocity(doll: Ragdoll, dt = DT) {
   const v = new Vector3()
@@ -48,7 +39,7 @@ function angularVelocityEstimate(doll: Ragdoll, dt = DT) {
   const vCom = comVelocity(doll, dt)
   const v = new Vector3()
   const r = new Vector3()
-  // Solve L = sum m (r x v_rel) and rough inertia trace for a clean spin sign
+  // Solve L = sum m (r x v_rel) for a clean spin sign in torso space.
   const L = new Vector3()
   const frameIds = [0, 1, 3, 6, 9, 12, 15]
   const inv = new Vector3()
@@ -145,8 +136,8 @@ describe('ragdoll physics', () => {
     const a = new Ragdoll(pos, rot, new Vector3(12, 0, -4), DT)
     const b = new Ragdoll(pos, rot, new Vector3(12, 0, -4), DT)
     for (let i = 0; i < 90; i++) {
-      a.step(DT, ZERO, FAR_CENTER, 1, ZERO)
-      b.step(DT, ZERO, FAR_CENTER, 1, ZERO)
+      a.step(DT)
+      b.step(DT)
     }
     for (let i = 0; i < 16; i++) {
       expect(a.points[i]!.distanceTo(b.points[i]!)).toBe(0)
@@ -190,230 +181,90 @@ describe('ragdoll physics', () => {
     expect(comVelocity(doll).distanceTo(momentum)).toBeLessThan(1e-6)
 
     for (let i = 0; i < 300; i++) {
-      doll.step(DT, ZERO, FAR_CENTER, 1, ZERO)
+      doll.step(DT)
     }
     const after = comVelocity(doll)
     expect(after.distanceTo(momentum)).toBeLessThan(1e-5)
+    expect(doll.age).toBeCloseTo(300 * DT, 8)
 
-    // Constant gravity matches kinematic acceleration v0 + g * t.
-    const g = new Vector3(0, -5, 0)
-    const falling = new Ragdoll(new Vector3(), new Quaternion(), momentum, DT)
-    for (let i = 0; i < 120; i++) {
-      falling.step(DT, g, FAR_CENTER, 1, ZERO)
-    }
-    const expected = momentum.clone().addScaledVector(g, 120 * DT)
-    expect(comVelocity(falling).distanceTo(expected)).toBeLessThan(1e-4)
+    // Non-positive steps are ignored without advancing simulation age.
+    doll.step(0)
+    doll.step(-DT)
+    expect(doll.age).toBeCloseTo(300 * DT, 8)
   })
 
-  test('shows inertial joint collapse while limiting knee and elbow flexion in torso frame', () => {
-    const doll = new Ragdoll(
-      new Vector3(0, 62, 0),
-      new Quaternion(),
+  test('shows inertial joint collapse while limiting knee and elbow flexion and self-clearances in free space', () => {
+    const impulses = [
       new Vector3(14, -12, 8),
-      DT
-    )
-    const center = new Vector3(0, 0, 0)
-    const gravity = new Vector3(0, -11, 0)
-    const upperArmLen = doll.points[3]!.distanceTo(doll.points[4]!)
-    const forearmLen = doll.points[4]!.distanceTo(doll.points[5]!)
-    const thighLen = doll.points[9]!.distanceTo(doll.points[10]!)
-    const shinLen = doll.points[10]!.distanceTo(doll.points[11]!)
-    const headBaseLen = doll.points[1]!.distanceTo(doll.points[2]!)
-
+      new Vector3(-4, 6, -16),
+      new Vector3(0, 10, 16),
+    ]
     let maxKneeFlex = 0
     let maxElbowFlex = 0
-    for (let i = 0; i < 360; i++) {
-      doll.step(DT, gravity, center, 56, ZERO)
-      for (const p of doll.points) {
-        expect(Number.isFinite(p.x)).toBe(true)
-        expect(Number.isFinite(p.y)).toBe(true)
-        expect(Number.isFinite(p.z)).toBe(true)
-      }
-      expect(doll.points[3]!.distanceTo(doll.points[4]!)).toBeCloseTo(
-        upperArmLen,
-        2
-      )
-      expect(doll.points[4]!.distanceTo(doll.points[5]!)).toBeCloseTo(
-        forearmLen,
-        2
-      )
-      expect(doll.points[9]!.distanceTo(doll.points[10]!)).toBeCloseTo(
-        thighLen,
-        2
-      )
-      expect(doll.points[10]!.distanceTo(doll.points[11]!)).toBeCloseTo(
-        shinLen,
-        2
-      )
-      expect(doll.points[1]!.distanceTo(doll.points[2]!)).toBeCloseTo(
-        headBaseLen,
-        2
-      )
+    for (const impulse of impulses) {
+      const doll = new Ragdoll(new Vector3(), new Quaternion(), impulse, DT)
+      const upperArmLen = doll.points[3]!.distanceTo(doll.points[4]!)
+      const forearmLen = doll.points[4]!.distanceTo(doll.points[5]!)
+      const thighLen = doll.points[9]!.distanceTo(doll.points[10]!)
+      const shinLen = doll.points[10]!.distanceTo(doll.points[11]!)
+      const headBaseLen = doll.points[1]!.distanceTo(doll.points[2]!)
 
-      for (const knee of kneeAngles(doll)) {
-        // Knees must not hyperextend forward toward visor (+Z) or fold past limit.
-        expect(knee.flex).toBeGreaterThan(-0.08)
-        expect(knee.flex).toBeLessThan(2.28)
-        expect(Math.abs(knee.lateral)).toBeLessThan(0.24)
-        maxKneeFlex = Math.max(maxKneeFlex, knee.flex)
-      }
-      for (const elbow of elbowAngles(doll)) {
-        // Elbows flex forward toward chest (+Z) and stay within plausible range.
-        expect(elbow.flex).toBeGreaterThan(-0.05)
-        expect(elbow.flex).toBeLessThan(2.35)
-        expect(Math.abs(elbow.lateral)).toBeLessThan(0.32)
-        maxElbowFlex = Math.max(maxElbowFlex, elbow.flex)
-      }
-    }
-    // Joints must visibly give way during tumble and ground impacts.
-    expect(maxKneeFlex).toBeGreaterThan(0.45)
-    expect(maxElbowFlex).toBeGreaterThan(0.55)
-  })
-
-  test('bounces elastically on hard impact and then settles stably on the planet', () => {
-    const radius = 56
-    const center = new Vector3(0, 0, 0)
-    const gravity = new Vector3(0, -11, 0)
-    const doll = new Ragdoll(
-      new Vector3(0, radius + 1.1, 0),
-      new Quaternion(),
-      new Vector3(0, -18, 0),
-      DT
-    )
-    let peakUpward = 0
-    for (let i = 0; i < 60; i++) {
-      doll.step(DT, gravity, center, radius, ZERO)
-      peakUpward = Math.max(peakUpward, comVelocity(doll).y)
-      for (let k = 0; k < 16; k++) {
-        expect(doll.points[k]!.distanceTo(center)).toBeGreaterThanOrEqual(
-          radius + RADII[k]! - 1e-4
+      for (let i = 0; i < 240; i++) {
+        doll.step(DT)
+        for (const p of doll.points) {
+          expect(Number.isFinite(p.x)).toBe(true)
+          expect(Number.isFinite(p.y)).toBe(true)
+          expect(Number.isFinite(p.z)).toBe(true)
+        }
+        expect(doll.points[3]!.distanceTo(doll.points[4]!)).toBeCloseTo(
+          upperArmLen,
+          2
         )
-      }
-    }
-    expect(peakUpward).toBeGreaterThan(1.5)
-
-    // Let the pilot bounce, roll and settle for 5 seconds total.
-    for (let i = 0; i < 540; i++) {
-      doll.step(DT, gravity, center, radius, ZERO)
-      for (let k = 0; k < 16; k++) {
-        expect(doll.points[k]!.distanceTo(center)).toBeGreaterThanOrEqual(
-          radius + RADII[k]! - 1e-4
+        expect(doll.points[4]!.distanceTo(doll.points[5]!)).toBeCloseTo(
+          forearmLen,
+          2
         )
-      }
-    }
-    const settledPos = doll.points.map((p) => p.clone())
-    for (let i = 0; i < 120; i++) {
-      doll.step(DT, gravity, center, radius, ZERO)
-    }
-    let maxDrift = 0
-    for (let k = 0; k < 16; k++) {
-      maxDrift = Math.max(maxDrift, doll.points[k]!.distanceTo(settledPos[k]!))
-    }
-    expect(maxDrift).toBeLessThan(0.05)
-    expect(comVelocity(doll).length()).toBeLessThan(0.08)
-  })
+        expect(doll.points[9]!.distanceTo(doll.points[10]!)).toBeCloseTo(
+          thighLen,
+          2
+        )
+        expect(doll.points[10]!.distanceTo(doll.points[11]!)).toBeCloseTo(
+          shinLen,
+          2
+        )
+        expect(doll.points[1]!.distanceTo(doll.points[2]!)).toBeCloseTo(
+          headBaseLen,
+          2
+        )
+        // Hands and boots stay outside the helmet and apart from each other.
+        expect(doll.points[2]!.distanceTo(doll.points[5]!)).toBeGreaterThan(
+          0.39
+        )
+        expect(doll.points[2]!.distanceTo(doll.points[8]!)).toBeGreaterThan(
+          0.39
+        )
+        expect(doll.points[11]!.distanceTo(doll.points[14]!)).toBeGreaterThan(
+          0.27
+        )
 
-  test('rides a moving planet surface without drifting off', () => {
-    const radius = 56
-    const center = new Vector3(0, 0, 0)
-    const groundSpeed = new Vector3(6, 0, -2)
-    const gravity = new Vector3(0, -11, 0)
-    const doll = new Ragdoll(
-      new Vector3(0, radius + 1.0, 0),
-      new Quaternion(),
-      groundSpeed.clone(),
-      DT
-    )
-    for (let i = 0; i < 240; i++) {
-      center.addScaledVector(groundSpeed, DT)
-      doll.step(DT, gravity, center, radius, groundSpeed)
-    }
-    const relVel = comVelocity(doll).sub(groundSpeed)
-    expect(relVel.length()).toBeLessThan(0.35)
-    for (let k = 0; k < 16; k++) {
-      expect(doll.points[k]!.distanceTo(center)).toBeGreaterThanOrEqual(
-        radius + RADII[k]! - 1e-4
-      )
-    }
-  })
-
-  test('collides points with planet-relative cylinder obstacles and blocks trunk tunneling', () => {
-    const radius = 56
-    const center = new Vector3(0, 0, 0)
-    const trunkAxis = new Vector3(0, 1, 0)
-    const obstacle: RagdollObstacle = {
-      axis: trunkAxis,
-      radius: 0.7,
-      height: 5,
-    }
-    const obstacles: readonly RagdollObstacle[] = [obstacle]
-
-    // Launch straight along -X into a trunk positioned at the north pole.
-    const doll = new Ragdoll(
-      new Vector3(2.4, radius + 1.4, 0),
-      new Quaternion(),
-      new Vector3(-18, 0, 0),
-      DT
-    )
-    for (let i = 0; i < 120; i++) {
-      doll.step(DT, ZERO, center, radius, ZERO, obstacles)
-      for (let k = 0; k < 16; k++) {
-        const rel = doll.points[k]!.clone().sub(center)
-        const along = rel.dot(trunkAxis)
-        if (
-          along >= radius - 1 &&
-          along <= radius + obstacle.height + RADII[k]!
-        ) {
-          const radial = rel.addScaledVector(trunkAxis, -along).length()
-          expect(radial).toBeGreaterThanOrEqual(
-            obstacle.radius + RADII[k]! - 0.02
-          )
+        for (const knee of kneeAngles(doll)) {
+          // Knees must not hyperextend forward toward visor (+Z) or fold past limit.
+          expect(knee.flex).toBeGreaterThan(-0.08)
+          expect(knee.flex).toBeLessThan(2.28)
+          expect(Math.abs(knee.lateral)).toBeLessThan(0.24)
+          maxKneeFlex = Math.max(maxKneeFlex, knee.flex)
+        }
+        for (const elbow of elbowAngles(doll)) {
+          // Elbows flex forward toward chest (+Z) and stay within plausible range.
+          expect(elbow.flex).toBeGreaterThan(-0.05)
+          expect(elbow.flex).toBeLessThan(2.35)
+          expect(Math.abs(elbow.lateral)).toBeLessThan(0.32)
+          maxElbowFlex = Math.max(maxElbowFlex, elbow.flex)
         }
       }
     }
-    // Must stay on the +X side of the trunk rather than passing through it.
-    expect(doll.points[0]!.x).toBeGreaterThan(0.4)
-
-    // Fast narrow-trunk anti-tunneling check.
-    const thinTrunk: RagdollObstacle = {
-      axis: trunkAxis,
-      radius: 0.2,
-      height: 5,
-    }
-    const fast = new Ragdoll(
-      new Vector3(1.1, radius + 1.4, 0),
-      new Quaternion(),
-      new Vector3(-90, 0, 0),
-      DT
-    )
-    for (let i = 0; i < 3; i++) {
-      fast.step(DT, ZERO, center, radius, ZERO, [thinTrunk])
-    }
-    expect(fast.points[0]!.x).toBeGreaterThan(0.35)
-    expect(comVelocity(fast).x).toBeGreaterThan(0)
-  })
-
-  test('supports landing on top of a short cylinder obstacle', () => {
-    const radius = 56
-    const center = new Vector3(0, 0, 0)
-    const column: RagdollObstacle = {
-      axis: new Vector3(0, 1, 0),
-      radius: 1.5,
-      height: 2,
-    }
-    const doll = new Ragdoll(
-      new Vector3(0, radius + 3.6, 0),
-      new Quaternion(),
-      new Vector3(0, -10, 0),
-      DT
-    )
-    for (let i = 0; i < 360; i++) {
-      doll.step(DT, new Vector3(0, -11, 0), center, radius, ZERO, [column])
-      for (let k = 0; k < 16; k++) {
-        expect(doll.points[k]!.y).toBeGreaterThanOrEqual(
-          radius + column.height + RADII[k]! - 0.03
-        )
-      }
-    }
+    // Joints must visibly give way with inertial whip during free-space tumbles.
+    expect(maxKneeFlex).toBeGreaterThan(0.45)
+    expect(maxElbowFlex).toBeGreaterThan(0.45)
   })
 })

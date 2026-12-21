@@ -42,11 +42,6 @@
 .marketing-hero-copy {
   padding-top: 8px;
 }
-.marketing-hero-copy > p:first-child {
-  font-size: 20px;
-  line-height: 1.6;
-  color: var(--landing-muted);
-}
 .marketing-hero-copy .booking-link {
   margin-top: 28px;
 }
@@ -88,10 +83,6 @@
   padding-top: 22px;
   font-size: 14px;
 }
-.marketing-showcase figcaption > span {
-  font-size: 20px;
-  font-weight: 500;
-}
 .marketing-section {
   padding: 104px 0;
   border-bottom: 1px solid var(--landing-line);
@@ -111,9 +102,6 @@
 .marketing-faq p {
   color: var(--landing-muted);
   line-height: 1.75;
-}
-.marketing-prose p + p {
-  margin-top: 20px;
 }
 .marketing-prose .marketing-text-link {
   display: inline-block;
@@ -154,19 +142,16 @@
 .marketing-faq summary::marker {
   color: var(--landing-accent);
 }
-.marketing-faq details[open] > summary {
-  list-style-type: disclosure-open;
-}
 .marketing-faq summary::-webkit-details-marker {
   display: inline;
   color: var(--landing-accent);
 }
-.marketing-faq details p {
-  margin-top: 18px;
-}
 .marketing-faq summary:focus-visible {
   outline: 2px solid var(--landing-accent);
   outline-offset: 6px;
+}
+.marketing-faq details[open] > summary {
+  list-style-type: disclosure-open;
 }
 .marketing-facts {
   display: grid;
@@ -211,6 +196,17 @@
   max-width: 540px;
   font-size: 18px;
 }
+.marketing-prose p + p {
+  margin-top: 20px;
+}
+.marketing-faq details p {
+  margin-top: 18px;
+}
+.marketing-hero-copy > p:first-child {
+  font-size: 20px;
+  line-height: 1.6;
+  color: var(--landing-muted);
+}
 .marketing-contact-actions {
   display: flex;
   align-items: center;
@@ -236,6 +232,65 @@
 .marketing-text-link:hover,
 .marketing-showcase figcaption a:hover {
   color: var(--landing-accent);
+}
+.marketing-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding-top: 28px;
+  font-size: 14px;
+}
+.marketing-related-sites {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 48px;
+}
+.marketing-related-sites img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.marketing-related-sites span {
+  display: block;
+  margin-top: 18px;
+  font-size: 20px;
+}
+.marketing-showcase figcaption > span {
+  font-size: 20px;
+  font-weight: 500;
+}
+.marketing-app-evidence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 72px;
+}
+.marketing-extra-proof {
+  padding: 72px 0;
+  border-bottom: 1px solid var(--landing-line);
+}
+.marketing-extra-proof .portfolio-proof {
+  margin-bottom: 0;
+}
+.marketing-extra-proof .team-proof {
+  margin-top: 48px;
+}
+.marketing-app-evidence .project-proof {
+  transform: none;
+}
+.marketing-app-evidence .project-title-row h2 {
+  font-family: var(--font-body), sans-serif;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.marketing-project-kind {
+  display: block;
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--landing-muted);
 }
 @media (max-width: 799px) {
   .marketing-main {
@@ -312,72 +367,10 @@
     padding: 30px 20px;
     flex-direction: column;
   }
-}
-
-.marketing-sites {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding-top: 28px;
-  font-size: 14px;
-}
-
-.marketing-related-sites {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-  margin-top: 48px;
-}
-.marketing-related-sites img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 4px;
-}
-.marketing-related-sites span {
-  display: block;
-  margin-top: 18px;
-  font-size: 20px;
-}
-@media (max-width: 799px) {
   .marketing-related-sites {
     grid-template-columns: 1fr;
     gap: 36px;
   }
-}
-
-.marketing-app-evidence {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: 72px;
-}
-.marketing-extra-proof {
-  padding: 72px 0;
-  border-bottom: 1px solid var(--landing-line);
-}
-.marketing-extra-proof .portfolio-proof {
-  margin-bottom: 0;
-}
-.marketing-extra-proof .team-proof {
-  margin-top: 48px;
-}
-.marketing-app-evidence .project-proof {
-  transform: none;
-}
-.marketing-app-evidence .project-title-row h2 {
-  font-family: var(--font-body), sans-serif;
-  font-size: 28px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-.marketing-project-kind {
-  display: block;
-  margin-top: 20px;
-  font-size: 14px;
-  color: var(--landing-muted);
-}
-@media (max-width: 799px) {
   .marketing-app-evidence {
     grid-template-columns: 1fr;
     gap: 24px;

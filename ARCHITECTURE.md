@@ -7,9 +7,8 @@ shared instructions for coding agents. `CLAUDE.md` imports that file.
 
 ```
 matteodante.it
-├── /[lang]           → LandingPage (SSR) + LandingMotion
-│   └── #play         → HomeCockpitHero ──► HomeCockpitStage (dynamic) ──► CockpitApp (embedded)
-└── /[lang]/cockpit   → CockpitApp (standalone)
+/[lang]               → LandingPage (SSR) + LandingMotion
+└── #play             → HomeCockpitHero ──► CockpitApp (dynamic)
     ├── CockpitScene  (React shell) ──► build-world.ts (imperative Three.js)
     ├── chrome/*      (HUD panels + interactive consoles)
     └── DockOverlay   (modal shell) ──► DockContent (section switch)
@@ -21,7 +20,7 @@ No CMS, no database. The freelance landing at `/` opens with `#play`
 (`HomeCockpitHero`), which renders a responsive first frame from
 `public/landing-v2/play/` on initial paint (zero Three.js/GLB initial
 payload) and defers loading `CockpitApp` in
-embedded standby mode until after page load plus first human interaction while
+standby mode until after page load plus first human interaction while
 at the top of the page (or immediately on Play hover/focus/click), crossfading
 into live WebGPU without blocking native scroll to `#intro` (whose
 `HeroIdentity` WebGL also defers until `#intro` intersects the viewport) and the
@@ -31,14 +30,28 @@ the suit into its flight pose over 0.96 seconds, yielding immediately to input
 or reduced motion. Offscreen, paused, reduced-motion,
 Save-Data and no-JS states stop RAF and fall back to static imagery and normal
 flow. A client shell (`LandingMotion`) adds Canvas 2D stars and GSAP
-ScrollTrigger depth transitions on desktop and mobile. The standalone `/cockpit`
-route mounts the same `CockpitApp` directly for deep-linking and progressive
-fallback.
+ScrollTrigger depth transitions on desktop and mobile. Old game links redirect
+to the localized `#play` section. The loading view keeps the HUD and audio
+inactive until both models are available and the first flight frame has
+rendered. Escape cancels launch. A failed launch restores the poster with
+a retry action and a direct CV download. Without JavaScript, the hero
+offers the public PDF and the portfolio remains navigable.
 
-Both routes share Unbounded / Space Grotesk fonts from the locale layout,
+Play starts downloading the two Blender models alongside the Three.js chunk.
+Standby only requests the astronaut. Both models use Meshopt compression
+with the decoder bundled in Three.js. The [delivery manifest](public/models/cockpit/origin.json)
+records the packing options. Preserve the material slots, animation names,
+named joints and sockets when re-exporting. The shader uses floating-point
+rest positions for the fabric grain. Run `bun test components/cockpit/scene/player/ejection.test.ts`
+against both real GLBs after a change.
+
+The intro landscape and second astronaut portrait load on first scroll or
+scroll restoration. Without JavaScript the same images are in `noscript`.
+The website and game share Unbounded and Space Grotesk from the locale layout,
 JetBrains Mono for instrumentation, color tokens and `brand.css` controls.
-The landing retains scoped
-`components/landing/landing.css`. Its optimized portrait and localized
+The shared `components/landing/landing.css` imports the common layout and
+the section styles. The homepage alone imports `play-hero.css`.
+Its optimized portrait and localized
 App Store captures live in `public/landing-v2/`, alongside a transparent
 Image Gen astronaut based on a render of the cockpit model, an original
 generated lunar background, and a circular avatar from the same personal
@@ -83,10 +96,15 @@ mounts the canvas div, and calls `buildWorld` once inside a single
 - runs physics, rendering, and `RenderPipeline` post-processing every frame
 - pushes state back to React via callbacks and the Zustand HUD store
 
-Why not R3F: the imperative loop bypasses React's reconciler, which
-keeps the 60fps budget intact for the disc/lensing shader. React only
-re-renders on phase / near / dock transitions, where chrome updates
-are fine.
+Standby builds the sky, lighting, environment, pilot and aurora. The ship
+loads on demand. Planets, text meshes, HDR targets, plasma volumes and the
+orbit table are created for flight. Once both models are ready, the scene
+pass compiles its pipelines in parallel with the flight camera and layers
+in place. Frame requests pause until compilation settles. Only the first
+actual draw clears the loading screen. The loop also sleeps while hidden,
+offscreen in standby and behind menus or docks. The visible
+disk updates asteroid wakes at up to 30 Hz and responds to nearby player
+motion each frame. Clearing the density texture touches its dirty region.
 
 #### Per-frame work
 
@@ -130,7 +148,8 @@ Pure functions over a `PlayerState` value:
   The canvas stick starts in neutral. Horizontal drag turns in place,
   vertical drag applies proportional forward or reverse thrust. Releasing
   the drive brakes to a full stop outside 80 world units. Inside this
-  radius the pilot or piloted ship coasts under a 420 / distance² pull.
+  radius the inward acceleration is `1280 × (1/d² − 1/80²)`, with distance
+  clamped at the capture radius. The field begins continuously at the edge.
   Right-drag orbits the follow camera. A drive or steering command returns
   it behind the pilot along an arc. Gravity alone keeps the chosen view.
   A stunned pilot keeps the impact momentum until recovery. The landing
@@ -178,7 +197,9 @@ stereo flybys. `cues.ts` holds the five planet voices, impacts and short
 signals. `synth.ts` generates the oscillators, noise and stereo reverb
 impulse locally. World and interface signals share a high-pass filter,
 high-frequency shelf and compressor before the final gain stage.
-The cockpit requests no recorded audio assets.
+A quiet bass tone, a tuned overtone and filtered noise swell toward
+Gargantua. The effect fades to silence outside the gravitational field.
+All sound comes from the same Web Audio graph.
 
 #### Procedural worlds and gravitational lens
 
@@ -225,18 +246,26 @@ extends beyond the unchanged player capture radius.
 
 #### Adaptive quality (`lib/utils/scene-quality.ts`)
 
-The `low`, `mid` and `high` presets control the pixel ratio cap and use
-13, 21 and 33 gas samples per branch respectively. The same
-light paths and depth tests run on every tier.
+Preset | Pixel budget | Gas samples per branch
+--- | ---: | ---:
+Low | 925,000 | 13
+Mid | 1,150,000 | 17
+High | 3,000,000 | 33
 
-Desktop starts at `high`, touch phones and tablets at `mid`. Save-Data
-and devices reporting at most 3 GB of memory start at `low`. The presets
-target 0.95, 1.4 and 3 million pixels respectively from low to high, with
-a minimum scale of 0.75. Use `?quality=low|mid|high` to set the initial tier.
+Touch devices, CPUs reporting up to four cores and the WebGL2 fallback
+start at most at medium quality. Save-Data and devices reporting at most
+3 GB of RAM start at low. Other desktops start at high. All tiers keep
+the light paths and depth tests. The renderer caps the device pixel ratio
+and scales to the budget with a 0.75 minimum.
 
-After a three-second warmup, a one-second average below 50 FPS steps
-quality down with a two-second cooldown. Adding `benchmark=1` disables
-automatic changes for repeatable comparisons.
+Flight timing starts after the first render, excluding downloads and initial
+compilation. Slow frames lower the preset. Severe drops can skip the middle
+tier. Below 28 FPS on low, a final reduction limits 3D rendering to
+0.8× and targets 450,000 pixels with a 0.5× floor. It leaves the DOM controls
+and gas samples unchanged. For fixed comparisons, use `?quality=low&benchmark=1` on the homepage.
+Test with a cold cache, measure time to the playable frame separately from
+the first poster paint and compare sustained frame time at the same viewport,
+pixel ratio, input sequence and backend.
 
 ### 2. The chrome (`components/cockpit/chrome/`)
 
@@ -271,7 +300,7 @@ COMM button in the bottom console.
 | --- | --- | --- |
 | `near` (PlanetSection \| null) | `cockpit-app.tsx` (React) | Drives banner/dock-button enabling |
 | `docked` (CockpitSection \| null) | `cockpit-app.tsx` (React) | Drives overlay mount |
-| `started` (boolean) | `cockpit-app.tsx` (React) | Camera framing + input gating |
+| `playing`, `flightReady` | `home-cockpit-hero.tsx` | Loading view, camera, HUD and input |
 | HUD gauges | `lib/hooks/cockpit-store.ts` (Zustand) | 10 Hz telemetry plus phase and target changes |
 | Player physics state | `build-world.ts` (closure inside the effect) | Mutated every frame, never crosses React |
 
@@ -280,12 +309,8 @@ COMM button in the bottom console.
 - `app/[lang]/page.tsx` → visible server-rendered `LandingPage` plus
   JSON-LD, opening with `#play` (`HomeCockpitHero`, owning the page's single
   `<h1>`) above `#intro` (`<h2>`). `LandingMotion` adds stars and scroll depth
-  as progressive enhancement, while `HomeCockpitStage` lazily mounts the
-  embedded 3D cockpit only when motion is allowed or Play is clicked.
-- `app/[lang]/cockpit/page.tsx` → `CockpitLauncher` → `CockpitApp`
-  (standalone, client-only, `ssr: false`), wrapped in `<div data-viewport-lock>`
-  so `global.css` locks body scroll via `body:has([data-viewport-lock])` (also
-  used by embedded Play while active).
+  as progressive enhancement. The hero loads the client-only cockpit on
+  demand and uses `data-viewport-lock` while launching or playing.
 - `app/[lang]/[...rest]/page.tsx` calls `notFound()` so unknown paths
   under a valid locale render `app/[lang]/not-found.tsx` instead of
   the root `/_not-found`, which sits outside the locale layout (no
@@ -417,22 +442,17 @@ never leaks via a cached private response.
 
 ### UI flow
 
-- `components/cockpit/chrome/cv-access.tsx` supplies the access-code form
-  in the intro and the Experience dock. It posts to `/api/unlock`, then calls
-  `applyUnlock()` from the i18n provider.
-- `lib/i18n/index.tsx` provider fetches `/api/translations/[locale]`
-  once, and only on `/cockpit` — every private override key is a
-  cockpit key, and the route is `force-dynamic`, so mounting the fetch
-  on the landing burned an invocation per pageview on a guaranteed
-  401. 200 → store overrides and set `unlocked: true`. 401 → stay in
-  public mode.
-- `lib/constants/site.ts:cvPdfPath(locale, unlocked)` picks
-  `/api/cv/pdf/<locale>` when unlocked (Vercel decrypts on the fly)
-  or falls back to the static skeletal `/resume/cv-<locale>.pdf`
-  when not.
-- The CV download is available from `dock/dock-cover.tsx`,
-  `chrome/top-bar.tsx`, `chrome/mobile-actions.tsx` and the fallback
-  in `cockpit-app.tsx`.
+The optional home field and the Experience dock use `unlock` from
+`lib/i18n/index.tsx`. Submitting a code makes one POST to `/api/unlock`.
+A valid response must also load `/api/translations/[locale]` before the
+full profile is shown. Invalid codes and rate limits leave the form usable.
+The code never enters URLs, browser storage or analytics.
+
+A launch without a code checks for a previous session in the background.
+Reading the homepage alone never calls the private translations endpoint.
+Changing languages mounts a fresh provider. Download controls use
+`cvPdfPath(locale, unlocked)` to select the public PDF or authenticated
+endpoint. API handlers check access independently of client state.
 
 ### Updating private content
 

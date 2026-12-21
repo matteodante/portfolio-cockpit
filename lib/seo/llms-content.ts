@@ -51,8 +51,8 @@ ${pageLinks}
 - [DroneClean Studio](${DRONECLEAN_URL}): free native desktop video editor for drone and FPV footage on macOS and Windows (Rust, wgpu, FFmpeg, Electron), with Gyroflow stabilization, 10-bit color, optical-flow slow motion, GPU vector motion blur, MCP server for AI agents, and optional cloud shadow removal.
 - [video-editor](${VIDEO_EDITOR_REPO_URL}): open-source Rust, wgpu, and FFmpeg 10-bit desktop video editor engine, Electron app, and MCP server (AGPL-3.0-or-later / Commercial) behind DroneClean Studio.
 - [matteodante.it source](${PORTFOLIO_REPO_URL}): this bilingual website with custom animation and a playable 3D cockpit CV.
-- [Cockpit — Italiano](${BASE_URL}/it/cockpit): CV giocabile con profilo pubblico, progetti e assistente AI.
-- [Cockpit — English](${BASE_URL}/en/cockpit): playable CV with a public profile, projects and an AI assistant.
+- [Cockpit — Italiano](${BASE_URL}/it#play): CV giocabile con profilo pubblico, progetti e assistente AI.
+- [Cockpit — English](${BASE_URL}/en#play): playable CV with a public profile, projects and an AI assistant.
 - [Maestro: Learn Anything](${MAESTRO_APP_STORE_URL}): personal iOS learning app with AI-assisted lessons, quizzes and tutor chat.
 - [GymTree: Workout & AI Coach](${GYMTREE_APP_STORE_URL}): personal fitness app with coaching and AI features.
 - [claude-local-docs](${CLAUDE_LOCAL_DOCS_REPO_URL}): open-source documentation search tooling using local indexing and retrieval.

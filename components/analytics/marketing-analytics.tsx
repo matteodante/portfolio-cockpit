@@ -30,7 +30,6 @@ export default function MarketingAnalytics({
   locale: Locale
 }) {
   const pathname = usePathname()
-  const isMarketingPage = !pathname.endsWith('/cockpit')
   const consent = useSyncExternalStore<AnalyticsConsent | null | undefined>(
     subscribeConsent,
     readConsent,
@@ -55,23 +54,23 @@ export default function MarketingAnalytics({
   const acknowledgeLabel = it ? 'Ho capito' : 'Got it'
 
   useEffect(() => {
-    if (!isMarketingPage || consent !== null || bannerReady) return
+    if (consent !== null || bannerReady) return
     const timer = window.setTimeout(() => setBannerReady(true), 20_000)
     return () => window.clearTimeout(timer)
-  }, [isMarketingPage, consent, bannerReady])
+  }, [consent, bannerReady])
 
   useEffect(() => {
-    const granted = consent === 'granted' && isMarketingPage
+    const granted = consent === 'granted'
     setPostHogConsent(granted)
     if (!id) return
     if (granted) {
       enableAnalytics(id)
       trackPage(pathname)
     } else disableAnalytics()
-  }, [id, consent, pathname, isMarketingPage])
+  }, [id, consent, pathname])
 
   useEffect(() => {
-    if (!measured || consent !== 'granted' || !isMarketingPage) return
+    if (!measured || consent !== 'granted') return
     const onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return
       const target = event.target.closest<HTMLElement>('[data-track]')
@@ -87,9 +86,9 @@ export default function MarketingAnalytics({
     }
     document.addEventListener('click', onClick)
     return () => document.removeEventListener('click', onClick)
-  }, [measured, consent, isMarketingPage])
+  }, [measured, consent])
 
-  if (consent === undefined || !isMarketingPage) return null
+  if (consent === undefined) return null
   const choose = (choice: 'granted' | 'denied') => {
     saveConsent(choice)
     if (choice === 'denied') disableAnalytics()

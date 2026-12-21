@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import HomeAssistant from '@/components/landing/home-assistant'
 import LandingPage from '@/components/landing/landing-page'
+import { BASE_URL, CV_MARKDOWN_PATHS } from '@/lib/constants/site'
 import { isValidLocale } from '@/lib/i18n/config'
 import { HOME_PATHS, pageMetadata } from '@/lib/seo/page-metadata'
 import { getLandingPageSchema } from '@/lib/seo/schemas'
@@ -16,12 +17,19 @@ export async function generateMetadata({
   const { lang } = await params
   if (!isValidLocale(lang)) return {}
   // Explicit page images take precedence over Next's file-based defaults.
-  return pageMetadata({
+  const metadata = pageMetadata({
     page: 'home',
     locale: lang,
     paths: HOME_PATHS,
     ...HOME_METADATA[lang],
   })
+  return {
+    ...metadata,
+    alternates: {
+      ...metadata.alternates,
+      types: { 'text/markdown': `${BASE_URL}${CV_MARKDOWN_PATHS[lang]}` },
+    },
+  }
 }
 
 export default async function Page({ params }: PageProps) {

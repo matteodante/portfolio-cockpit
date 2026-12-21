@@ -1,16 +1,13 @@
 'use client'
 
-import Link from 'next/link'
+import '@/components/cockpit/cockpit.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import BottomConsole from '@/components/cockpit/chrome/bottom-console'
 import DeathOverlay from '@/components/cockpit/chrome/death-overlay'
-import IntroOverlay from '@/components/cockpit/chrome/intro-overlay'
 import MobileGameControls from '@/components/cockpit/chrome/mobile-game-controls'
 import TopBar from '@/components/cockpit/chrome/top-bar'
 import DockOverlay from '@/components/cockpit/dock/dock-overlay'
 import { CockpitScene } from '@/components/cockpit/scene/cockpit-scene'
-import { EMAIL_HREF } from '@/lib/constants/contact'
-import { cvDownloadFilename, cvPdfPath } from '@/lib/constants/site'
 import {
   COMM_SECTION,
   type CockpitSection,
@@ -19,62 +16,53 @@ import {
 } from '@/lib/data/cockpit-sections'
 import { useCockpitAudio } from '@/lib/hooks/use-cockpit-audio'
 import { useIsMobile } from '@/lib/hooks/use-is-mobile'
-import { type TranslationKey, useT, useUnlock } from '@/lib/i18n'
+import { type TranslationKey, useT } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n/config'
-
-export type CockpitEmbeddedProps = {
-  playing: boolean
-  inView: boolean
-  motionPaused: boolean
-  onExit: () => void
-  onReady?: () => void
-  onUnavailable?: () => void
-}
 
 type Props = {
   locale: Locale
-  embedded?: CockpitEmbeddedProps
+  playing: boolean
+  inView: boolean
+  motionPaused: boolean
+  flightReady: boolean
+  onExit: () => void
+  onReady: (flight: boolean) => void
+  onUnavailable: () => void
 }
 
 const ALL_SECTIONS: readonly CockpitSection[] = [...SECTIONS, COMM_SECTION]
 
-export default function CockpitApp({ locale, embedded }: Props) {
+export default function CockpitApp({
+  locale,
+  playing: started,
+  inView,
+  motionPaused,
+  flightReady,
+  onExit,
+  onReady,
+  onUnavailable,
+}: Props) {
   const t = useT()
-  const { unlocked, applyUnlock } = useUnlock()
-  const [sceneReady, setSceneReady] = useState(false)
-  const [sceneUnavailable, setSceneUnavailable] = useState(false)
   const [near, setNear] = useState<CockpitSection | null>(null)
   const [docked, setDocked] = useState<CockpitSection | null>(null)
-  const [localStarted, setLocalStarted] = useState(false)
   const isMobile = useIsMobile()
   const [menuOpen, setMenuOpen] = useState(false)
-  const unlockCheckedRef = useRef(false)
   const gameRef = useRef<HTMLElement>(null)
   const contactSection = SECTIONS.find((s) => s.id === 'contact') ?? null
 
-  const isEmbedded = embedded !== undefined
-  const embeddedPlaying = embedded?.playing ?? false
-  const onEmbeddedExit = embedded?.onExit
-  const started = isEmbedded ? embeddedPlaying : localStarted
   const suspended =
-    docked !== null ||
-    menuOpen ||
-    (isEmbedded &&
-      !embeddedPlaying &&
-      (!embedded.inView || embedded.motionPaused))
+    docked !== null || menuOpen || (!started && (!inView || motionPaused))
+
+  const active = started && flightReady
 
   const {
     muted,
     toggle: toggleMusic,
     sound,
-  } = useCockpitAudio(
-    started && sceneReady && !sceneUnavailable,
-    docked?.id ?? (menuOpen ? 'menu' : null)
-  )
+  } = useCockpitAudio(active, docked?.id ?? (menuOpen ? 'menu' : null))
 
   useEffect(() => {
-    if (!isEmbedded) return
-    if (!embeddedPlaying) {
+    if (!active) {
       setDocked(null)
       setNear(null)
       setMenuOpen(false)
@@ -82,25 +70,17 @@ export default function CockpitApp({ locale, embedded }: Props) {
     }
     // Space belongs to flight until the user tabs to a control.
     gameRef.current?.focus({ preventScroll: true })
-  }, [isEmbedded, embeddedPlaying])
+  }, [active])
 
   useEffect(() => {
-    if (!(isEmbedded && embeddedPlaying)) return
-    if (!(unlocked || unlockCheckedRef.current)) {
-      unlockCheckedRef.current = true
-      void applyUnlock()
-    }
-  }, [isEmbedded, embeddedPlaying, unlocked, applyUnlock])
-
-  useEffect(() => {
-    if (docked || !embeddedPlaying || menuOpen) return
+    if (docked || !active || menuOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.repeat) return
-      onEmbeddedExit?.()
+      onExit()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [docked, embeddedPlaying, onEmbeddedExit, menuOpen])
+  }, [docked, active, onExit, menuOpen])
 
   const sectionLabels = useMemo(() => {
     const out = {} as Record<CockpitSectionId, string>
@@ -110,60 +90,21 @@ export default function CockpitApp({ locale, embedded }: Props) {
     return out
   }, [t])
 
-  const handleUnavailable = () => {
-    setSceneUnavailable(true)
-    embedded?.onUnavailable?.()
-  }
-
-  if (sceneUnavailable) {
-    if (isEmbedded) return null
-    return (
-      <main className="flight-fallback">
-        <h1>{t('cockpit.flight.unavailable')}</h1>
-        <p>{t('cockpit.flight.unavailableHint')}</p>
-        <div className="flight-fallback-actions">
-          <Link
-            className="brand-button"
-            href={cvPdfPath(locale, unlocked) as `/${string}`}
-            download
-            onClick={(event) => {
-              event.currentTarget.download = cvDownloadFilename()
-            }}
-          >
-            {t('cockpit.mobile.downloadCv')}
-          </Link>
-          <Link
-            className="brand-button"
-            data-variant="secondary"
-            href={EMAIL_HREF}
-          >
-            {t('cockpit.mobile.contact')}
-          </Link>
-        </div>
-        <Link className="flight-return" href={`/${locale}`}>
-          {t('cockpit.mobile.backToHome')}
-        </Link>
-      </main>
-    )
-  }
-
   return (
     <section
       ref={gameRef}
-      aria-label={started ? t('cockpit.flight.playableCv') : undefined}
-      tabIndex={started ? -1 : undefined}
-      data-viewport-lock={embeddedPlaying ? '' : undefined}
+      aria-label={active ? t('cockpit.flight.playableCv') : undefined}
+      tabIndex={active ? -1 : undefined}
+      inert={!active}
+      data-viewport-lock={active ? '' : undefined}
       style={{
         position: 'relative',
-        width: isEmbedded ? '100%' : '100vw',
-        height: isEmbedded ? '100%' : '100dvh',
-        background:
-          isEmbedded && !sceneReady ? 'transparent' : 'var(--color-cockpit-bg)',
+        width: '100%',
+        height: '100%',
         overflow: 'hidden',
       }}
     >
       <CockpitScene
-        home={isEmbedded}
         sound={sound}
         initialSections={SECTIONS}
         sectionLabels={sectionLabels}
@@ -171,16 +112,10 @@ export default function CockpitApp({ locale, embedded }: Props) {
         suspended={suspended}
         onNearChange={setNear}
         onDockRequest={setDocked}
-        onUnavailable={handleUnavailable}
-        onReady={() => {
-          setSceneReady(true)
-          embedded?.onReady?.()
-        }}
+        onUnavailable={onUnavailable}
+        onReady={onReady}
       />
-      {!(isEmbedded || started) && (
-        <IntroOverlay locale={locale} onStart={() => setLocalStarted(true)} />
-      )}
-      {started && (
+      {active && (
         <div className="cockpit-hud">
           <TopBar
             locale={locale}
@@ -192,7 +127,7 @@ export default function CockpitApp({ locale, embedded }: Props) {
             onOpenChat={() => setDocked(COMM_SECTION)}
             onOpenSection={setDocked}
             onMenuChange={setMenuOpen}
-            {...(onEmbeddedExit ? { onExit: onEmbeddedExit } : {})}
+            onExit={onExit}
           />
           <BottomConsole
             near={near}
@@ -204,13 +139,13 @@ export default function CockpitApp({ locale, embedded }: Props) {
           {isMobile && !docked && !menuOpen && <MobileGameControls />}
         </div>
       )}
-      {started && <DeathOverlay />}
-      {docked && (
+      {active && <DeathOverlay />}
+      {active && docked && (
         <DockOverlay
           section={docked}
           sections={ALL_SECTIONS}
           onNavigate={setDocked}
-          onExit={onEmbeddedExit}
+          onExit={onExit}
           onClose={() => setDocked(null)}
           locale={locale}
         />

@@ -24,6 +24,19 @@ function getLocale(request: NextRequest): string {
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
+  // Old bookmarks lead to the play controls without launching a game.
+  if (
+    pathname === '/cockpit' ||
+    locales.some((l) => pathname === `/${l}/cockpit`)
+  ) {
+    const locale =
+      pathname === '/cockpit' ? getLocale(request) : pathname.split('/')[1]
+    return NextResponse.redirect(
+      new URL(`/${locale}#play`, request.url),
+      pathname === '/cockpit' ? 307 : 308
+    )
+  }
+
   // Check if there is any supported locale in the pathname
   const pathnameHasLocale = locales.some(
     (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`

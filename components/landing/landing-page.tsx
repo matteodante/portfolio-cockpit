@@ -1,3 +1,4 @@
+import '@/components/landing/play-hero.css'
 import Image from 'next/image'
 import Link from 'next/link'
 import BrandsSection from '@/components/landing/brands-section'
@@ -185,15 +186,6 @@ export default function LandingPage({ locale }: { locale: Locale }) {
         >
           <div className="cinema-stage hero-stage">
             <div className="cinema-world" aria-hidden="true">
-              <div className="hero-landscape">
-                <Image
-                  src="/landing-v2/lunar-world.webp"
-                  alt=""
-                  fill
-                  quality={90}
-                  sizes="100vw"
-                />
-              </div>
               <HeroIdentity />
             </div>
             <div className="hero-shade" aria-hidden="true" />
@@ -226,11 +218,7 @@ export default function LandingPage({ locale }: { locale: Locale }) {
                 </p>
                 <div className="hero-actions">
                   <BookingLink label={t('home.book')} />
-                  <Link
-                    className="hero-play"
-                    href={`/${locale}/cockpit`}
-                    prefetch={false}
-                  >
+                  <Link className="hero-play" href="#play">
                     <svg
                       width="16"
                       height="16"
@@ -395,11 +383,7 @@ export default function LandingPage({ locale }: { locale: Locale }) {
                 </Link>
                 <Link href={PRIVACY_PATHS[locale]}>Privacy</Link>
               </div>
-              <Link
-                className="cockpit-invitation"
-                href={`/${locale}/cockpit`}
-                prefetch={false}
-              >
+              <Link className="cockpit-invitation" href="#play">
                 <span>{t('home.cockpit')}</span>
                 <Arrow />
               </Link>

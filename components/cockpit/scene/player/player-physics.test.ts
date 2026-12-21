@@ -191,25 +191,39 @@ test('capture brings back the occupied ship and leaves an independently parked h
   expect(pilot.position.equals(createPlayerState().position)).toBe(true)
 })
 
-test('the suit and piloted ship fall toward Gargantua inside the original 80-unit well', () => {
+test('the well starts smoothly and pulls both suit and ship more strongly toward the core', () => {
   for (const aboard of [false, true]) {
     const pilot = createPlayerState()
     if (aboard) toggleVehicle(pilot)
     expect(pilot.aboard).toBe(aboard)
-    for (const radius of [81, 80, 79, 40, 20]) {
+    let previous = 0
+    for (const radius of [81, 80, 79.99, 60, 40, 20, 10, 6]) {
       pilot.position.set(radius, 0, 0)
       pilot.velocity.set(0, 0, 0)
       stepFlight(pilot, coast, 1 / 60, [])
-      expect(pilot.lastGravity).toBeCloseTo(
-        radius < 80 ? 420 / radius ** 2 : 0,
-        6
-      )
+      if (radius >= 80) expect(pilot.lastGravity).toBe(0)
+      else expect(pilot.lastGravity).toBeGreaterThan(previous)
+      if (radius === 79.99) expect(pilot.lastGravity).toBeLessThan(0.001)
+      if (radius === 10) expect(pilot.lastGravity).toBeGreaterThan(12)
+      previous = pilot.lastGravity
       expect(pilot.velocity.x < 0).toBe(radius < 80)
       expect(pilot.velocity.z).toBe(0)
     }
+    pilot.position.set(20, 0, 0)
+    pilot.velocity.set(0, 0, 0)
     for (let i = 0; i < 120; i++) stepFlight(pilot, coast, 1 / 60, [])
     expect(pilot.position.x).toBeLessThan(19)
-    expect(pilot.lastGravity).toBeGreaterThan(1.05)
+    expect(pilot.lastGravity).toBeGreaterThan(3)
+  }
+})
+
+test('a suit facing out can still escape from just outside the capture radius', () => {
+  for (const fps of [30, 60, 120]) {
+    const pilot = createPlayerState(new THREE.Vector3(0, 0, 6))
+    pilot.forward.set(0, 0, 1)
+    for (let i = 0; i < fps * 1.5; i++)
+      stepFlight(pilot, { ...coast, forward: true }, 1 / fps, [])
+    expect(pilot.position.z).toBeGreaterThan(10)
   }
 })
 
@@ -220,7 +234,7 @@ test('Gargantua pulls even with idle thrusters and allows powered escape', () =>
   state.position.z = -20
   stepFlight(state, coast, 1 / 60, [])
   expect(state.velocity.z).toBeGreaterThan(0)
-  expect(state.lastGravity).toBeCloseTo(1.05)
+  expect(state.lastGravity).toBeCloseTo(3)
   state.forward.set(1, 0, 0)
   stepFlight(state, { ...coast, forward: true }, 1 / 60, [])
   expect(state.velocity.z).toBeGreaterThan(0)

@@ -3,8 +3,10 @@ import {
   color,
   cross,
   dot,
+  Fn,
   float,
   fwidth,
+  If,
   length,
   max,
   mix,
@@ -49,10 +51,16 @@ function fields(
 ) {
   const footprint = length(fwidth(p))
   const sample = (q: Point, rate: number) =>
-    texture3D(volume, q.mul(rate / volume.image.width))
+    texture3D(volume, q.mul(rate / volume.image.width)).level(float(0))
   function noise(q: Point, rate: number) {
-    const visible = smoothstep(0.52, 1.7, footprint.mul(rate)).oneMinus()
-    return mix(float(0.5), sample(q, rate).r, visible)
+    return Fn(() => {
+      const visible = smoothstep(0.52, 1.7, footprint.mul(rate)).oneMinus()
+      const out = float(0.5).toVar()
+      If(visible.greaterThan(0.001), () => {
+        out.assign(mix(float(0.5), sample(q, rate).r, visible))
+      })
+      return out
+    })()
   }
   function fbm(q: Point, rate: number) {
     return noise(q, rate)

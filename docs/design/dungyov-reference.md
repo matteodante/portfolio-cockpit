@@ -2,7 +2,8 @@
 
 User-approved source: https://www.dungyov.com/ (corrected by the user).
 Destination: existing /en and /it homepage in this repo. Replace the
-old cinematic landing. Keep /[lang]/cockpit and private APIs intact.
+old cinematic landing. The current playable CV launches at `#play` on
+the localized homepage. The private APIs remain in place.
 Use existing components/landing; new assets: public/landing-v2.
 Reference captures: .impeccable/review/reference/ (local review artifacts).
 

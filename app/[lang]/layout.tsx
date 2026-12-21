@@ -10,7 +10,7 @@ import {
   LINKEDIN_URL,
   NAME,
 } from '@/lib/constants/contact'
-import { BASE_URL, CV_MARKDOWN_PATHS, SITE_NAME } from '@/lib/constants/site'
+import { BASE_URL, SITE_NAME } from '@/lib/constants/site'
 import { I18nProvider } from '@/lib/i18n'
 import { isValidLocale, type Locale, locales } from '@/lib/i18n/config'
 import { getJsonLdGraph } from '@/lib/seo/schemas'
@@ -25,6 +25,7 @@ const display = Unbounded({
 })
 
 const mono = JetBrains_Mono({
+  preload: false,
   subsets: ['latin'],
   weight: ['400', '500', '700'],
   variable: '--font-jetbrains-mono',
@@ -77,16 +78,6 @@ export async function generateMetadata({
       },
     },
   }
-}
-
-const NOSCRIPT_COPY: Record<Locale, string> = {
-  en: 'This site requires JavaScript for the interactive experience.',
-  it: 'Questo sito richiede JavaScript per l’esperienza interattiva.',
-}
-
-function renderNoscriptHtml(locale: Locale): string {
-  const message = NOSCRIPT_COPY[locale]
-  return `<div data-cockpit-noscript style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:2rem;text-align:center;font-family:system-ui,sans-serif"><div style="max-width:480px"><h1 style="font-size:1.5rem;margin-bottom:1rem">${NAME}</h1><p style="margin-bottom:1rem;opacity:0.8">${message}</p><ul style="list-style:none;padding:0;line-height:1.8"><li><a href="${CV_MARKDOWN_PATHS[locale]}">CV (Markdown)</a></li><li><a href="${LINKEDIN_URL}">LinkedIn</a></li><li><a href="${GITHUB_URL}">GitHub</a></li><li><a href="${EMAIL_HREF}">Email</a></li></ul></div></div>`
 }
 
 export const viewport: Viewport = {
@@ -146,13 +137,9 @@ export default async function RootLayout({ children, params }: LayoutProps) {
           margin: 0,
         }}
       >
-        <I18nProvider locale={locale}>{children}</I18nProvider>
-        <noscript
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: noscript fallback cannot use next/link (no JS)
-          dangerouslySetInnerHTML={{
-            __html: renderNoscriptHtml(locale),
-          }}
-        />
+        <I18nProvider key={locale} locale={locale}>
+          {children}
+        </I18nProvider>
         <MarketingAnalytics
           id={validMeasurementId(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID)}
           locale={locale}

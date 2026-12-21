@@ -9,7 +9,7 @@ web
 ## Users
 
 The homepage primarily serves potential clients (confirmed 2026-09-08).
-Recruiters retain the separate playable CV:
+Recruiters can launch the playable CV from the homepage.
 
 - **PMI e imprenditori italiani** — cercano un fornitore unico per sito,
   app o AI; spesso arrivano da passaparola o ricerca.
@@ -38,8 +38,9 @@ demo" resta un supporto veritiero già presente nel copy.)
 
 ## Operating Context
 
-- Visitatori arrivano su `/{locale}` (landing) e possono passare a
-  `/{locale}/cockpit` (gioco/CV). Locale rilevato da Accept-Language.
+- Visitatori e recruiter partono da `/{locale}#play`. Gioca avvia il CV
+  sulla home. Il campo accanto a Gioca accetta il codice facoltativo.
+  La lingua iniziale segue Accept-Language.
 - Il CV completo (markdown + PDF), le traduzioni private e il profilo
   chat completo sono dietro un codice d'accesso condiviso
   (cookie firmato); versioni pubbliche "skeletal" sempre disponibili.

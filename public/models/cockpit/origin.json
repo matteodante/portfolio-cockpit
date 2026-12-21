@@ -1,6 +1,11 @@
 {
   "origin": "Original cockpit models built and rigged in Blender from GPT Image concepts created for Matteo Dante's portfolio.",
   "exporter": "Khronos glTF Blender I/O v5.3.43",
+  "delivery": {
+    "tool": "gltfpack 1.3.0",
+    "options": "-cc -ce ext -kn -km -vp 16 -vpf -vn 12 -ac",
+    "format": "EXT_meshopt_compression. Floating point positions preserve the object-space fabric grain. No triangle simplification."
+  },
   "astronaut.glb": {
     "triangles": 14816,
     "joints": 20,

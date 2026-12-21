@@ -109,7 +109,7 @@ const BLOG_PATHNAME = /^\/en\/blog(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/
 export function safePageLocation(url: string): string {
   const parsed = new URL(url)
   const known =
-    ['/it', '/en', '/it/cockpit', '/en/cockpit'].includes(parsed.pathname) ||
+    ['/it', '/en'].includes(parsed.pathname) ||
     BLOG_PATHNAME.test(parsed.pathname) ||
     resolveMarketingPage(parsed.pathname)
   return `${parsed.origin}${known ? parsed.pathname : '/not-found'}`

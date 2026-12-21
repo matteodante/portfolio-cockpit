@@ -337,10 +337,13 @@ function integratePlane(
   hold = false
 ) {
   const d = state.position.length()
-  // Original flight law. Inside the well, releasing the controls leaves
-  // the pilot in free fall. Only brake to a complete stop in open space.
+  // Match zero acceleration at the edge of the well. Bound the force at
+  // capture distance so a long tick cannot send the pilot across the origin.
   state.lastGravity =
-    d > 0.0001 && d < BH_GRAV_RADIUS ? BH_GRAV_STRENGTH / Math.max(d * d, 1) : 0
+    d < BH_GRAV_RADIUS
+      ? BH_GRAV_STRENGTH *
+        (1 / Math.max(d, BH_DEATH_RADIUS) ** 2 - 1 / BH_GRAV_RADIUS ** 2)
+      : 0
   if (hold && !state.lastGravity) {
     // Integrate dv/dt = -k*v - brake up to the stop.
     const speed = state.velocity.length()

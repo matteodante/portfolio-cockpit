@@ -88,7 +88,7 @@ work; implement the requested scope.
 - Landing (`app/[lang]/page.tsx`): help visitors understand the offer,
   inspect real work, and contact Matteo. Commercial pages
   (`app/[lang]/[section]/[slug]/`): explain each service and show its evidence.
-  Cockpit (`app/[lang]/cockpit/`):
+  Cockpit (`components/cockpit/` in the homepage `#play` section):
   the playable CV, with accessible routes to sections, contact and CV.
 - Space, the toy astronaut, the playful technical voice and EN/IT are
   confirmed identity commitments. Existing fonts, palette, scroll
@@ -148,35 +148,33 @@ directly. No Jest, no Vitest layer.
 
 A space-inspired freelance landing at `/` opening with a playable 3D cockpit
 hero (`#play`) above the main showcase, three service pages and one PiùUDITO
-case in EN/IT, plus the standalone Three.js cockpit game (the playable CV) at
-`/cockpit`. Chat + unlock + gated CV / translations APIs. No CMS or
+case in EN/IT. The homepage hosts the Three.js game (the playable CV). Chat + unlock + gated CV / translations APIs. No CMS or
 application database.
 
 ## Routing
 
 - `app/[lang]/page.tsx` → server-rendered `LandingPage` with six
   sections: play, intro, services, brands, shipped work and contact. The header
-  shows Blog, also on phones. `#play` (`HomeCockpitHero` + dynamically loaded
-  `HomeCockpitStage` wrapping `CockpitApp` in `embedded` mode) renders the
-  priority static astronaut poster (`public/landing-v2/astronaut.webp`) on
+  shows Blog, also on phones. `HomeCockpitHero` dynamically imports
+  `CockpitApp` and uses responsive WebP posters from `public/landing-v2/play/` on
   initial paint with zero Three.js/WebGPU/GLB initial payload, then defers
   mounting the live WebGPU 3D standby scene until after `load` and first human
   interaction while `#play` is at the top of the viewport (or immediately on
   non-touch hover/focus of **Gioca / Play**, respecting `prefers-reduced-motion`,
   `Save-Data`, and motion pause) with an opacity crossfade and no scroll
   interception. Offscreen or paused states stop RAF cleanly; reduced-motion,
-  no-JS and WebGPU/WebGL failure retain the static poster. Clicking **Gioca / Play**
-  (a progressive-enhancement `<Link href="/{locale}/cockpit">`) mounts on
-  demand even under reduced motion or `Save-Data` and launches
-  full-screen 3D gameplay in-place with HUD (`Torna al sito` / `Exit to site`
+  no-JS and WebGPU/WebGL failure retain the static poster. **Gioca / Play**
+  accepts an optional CV code. During loading, Escape cancels the launch.
+  Flight requires both models and a rendered gameplay frame. An unsupported
+  browser gets a direct CV link and a retry action. The HUD (`Torna al sito`
   and `Escape` return to standby); scrolling passes directly into `#intro`
   (demoted to `<h2>` while `#play` owns the page's single `<h1>`, with
   `HeroIdentity` WebGL/plates deferred until `#intro` enters the viewport). Both `#play`
   and the active cockpit HUD share `#intro`'s outlined+solid `Unbounded` display
   typography, tracked uppercase micro-labels and `#14161c`/`#f2ede333` flat
   controls. All surfaces share
-  Unbounded and Space Grotesk; landing composition styles are scoped in
-  `components/landing/landing.css`. `LandingMotion` progressively adds
+  Unbounded and Space Grotesk; `components/landing/landing.css` imports the shared layout and section
+  styles. The homepage alone imports `play-hero.css`. `LandingMotion` progressively adds
   a subtle Canvas 2D star field and GSAP ScrollTrigger driving photographic
   depth layers. Hero/work scenes use native CSS sticky stages (160/280svh)
   on desktop and mobile. Work has two opposing silent native-aspect film planes with
@@ -207,7 +205,8 @@ application database.
   after the apps. Both are also used by website development. Project
   captures live in `public/landing-v2/portfolio/`; cockpit links disable
   prefetch. See `docs/design/portfolio-evidence.md` for evidence boundaries.
-  Hero input and lifecycle live in `hero-interaction.ts`: one pointer model
+  The intro landscape and portrait are deferred until scroll, with static
+  markup inside `noscript`. Hero input and lifecycle live in `hero-interaction.ts`: one pointer model
   and frame clock drive the photo plus decorative DOM layers in `hero-ui.ts`.
   Title slices, a short period echo and CTA border/arrow scans preserve the
   real heading, focus and link hit areas. UI input initializes independently
@@ -287,13 +286,10 @@ application database.
   carry embedded origins plus `origin.json`. Maestro/GymTree are labeled
   personal products; the AI page also links to personal `claude-local-docs`.
   These pages do not import the homepage WebGL or cinematic video scenes.
-- `app/[lang]/cockpit/page.tsx` → `CockpitLauncher` → dynamic-imports
-  `CockpitApp` with `ssr: false`. Scene is client-only. The page wraps
-  it in `<div data-viewport-lock>`; `global.css` locks body scroll via
-  `body:has([data-viewport-lock])`. Shared font/color/control styles live in
-  `lib/styles/css/brand.css`; cockpit composition in `components/cockpit/cockpit.css`
-  (the landing must scroll, so the
-  layout no longer hardcodes `overflow: hidden` on body).
+- The only game entry is `/{locale}#play`. Legacy localized cockpit URLs
+  redirect there with 308. Bare `/cockpit` follows language negotiation.
+  Only loading and gameplay use `data-viewport-lock`. Shared controls live
+  in `lib/styles/css/brand.css` and game layouts in `components/cockpit/cockpit.css`.
 - `proxy.ts` (root) — Next 16 middleware. Detects locale from
   `Accept-Language` via `@formatjs/intl-localematcher` + `negotiator`
   and redirects `/foo` → `/{locale}/foo`. Matcher excludes `_next`,
@@ -308,23 +304,12 @@ application database.
 
 ## Cockpit
 
-`components/cockpit/cockpit-app.tsx` owns the main gameplay state and accepts
-an optional `embedded` prop (`CockpitEmbeddedProps`) when mounted inside the
-homepage `#play` hero (standalone `/[lang]/cockpit` passes no `embedded` prop):
-
-- `near` — planet within docking range
-- `docked` — section in overlay (or `null`)
-- `started` — intro gate. `false` until the player launches (or `embedded.playing`
-  in embedded mode); gates the chrome, the background music, gameplay input and
-  camera framing.
-
-The shared native menu also owns `menuOpen`; menu/dock state (and offscreen or
-motion-paused standby in embedded mode) suspends world input, simulation and
-rendering (`suspended` prop), stopping RAF cleanly until woken via `wakeRef` or
-a single-frame `pendingStaticFrame` repaint on GLB load/resize/exit.
-`sceneUnavailable` provides direct CV, email and home links on standalone
-`/cockpit`, or falls back to the static poster and direct `/cockpit` link in
-embedded mode when WebGPU/WebGL2 initialization or device recovery fails.
+The homepage hero owns `playing` and `flightReady`. `CockpitApp` owns
+`near`, `docked` and `menuOpen`. Standby renders the animated pilot and
+aurora. The ship, planets and lensing pipeline are built for flight.
+Loading, offscreen standby, hidden tabs and open menus or docks can
+suspend RAF. GLB callbacks, resize and resume wake the loop. Failed
+initialization returns to the hero with a download link and retry.
 
 Composition (single `position: relative` container, `100vw` ×
 `100dvh`, `overflow: hidden`):
@@ -334,19 +319,20 @@ Composition (single `position: relative` container, `100vw` ×
   re-applies labels on language change. No Three.js logic.
 - `scene/build-world.ts` — async WebGPU boot (`await renderer.init()` with
   automatic WebGL2 fallback and StrictMode-safe abort), the RAF loop,
-  post-processing (`RenderPipeline` + `BloomNode` + half-res TSL god rays),
-  adaptive quality, and idempotent teardown. Pushes to React via
+  HDR rendering (`RenderPipeline` and depth-aware gas integration),
+  parallel scene pass compilation, adaptive quality and idempotent teardown.
+  Pushes to React via
   `onNearChange` / `onDockRequest` / `onUnavailable` callbacks AND via the
   Zustand HUD store (`setHud`).
 - `scene/three/*` — `WebGPURenderer` + `RenderPipeline`, planets, TSL
-  atmosphere/ring node materials, asteroids, lights, TSL god rays,
+  atmosphere/ring node materials, asteroids, lights, aurora,
   backdrop text (`PMREMGenerator`), instanced sprite explosion, textures,
   dispose helpers.
-- `scene/player/*` — astronaut (`MeshStandardNodeMaterial` visor mask),
-  instanced sprite thrusters, input controller, pure physics steps + constants.
-- `scene/camera/*` — follow camera + constants.
-- `scene/blackhole/*` — simulation (`CubeRenderTarget`), TSL raymarch shader
-  with `depthNode`, config.
+- `scene/player/*` — Meshopt-compressed pilot and ship GLBs, planar motion, ejection,
+  articulated ragdoll, thrusters and collisions.
+- `scene/camera/*` — follow camera, orbit and boarding prompt.
+- `scene/audio/*` — procedural Web Audio synth, proximity sound and cues.
+- `scene/blackhole/*` — orbit table, lensing, plasma and local wakes.
 - `chrome/*` — compact shared desktop/touch HUD. Top bar carries identity,
   direct desktop links, language, music and the native menu in `mobile-actions`.
   Bottom console combines radar/telemetry, contextual target action and chat.
@@ -364,7 +350,7 @@ Composition (single `position: relative` container, `100vw` ×
 
 ## State
 
-- React state (`near`, `docked`, `started`) lives in `cockpit-app.tsx`.
+- React state (`near`, `docked`, `menuOpen`) lives in `cockpit-app.tsx`.
 - `lib/hooks/cockpit-store.ts` — `useHud` (Zustand) for HUD gauges
   (`speed`, `coords`, `gravity`, `landed`, `phase`, `nearestId`,
   `orbitAngle`). `setHud` diffs before `setState` so the RAF loop in
@@ -466,13 +452,11 @@ Gated endpoints (all return 401 without a valid cookie):
   (upstream OpenAI error). A missing private profile degrades to the
   public one instead of erroring.
 
-UI: `components/cockpit/chrome/intro-overlay.tsx` has the password
-input. The `lib/i18n/index.tsx` provider fetches
-`/api/translations/[locale]` once, and only on `/cockpit` — every
-private override key is a cockpit key, and the route is
-`force-dynamic`, so mounting the fetch on the landing burned an
-invocation per pageview on a guaranteed 401. 200 → merge overrides +
-set `unlocked`. The `cvPdfPath(locale, unlocked)` helper picks
+The optional field next to Play and the Experience panel share the
+i18n provider's `unlock` action. A code is checked on submit. Full mode
+requires a successful private translation fetch. A launch without a code
+can restore the signed cookie. Passive visits never call this endpoint.
+The `cvPdfPath(locale, unlocked)` helper picks
 `/api/cv/pdf/<locale>` (gated) or `/resume/cv-<locale>.pdf` (static
 skeletal) for the Download CV button.
 
@@ -510,7 +494,7 @@ To update private content: edit files in `private-src/`, run
 
 - `lib/seo/page-metadata.ts` owns shared page metadata construction and
   language alternatives. Canonical, title and social fields belong to each
-  page; the layout owns common defaults. Only the cockpit declares a public
+  page; the layout owns common defaults. Only the homepage declares a public
   CV Markdown alternative. Every page links the public `/llms.txt` guide.
 - JSON-LD describes public identity and visible services/projects. Keep
   detailed employer scope and private CV information out of the shared
@@ -526,8 +510,8 @@ To update private content: edit files in `private-src/`, run
   with the exact approved natural smile, glasses and black polo. CSS
   frame-edge masks blend the photo into the lunar background. Locally bundled
   Unbounded 900 and Space Grotesk 500 keep the existing typography and copy.
-  `/social/{en|it}/{home|websites|apps|ai|piuudito|cockpit}.png` prerenders
-  all twelve previews at build time. Homepage metadata explicitly sets
+  `/social/{en|it}/{home|websites|apps|ai|piuudito}.png` prerenders
+  all ten previews at build time. Homepage metadata explicitly sets
   page images so Next's file defaults do not override them; the existing
   localized OG/Twitter endpoints also render the new homepage image.
   `socialImageUrl` adds `?v=portrait-5`. Schemas use matching social images;
@@ -543,7 +527,7 @@ To update private content: edit files in `private-src/`, run
   consent UI; Google loads only after positive consent. With no ID there
   is no Google tag or consent UI. The fixed choice panel gives both
   buttons equal treatment; preferences remain in normal footer flow.
-  The cockpit is excluded. PostHog (EU, `NEXT_PUBLIC_POSTHOG_KEY`, via the
+  Gameplay does not trigger a separate page view. PostHog (EU, `NEXT_PUBLIC_POSTHOG_KEY`, via the
   cookie-free `/ingest` proxy in `app/ingest/`) follows the same consent
   and replaces Vercel Analytics/Speed Insights, which were removed.
   Live Google activation still needs owner login and real IDs. Keep click
@@ -606,3 +590,21 @@ Enforced by tooling (Biome + tsconfig):
   `/api/cv/**`, `/api/translations/**` and `/api/chat`. Drop it and
   those routes ENOENT in production while working fine locally. Add
   an entry for every new encrypted asset.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

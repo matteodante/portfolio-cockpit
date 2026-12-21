@@ -12,9 +12,14 @@
   text-align: left;
   width: 370px;
   max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - 170px);
   padding: 24px;
   background: #0c0d11;
   border: 1px solid #f2ede333;
+  border-radius: 2px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #77736b #0c0d11;
 }
 .analytics-panel h2 {
   font-family: var(--font-unbounded), sans-serif;
@@ -32,65 +37,6 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.analytics-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.analytics-actions button {
-  flex: 1;
-  min-width: 140px;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #f2ede377;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-}
-.analytics-actions button:hover {
-  border-color: #ff6b35;
-}
-.analytics-close {
-  margin-top: 14px;
-  padding: 8px 0;
-  background: none;
-  color: inherit;
-  border: 0;
-  font: inherit;
-  text-decoration: underline;
-}
-.analytics-settings {
-  border: 1px solid #f2ede333;
-  background: #0c0d11;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  min-height: 44px;
-  padding: 10px 14px;
-}
-.analytics-controls :focus-visible {
-  outline: 2px solid #ff6b35;
-  outline-offset: 4px;
-}
-@media (max-width: 799px) {
-  .analytics-panel {
-    left: 16px;
-    bottom: calc(136px + env(safe-area-inset-bottom));
-    max-width: calc(100vw - 32px);
-    padding: 20px;
-    max-height: calc(100dvh - 156px);
-    overflow: auto;
-  }
-}
-
-.analytics-panel {
-  border-radius: 2px;
-  max-height: calc(100dvh - 170px);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #77736b #0c0d11;
 }
 .analytics-details {
   margin-bottom: 18px;
@@ -111,19 +57,60 @@
   color: #c9c5bc;
   font-size: 12px;
 }
+.analytics-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .analytics-actions button {
+  flex: 1;
+  min-width: 140px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #f2ede377;
   border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
   cursor: pointer;
 }
 .analytics-actions button:hover {
+  border-color: #ff6b35;
   background: #25262b;
 }
+.analytics-close {
+  margin-top: 14px;
+  padding: 8px 0;
+  background: none;
+  color: inherit;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+}
 .analytics-settings {
-  cursor: pointer;
+  border: 1px solid #f2ede333;
   border-radius: 2px;
+  background: #0c0d11;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.analytics-controls :focus-visible {
+  outline: 2px solid #ff6b35;
+  outline-offset: 4px;
 }
 @media (max-width: 799px) {
   .analytics-panel {
+    left: 16px;
+    bottom: calc(136px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 32px);
+    padding: 20px;
     max-height: calc(100dvh - 230px);
+    overflow: auto;
+    overflow-y: auto;
   }
 }

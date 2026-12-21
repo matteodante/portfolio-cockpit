@@ -14,30 +14,56 @@ import { createOrbitTable } from '@/components/cockpit/scene/blackhole/orbits'
 
 function turbulence() {
   const size = 64
-  const pixels = new Uint8Array(size ** 3)
+  const slice = size * size
+  const pixels = new Uint8Array(size * slice)
   const noise = new ImprovedNoise()
-  for (let i = 0; i < pixels.length; i++) {
-    const x = i % size
-    const y = Math.floor(i / size) % size
-    const z = Math.floor(i / (size * size))
-    let sum = 0
-    for (let s = 8; s >= 2; s /= 2) {
-      sum += noise.noise(x / s, y / s, z / s) * (s / 8) ** 0.65
+  const w1 = 0.5 ** 0.65
+  const w2 = 0.25 ** 0.65
+  let i = 0
+  for (let z = 0; z < size; z++) {
+    const z8 = z * 0.125
+    const z4 = z * 0.25
+    const z2 = z * 0.5
+    for (let y = 0; y < size; y++) {
+      const y8 = y * 0.125
+      const y4 = y * 0.25
+      const y2 = y * 0.5
+      for (let x = 0; x < size; x++) {
+        const sum =
+          noise.noise(x * 0.125, y8, z8) +
+          noise.noise(x * 0.25, y4, z4) * w1 +
+          noise.noise(x * 0.5, y2, z2) * w2
+        pixels[i++] = THREE.MathUtils.clamp(128 + sum * 110, 0, 255)
+      }
     }
-    pixels[i] = THREE.MathUtils.clamp(128 + sum * 110, 0, 255)
   }
   // Store the central differences next to density. Trilinear filtering
   // then gives a smooth 3D gradient at every ray step in one texture read.
   const voxels = new Uint8Array(pixels.length * 4)
-  const strides = [1, size, size * size]
-  for (let i = 0; i < pixels.length; i++) {
-    voxels[4 * i] = pixels[i]!
-    for (let axis = 0; axis < 3; axis++) {
-      const stride = strides[axis]!
-      const coord = Math.floor(i / stride) % size
-      const next = pixels[coord === size - 1 ? i : i + stride]!
-      const prev = pixels[coord === 0 ? i : i - stride]!
-      voxels[4 * i + 1 + axis] = Math.round(127.5 + (next - prev) * 0.5)
+  const last = size - 1
+  i = 0
+  for (let z = 0; z < size; z++) {
+    const zPrev = z === 0 ? 0 : -slice
+    const zNext = z === last ? 0 : slice
+    for (let y = 0; y < size; y++) {
+      const yPrev = y === 0 ? 0 : -size
+      const yNext = y === last ? 0 : size
+      for (let x = 0; x < size; x++) {
+        const base = 4 * i
+        voxels[base] = pixels[i]!
+        voxels[base + 1] = Math.round(
+          127.5 +
+            (pixels[x === last ? i : i + 1]! - pixels[x === 0 ? i : i - 1]!) *
+              0.5
+        )
+        voxels[base + 2] = Math.round(
+          127.5 + (pixels[i + yNext]! - pixels[i + yPrev]!) * 0.5
+        )
+        voxels[base + 3] = Math.round(
+          127.5 + (pixels[i + zNext]! - pixels[i + zPrev]!) * 0.5
+        )
+        i++
+      }
     }
   }
   const map = new THREE.Data3DTexture(voxels, size, size, size)
@@ -48,32 +74,34 @@ function turbulence() {
   return map
 }
 
-function stars() {
+export function createStarField(size = 1536) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 1536
+  canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d')!
+  const scale = size / 1536
   let seed = 261
   const random = () => {
     seed = (1664525 * seed + 1013904223) >>> 0
     return seed / 4294967296
   }
   ctx.fillStyle = '#000'
-  ctx.fillRect(0, 0, 1536, 1536)
+  ctx.fillRect(0, 0, size, size)
   for (let i = 0; i < 3200; i++) {
-    const x = random() * 1536
-    const y = random() * 1536
-    const r = 0.54 + random() ** 10 * 1.14
+    const x = random() * size
+    const y = random() * size
+    const r = (0.54 + random() ** 10 * 1.14) * scale
     ctx.fillStyle = i % 4 === 0 ? '#ffd0a1' : '#cbe0ff'
     ctx.globalAlpha = 0.12 + random() ** 3 * 0.86
     ctx.fillRect(x, y, r, r)
     if (i % 297 !== 0) continue
-    const halo = ctx.createRadialGradient(x, y, 0, x, y, 7)
+    const radius = 7 * scale
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, radius)
     halo.addColorStop(0, '#ffffff')
     halo.addColorStop(0.13, '#9cc8ff61')
     halo.addColorStop(1, '#5589ee00')
     ctx.fillStyle = halo
-    ctx.fillRect(x - 7, y - 7, 14, 14)
-    ctx.fillRect(x - 6, y - 0.32, 12, 0.64)
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+    ctx.fillRect(x - 6 * scale, y - 0.32 * scale, 12 * scale, 0.64 * scale)
   }
   const map = new THREE.CanvasTexture(canvas)
   map.wrapS = map.wrapT = THREE.RepeatWrapping
@@ -118,15 +146,21 @@ function makeSky(
 export function createBlackHole(
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
-  sampleCount: number
+  sampleCount: number,
+  sharedStars?: THREE.Texture,
+  detailLevel: 0 | 1 | 2 = 2
 ) {
-  const field = stars()
+  const field = sharedStars ?? createStarField()
+  const ownsStars = sharedStars === undefined
   const noise = turbulence()
   const orbits = createOrbitTable()
   const sky = makeSky(field, noise, orbits)
   const clock = uniform(0)
   const samples = uniform(sampleCount, 'int')
+  const detailTier = uniform(detailLevel, 'int')
   const wakes = createGasWakes()
+  const wakeMin = uniform(wakes.boundsMin)
+  const wakeMax = uniform(wakes.boundsMax)
   // Resolve all gas in one bounded volume using the current scene depth.
   // Local exhaust and launch effects draw afterward against the same solids.
   const material = new THREE.MeshBasicNodeMaterial({
@@ -143,8 +177,11 @@ export function createBlackHole(
     orbits,
     noise,
     wakes.texture,
+    wakeMin,
+    wakeMax,
     clock,
-    samples
+    samples,
+    detailTier
   )
   const gas = new THREE.Mesh(
     new THREE.SphereGeometry(SHADOW_RADIUS * LENS_OUTER + 1, 48, 32),
@@ -155,8 +192,9 @@ export function createBlackHole(
   return {
     wakes,
     stars: field,
-    setSamples(count: number) {
+    setQuality(count: number, detail: 0 | 1 | 2) {
       samples.value = count
+      detailTier.value = detail
     },
     update(dt: number) {
       clock.value += dt
@@ -169,7 +207,7 @@ export function createBlackHole(
       wakes.texture.dispose()
       sky.material.dispose()
       sky.geometry.dispose()
-      field.dispose()
+      if (ownsStars) field.dispose()
       noise.dispose()
       orbits.dispose()
     },

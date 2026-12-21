@@ -1,17 +1,15 @@
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
 import {
   createContext,
   type PropsWithChildren,
   useCallback,
   useContext,
-  useEffect,
   useState,
 } from 'react'
-import { type Locale, locales } from './config'
-import en from './translations/en.json'
-import it from './translations/it.json'
+import type { Locale } from '@/lib/i18n/config'
+import en from '@/lib/i18n/translations/en.json'
+import it from '@/lib/i18n/translations/it.json'
 
 export type TranslationKey = keyof typeof en
 
@@ -24,58 +22,57 @@ const messages = {
 
 interface I18nContextValue {
   locale: Locale
-  setLocale: (l: Locale) => void
   t: (key: TranslationKey) => string
   unlocked: boolean
-  applyUnlock: () => Promise<void>
+  unlock: (code?: string) => Promise<UnlockResult>
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null)
 
-const LOCALE_PREFIX_RE = new RegExp(`^/(?:${locales.join('|')})(?=/|$)`)
+export type UnlockResult = 'success' | 'invalid' | 'limited' | 'error'
 
 export function I18nProvider({
   locale,
   children,
 }: PropsWithChildren<{ locale: Locale }>) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const [overrides, setOverrides] = useState<Partial<Translations>>({})
-  const [unlocked, setUnlocked] = useState(false)
+  const [overrides, setOverrides] = useState<Partial<Translations> | null>(null)
 
-  const fetchPrivate = useCallback(async (): Promise<boolean> => {
-    try {
-      const res = await fetch(`/api/translations/${locale}`, {
-        credentials: 'include',
-        cache: 'no-store',
-      })
-      if (!res.ok) return false
-      const data = (await res.json()) as Partial<Translations>
-      setOverrides(data)
-      setUnlocked(true)
-      return true
-    } catch {
-      return false
-    }
-  }, [locale])
-
-  // Every private override key belongs to the cockpit, but the provider wraps
-  // the landing too — and /api/translations is force-dynamic, so mounting it
-  // there burned one invocation per pageview on a guaranteed 401.
-  const onCockpit = pathname.endsWith('/cockpit')
-
-  useEffect(() => {
-    if (!onCockpit) return
-    void fetchPrivate()
-  }, [fetchPrivate, onCockpit])
-
-  const setLocale = (newLocale: Locale) => {
-    const newPath = pathname.replace(LOCALE_PREFIX_RE, `/${newLocale}`)
-    router.replace(newPath as `/${string}`)
-  }
+  // A launch without a code restores an existing HttpOnly session. Passive
+  // homepage views never request private translations.
+  const unlock = useCallback(
+    async (code?: string): Promise<UnlockResult> => {
+      try {
+        const signal = AbortSignal.timeout(12000)
+        if (code) {
+          const response = await fetch('/api/unlock', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: code }),
+            signal,
+          })
+          if (response.status === 401) return 'invalid'
+          if (response.status === 429) return 'limited'
+          if (!response.ok) return 'error'
+        }
+        const res = await fetch(`/api/translations/${locale}`, {
+          cache: 'no-store',
+          signal,
+        })
+        if (!res.ok) return 'error'
+        const data = await res.json()
+        if (!data || typeof data !== 'object' || Array.isArray(data))
+          return 'error'
+        setOverrides(data)
+        return 'success'
+      } catch {
+        return 'error'
+      }
+    },
+    [locale]
+  )
 
   const t = (key: TranslationKey) => {
-    const override = overrides[key]
+    const override = overrides?.[key]
     if (override !== undefined && override !== '') return override
     const v = messages[locale][key]
     if (process.env.NODE_ENV !== 'production' && v === undefined) {
@@ -84,12 +81,8 @@ export function I18nProvider({
     return v ?? key
   }
 
-  const applyUnlock = useCallback(async () => {
-    await fetchPrivate()
-  }, [fetchPrivate])
-
   return (
-    <I18nContext value={{ locale, setLocale, t, unlocked, applyUnlock }}>
+    <I18nContext value={{ locale, t, unlocked: overrides !== null, unlock }}>
       {children}
     </I18nContext>
   )
@@ -106,8 +99,8 @@ export function useT() {
 }
 
 export function useUnlock() {
-  const { unlocked, applyUnlock } = useI18n()
-  return { unlocked, applyUnlock }
+  const { unlocked, unlock } = useI18n()
+  return { unlocked, unlock }
 }
 
 export type { Locale }

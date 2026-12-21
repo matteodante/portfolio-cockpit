@@ -272,7 +272,7 @@ export default function MarketingPageContent({
               }
             </Link>
           ))}
-        <Link href={`/${locale}/cockpit`} prefetch={false}>
+        <Link href={`/${locale}#play`} prefetch={false}>
           {locale === 'it' ? 'Gioca al mio CV' : 'Play my CV'}
         </Link>
         <Link href={PRIVACY_PATHS[locale]}>Privacy</Link>

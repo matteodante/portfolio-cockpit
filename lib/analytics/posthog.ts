@@ -5,14 +5,14 @@ import { stripEventUrls } from '@/lib/analytics/posthog-url'
 
 /**
  * Product analytics (PostHog, EU cloud), only after "Accept analytics" in the
- * cookie panel, on the same pages as Google Analytics (never the cockpit).
+ * cookie panel, on the same pages as Google Analytics.
  * Nothing of PostHog loads before that answer; "Reject" afterwards stops it
- * and forgets this browser's analytics id. Same setup as DroneClean:
+ * and forgets this browser's analytics id.
  *
  * - NEXT_PUBLIC_POSTHOG_KEY (public, read at build time). Without it there is
  *   no PostHog code at all.
  * - Events go to this site's own /ingest (app/ingest), passed on without the
- *   visitor's cookies, so the course session never leaves the site.
+ *   visitor's cookies, including the CV access cookie.
  * - Page views and our named events under a random browser id, never tied to
  *   a signed-in identity (no `identify`). No autocapture, recordings, surveys or
  *   flags; addresses lose their query strings.

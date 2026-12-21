@@ -34,12 +34,13 @@ export function observeBrandsWall(scene: HTMLElement) {
     })
   }
   const onScroll = () => {
+    if (!visible || document.hidden) return
     const now = performance.now()
     const distance = Math.abs(window.scrollY - lastY)
     const elapsed = Math.max(16, Math.min(64, now - lastScroll))
     lastY = window.scrollY
     lastScroll = now
-    if (!visible || document.hidden || distance === 0) return
+    if (distance === 0) return
     gsap.to(motion, {
       rate: 1 + Math.min(1.25, (distance / elapsed) * 0.4),
       duration: 0.16,

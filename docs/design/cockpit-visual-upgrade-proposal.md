@@ -5,9 +5,8 @@
 in anteprima locale.** L'owner ha confermato illuminazione globale e particelle
 come priorità, con prestazioni adatte anche a dispositivi meno potenti; iPhone 16
 è un riferimento mobile indicativo, non il minimo hardware certificato.
-Il buco nero rimane protetto. Le sezioni seguenti conservano lo studio iniziale;
-risultato, misure e limiti sono in
-[cockpit-visual-upgrade-validation.md](cockpit-visual-upgrade-validation.md).
+Documento storico della proposta approvata. Il comportamento attuale
+è descritto in [ARCHITECTURE.md](../../ARCHITECTURE.md).
 
 ## Raccomandazione
 
@@ -126,45 +125,6 @@ dimostra una resa identica. Il confronto deve controllare anche queste
 interazioni e scartare gli interventi che alterano il carattere approvato.
 Nessun nuovo compositing separato viene proposto senza evidenza del bisogno.
 
-## Baseline locale di produzione
-
-Build eseguita e avviata con `bun run build` e `bun run start --port 3001`.
-Hardware rilevato: Apple M4, GPU 10 core, monitor QHD configurato a 144 Hz.
-Browser: Chromium 153, ANGLE Metal Apple M4, pagina visibile, DPR 1.
-Il sistema riportava i monitor in sleep: questi sono intervalli del
-browser, non una misura di presentazione fisica del pannello.
-
-| Scenario | Campione | Frame p50 / p95 | Chiamate disegno medie / p95 |
-| --- | --- | --- | --- |
-| 1440×900, volo fermo | 8 s, 1.152 frame | 6,9 / 7,1 ms | 61,8 / 65 |
-| 1440×900, tasto W | 3 s, 432 frame | 6,9 / 7,4 ms | 127,8 / 160 |
-| 2560×1440, volo fermo | 8 s, 737 frame | 13,2 / 14,7 ms | 61,8 / 65 |
-| 390×844, viewport sul Mac | 8 s, 1.152 frame | 6,9 / 7,2 ms | 54,8 / 57 |
-
-Nessun intervallo oltre 33,4 ms in questi campioni brevi. Il conteggio
-include tutti i draw WebGL intercettati, anche postprocessing e cubemap;
-non è tempo GPU. La propulsione cambia anche la posizione/culling: la
-differenza non è una misura isolata del costo delle sole particelle.
-Il campione QHD suggerisce sensibilità alla quantità di pixel, non prova
-da solo quale passata sia il collo di bottiglia.
-
-Dati integrali: [baseline.json](cockpit-study/baseline.json).
-Acquisizioni: [desktop](cockpit-study/desktop-before.png),
-[scena senza UI](cockpit-study/desktop-scene.png),
-[viewport mobile](cockpit-study/mobile-before.png).
-Script diagnostico locale:
-`.impeccable/tmp/cockpit-study/capture.js`, eseguito attraverso il wrapper
-Playwright `run-code --filename`; dati temporanei in
-`output/playwright/cockpit-study/`. La prima cattura non aveva restituito
-i dati al chiamante; il campione riportato è quello successivo salvato
-esplicitamente in `window.__cockpitBaseline` e letto con `eval`.
-
-`?quality=high` seleziona solo il preset iniziale: l'adattamento resta
-attivo. Non è stato esposto il preset runtime; non considerare questi
-campioni un benchmark bloccato a qualità costante. Safari, DPR 2/3,
-mobile reale, riscaldamento prolungato e dock non sono coperti dai tempi
-riportati. Il guadagno della proposta non è ancora misurato.
-
 ## File coinvolti e ordine di lavoro
 
 | Ordine | Intervento | File principali |
@@ -200,19 +160,3 @@ motion blur è necessario per questa direzione.
 - Test comportamentali solo dove cambiano logiche; `bun run check`, build
   e controlli statici di design. Lo studio corrente non certifica nuove
   funzioni o prestazioni.
-
-## Verifiche dello studio
-
-`bun run check` passato: Biome/TypeScript e 42 test. Build di produzione
-passata, con warning preesistente NFT tracing lungo il caricamento dei
-file cifrati. In locale il 401 delle traduzioni private e il 404 degli
-script Vercel non costituiscono errori del rendering 3D.
-
-La pagina di proposta è stata ispezionata su desktop e mobile; il confronto
-e lo stato di avvicinamento sono controlli del mockup, non modifiche al
-gioco. Biome sulla pagina e sul JSON passato. Il detector Impeccable
-segnala il frame screenshot senza padding e l'alias font `Space`, più
-advisory sui toni e misure della pagina di studio: il bordo contiene
-intenzionalmente un'immagine a piena area, e `Space` carica il file reale
-Space Grotesk. Non sono stati cambiati i token o `DESIGN.md` per far
-passare il mockup come sistema visivo già approvato.

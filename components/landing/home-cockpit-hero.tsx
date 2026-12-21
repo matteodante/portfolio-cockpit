@@ -4,19 +4,24 @@ import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
-  type MouseEvent,
+  type FormEvent,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from 'react'
+import {
+  downloadModel,
+  resetDownloads,
+} from '@/components/cockpit/scene/player/model-download'
+import { cvPdfPath } from '@/lib/constants/site'
+import { type UnlockResult, useT, useUnlock } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n/config'
 
-const HomeCockpitStage = dynamic(
-  () => import('@/components/landing/home-cockpit-stage'),
-  { ssr: false }
-)
+const CockpitApp = dynamic(() => import('@/components/cockpit/cockpit-app'), {
+  ssr: false,
+})
 
 type HomeCockpitHeroProps = {
   locale: Locale
@@ -60,26 +65,17 @@ function PlayIcon() {
   )
 }
 
-function DownArrow({
-  className,
-  compact = false,
-}: {
-  className?: string
-  compact?: boolean
-}) {
+function DownArrow() {
   return (
     <svg
-      className={className}
-      width={compact ? 15 : 16}
-      height={compact ? 15 : 22}
-      viewBox={compact ? '0 0 16 16' : '0 0 16 22'}
+      width="16"
+      height="22"
+      viewBox="0 0 16 22"
       fill="none"
       aria-hidden="true"
     >
       <path
-        d={
-          compact ? 'M8 2.5v11m-4.5-4.5L8 13.5l4.5-4.5' : 'M8 2v17m-5-5 5 5 5-5'
-        }
+        d="M8 2v17m-5-5 5 5 5-5"
         stroke="currentColor"
         strokeWidth="1.5"
         strokeLinecap="round"
@@ -94,21 +90,34 @@ export default function HomeCockpitHero({
   copy,
 }: HomeCockpitHeroProps) {
   const sectionRef = useRef<HTMLElement>(null)
-  const playLinkRef = useRef<HTMLAnchorElement>(null)
+  const t = useT()
+  const { unlocked, unlock } = useUnlock()
+  const playRef = useRef<HTMLButtonElement>(null)
+  const codeRef = useRef<HTMLInputElement>(null)
+  const [verification, setVerification] = useState<
+    UnlockResult | 'pending' | null
+  >(null)
+  const checking = verification === 'pending'
+  const error = checking || verification === 'success' ? null : verification
   const playingRef = useRef(false)
+  const sessionChecked = useRef(false)
   const inViewRef = useRef(true)
   const motionPausedRef = useRef(false)
   const [mountScene, setMountScene] = useState(false)
-  const [stageMounted, setStageMounted] = useState(false)
+  const [flightReady, setFlightReady] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [inView, setInView] = useState(true)
   const [motionPaused, setMotionPaused] = useState(false)
   const [sceneReady, setSceneReady] = useState(false)
   const [sceneUnavailable, setSceneUnavailable] = useState(false)
 
-  useEffect(() => {
-    playingRef.current = playing
-  }, [playing])
+  const cancelRef = useRef<HTMLButtonElement>(null)
+
+  // Fetch in parallel with the Three.js chunk. The ship is only needed on Play.
+  const mountPilot = useCallback(() => {
+    void downloadModel('astronaut')
+    setMountScene(true)
+  }, [])
 
   useEffect(() => {
     const el = sectionRef.current
@@ -182,7 +191,7 @@ export default function HomeCockpitHero({
       ) {
         return
       }
-      setMountScene(true)
+      mountPilot()
     }
 
     const scheduleMount = (delayMs: number) => {
@@ -240,79 +249,98 @@ export default function HomeCockpitHero({
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [mountScene, sceneUnavailable])
+  }, [mountPilot, mountScene, sceneUnavailable])
 
   const handleExit = useCallback(() => {
+    playingRef.current = false
     setPlaying(false)
+    setFlightReady(false)
     requestAnimationFrame(() => {
-      playLinkRef.current?.focus({ preventScroll: true })
+      playRef.current?.focus({ preventScroll: true })
     })
   }, [])
 
   useEffect(() => {
-    if (!playing || stageMounted) return
+    if (!playing || flightReady) return
+    cancelRef.current?.focus({ preventScroll: true })
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.repeat) handleExit()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [playing, stageMounted, handleExit])
+  }, [playing, flightReady, handleExit])
 
   const handlePlayWarm = useCallback(() => {
     if (mountScene || sceneUnavailable) return
     if (!isAutoMountAllowed(motionPausedRef.current)) return
-    setMountScene(true)
-  }, [mountScene, sceneUnavailable])
+    mountPilot()
+  }, [mountPilot, mountScene, sceneUnavailable])
 
   const handlePlayPointerEnter = useCallback(
-    (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    (event: ReactPointerEvent<HTMLButtonElement>) => {
       if (event.pointerType === 'touch') return
       handlePlayWarm()
     },
     [handlePlayWarm]
   )
 
-  const handlePlayClick = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      if (
-        sceneUnavailable ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
+  async function handlePlay(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (checking) return
+    const code = codeRef.current?.value
+    if (!unlocked && code) {
+      setVerification('pending')
+      const result = await unlock(code)
+      setVerification(result)
+      if (result !== 'success') {
+        codeRef.current?.select()
         return
       }
-      event.preventDefault()
-      setMountScene(true)
-      setPlaying(true)
-    },
-    [sceneUnavailable]
-  )
+    } else if (!(unlocked || sessionChecked.current)) {
+      sessionChecked.current = true
+      void unlock()
+    }
+    mountPilot()
+    void downloadModel('ship')
+    setSceneUnavailable(false)
+    playingRef.current = true
+    setPlaying(true)
+  }
 
-  const handleStageMounted = useCallback(() => {
-    setStageMounted(true)
-  }, [])
-
-  const handleReady = useCallback(() => {
+  const handleReady = useCallback((flight: boolean) => {
     setSceneReady(true)
+    if (flight && playingRef.current) setFlightReady(true)
   }, [])
 
   const handleUnavailable = useCallback(() => {
+    resetDownloads()
     const wasPlaying = playingRef.current
+    playingRef.current = false
     setSceneReady(false)
-    setStageMounted(false)
+    setFlightReady(false)
     setSceneUnavailable(true)
     setPlaying(false)
     if (wasPlaying) {
       requestAnimationFrame(() => {
-        playLinkRef.current?.focus({ preventScroll: true })
+        playRef.current?.focus({ preventScroll: true })
       })
     }
   }, [])
 
+  useEffect(() => {
+    if (!playing || flightReady) return
+    const timeout = window.setTimeout(handleUnavailable, 45000)
+    return () => window.clearTimeout(timeout)
+  }, [playing, flightReady, handleUnavailable])
+
   const showLiveScene = sceneReady && !sceneUnavailable
+  const lead = (() => {
+    if (checking) return t('home.playHero.checking')
+    if (error) return t(`cockpit.intro.unlock.${error}`)
+    if (sceneUnavailable) return t('cockpit.flight.unavailable')
+    if (unlocked) return t('cockpit.intro.unlock.success')
+    return copy.lead
+  })()
 
   return (
     <section
@@ -369,22 +397,25 @@ export default function HomeCockpitHero({
               : 'play-hero-stage'
           }
         >
-          <HomeCockpitStage
+          <CockpitApp
             locale={locale}
-            onMounted={handleStageMounted}
-            embedded={{
-              playing,
-              inView,
-              motionPaused,
-              onExit: handleExit,
-              onReady: handleReady,
-              onUnavailable: handleUnavailable,
-            }}
+            playing={playing}
+            flightReady={flightReady}
+            inView={inView}
+            motionPaused={motionPaused}
+            onExit={handleExit}
+            onReady={handleReady}
+            onUnavailable={handleUnavailable}
           />
-          {playing && !stageMounted && (
+          {playing && !flightReady && (
             <div className="play-hero-booting" data-viewport-lock>
+              <div role="status" className="play-loading">
+                <span className="play-loading-orbit" aria-hidden="true" />
+                {t('home.playHero.loading')}
+              </div>
               <button
                 type="button"
+                ref={cancelRef}
                 className="play-hero-booting-exit"
                 onClick={handleExit}
               >
@@ -410,29 +441,85 @@ export default function HomeCockpitHero({
                 </strong>
               </h1>
               <p className="play-hero-role">{copy.role}</p>
-              <p className="play-hero-lead">{copy.lead}</p>
-              <div className="play-hero-actions">
-                <Link
-                  ref={playLinkRef}
-                  href={`/${locale}/cockpit`}
+              <p className="play-hero-lead" id="play-lead" role="status">
+                {lead}
+              </p>
+              <form
+                className="play-hero-actions"
+                onSubmit={handlePlay}
+                aria-busy={checking}
+                autoComplete="off"
+              >
+                <button
+                  ref={playRef}
+                  type="submit"
                   className="play-hero-cta"
-                  prefetch={false}
                   onPointerEnter={handlePlayPointerEnter}
                   onFocus={handlePlayWarm}
-                  onClick={handlePlayClick}
+                  aria-disabled={checking}
                 >
                   <PlayIcon />
-                  <span>{copy.cta}</span>
+                  <span>
+                    {sceneUnavailable ? t('home.playHero.retry') : copy.cta}
+                  </span>
+                </button>
+                {!unlocked && (
+                  <label className="play-code">
+                    <svg
+                      width="16"
+                      height="18"
+                      viewBox="0 0 16 18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="7" width="12" height="10" rx="2" />
+                      <path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M8 10.5v3" />
+                    </svg>
+                    <input
+                      ref={codeRef}
+                      type="password"
+                      maxLength={256}
+                      autoComplete="off"
+                      enterKeyHint="go"
+                      placeholder={t('cockpit.intro.unlock.placeholder')}
+                      aria-label={t('cockpit.intro.unlock.label')}
+                      aria-describedby="play-lead"
+                      aria-invalid={Boolean(error)}
+                      readOnly={checking}
+                      onChange={() => setVerification(null)}
+                    />
+                  </label>
+                )}
+              </form>
+              {sceneUnavailable && (
+                <Link
+                  className="play-download"
+                  prefetch={false}
+                  href={cvPdfPath(locale, unlocked) as `/${string}`}
+                  download
+                >
+                  {t('cockpit.mobile.downloadCv')}
                 </Link>
-                <Link href="#intro" className="play-hero-scroll-inline">
-                  <span>{copy.scroll}</span>
-                  <DownArrow compact />
+              )}
+              <noscript>
+                <Link
+                  className="play-hero-cta"
+                  href={cvPdfPath(locale, false) as `/${string}`}
+                  download
+                >
+                  {t('cockpit.mobile.downloadCv')}
                 </Link>
-              </div>
+              </noscript>
             </div>
-            <Link href="#intro" className="play-hero-scroll">
+            <Link
+              href="#intro"
+              className="play-hero-scroll"
+              aria-label={copy.scroll}
+            >
               <span className="play-hero-scroll-label">{copy.scroll}</span>
-              <DownArrow className="play-hero-scroll-icon" />
+              <DownArrow />
             </Link>
           </div>
         </>

@@ -5,7 +5,12 @@ node_modules
 !.env.example
 private-src
 .private-notes
-.impeccable/review
-.impeccable/mocks
+.impeccable
+.github
+docs
+preview
+assets/portrait-options
+assets/work-video
+/*.md
 coverage
 output

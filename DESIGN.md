@@ -194,7 +194,7 @@ Components (22): Buttons, Service booking dialog, Commercial FAQ, Optional analy
 Map: docs/design/hero-ui-glitch.md
 Map: docs/design/identity-glitch.md
 Map: public/landing-v2/piuudito/
-Map: docs/design/cockpit-visual-upgrade-validation.md
+Map: components/landing/home-cockpit-hero.tsx
 Map: docs/seo/measurement-plan.md
 Map: docs/design/brand-wall.md
 Map: public/landing-v2/identity/astronaut.webp

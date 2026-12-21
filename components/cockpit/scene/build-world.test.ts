@@ -25,15 +25,26 @@ function createDeferred<T>(): Deferred<T> {
 let nextRendererDeferred: Deferred<unknown> | null = null
 let capturedIsAborted: (() => boolean) | undefined
 let capturedOnDeviceLost: (() => void) | undefined
+let capturedDeferWorld: boolean | undefined
 let capturedPlanetLabels: Record<CockpitSectionId, string> | null = null
+let planetsCreated = 0
 let planetsDisposed = 0
 let backdropThrows = false
+let backdropEnsureThrows = false
+let backdropEnsureCalls = 0
+let astronautReducedMotion = false
+let pilotReady = false
+let shipReady = false
+let capturedOnAstronautLoaded: ((hasModel: boolean) => void) | undefined
+let rafCallbacks: FrameRequestCallback[] = []
 
 mock.module('@/components/cockpit/scene/three/renderer', () => ({
   createRenderer: (opts: {
+    deferWorld?: boolean
     isAborted?: () => boolean
     onDeviceLost?: () => void
   }) => {
+    capturedDeferWorld = opts.deferWorld
     capturedIsAborted = opts.isAborted
     capturedOnDeviceLost = opts.onDeviceLost
     return nextRendererDeferred?.promise
@@ -45,6 +56,7 @@ mock.module('@/components/cockpit/scene/three/planets', () => ({
     _scene: THREE.Scene,
     opts: { labels: Record<CockpitSectionId, string> }
   ) => {
+    planetsCreated += 1
     capturedPlanetLabels = { ...opts.labels }
     return {
       planets: [],
@@ -63,9 +75,13 @@ mock.module('@/components/cockpit/scene/three/backdrop-text', () => ({
   createBackdropText: () => {
     if (backdropThrows) throw new Error('PMREM failed')
     return {
-      mesh: new THREE.Mesh(),
+      mesh: null,
       light: new THREE.PointLight(),
       environment: new THREE.Texture(),
+      ensureMesh: () => {
+        backdropEnsureCalls += 1
+        if (backdropEnsureThrows) throw new Error('Backdrop mesh failed')
+      },
       update: () => undefined,
       dispose: () => undefined,
     }
@@ -73,15 +89,34 @@ mock.module('@/components/cockpit/scene/three/backdrop-text', () => ({
 }))
 
 mock.module('@/components/cockpit/scene/player/astronaut', () => ({
-  createAstronaut: () => ({
-    boardingAnchor: null,
-    readyToBoard: false,
-    reducedMotion: false,
-    update: () => undefined,
-    reset: () => undefined,
-    impact: () => undefined,
-    dispose: () => undefined,
-  }),
+  createAstronaut: (
+    _scene: THREE.Scene,
+    _env: THREE.Texture,
+    _library: unknown,
+    _volume: THREE.Data3DTexture,
+    onLoaded: (hasModel: boolean) => void
+  ) => {
+    capturedOnAstronautLoaded = (ok) => {
+      if (pilotReady) shipReady = ok
+      else pilotReady = ok
+      onLoaded(ok)
+    }
+    return {
+      boardingAnchor: undefined,
+      loadShip: () => undefined,
+      get pilotReady() {
+        return pilotReady
+      },
+      get readyToBoard() {
+        return pilotReady && shipReady
+      },
+      reducedMotion: astronautReducedMotion,
+      update: () => undefined,
+      reset: () => undefined,
+      impact: () => undefined,
+      dispose: () => undefined,
+    }
+  },
 }))
 
 const { buildWorld } = await import('@/components/cockpit/scene/build-world')
@@ -92,26 +127,80 @@ const flushMicrotasks = async () => {
   await Promise.resolve()
 }
 
-const makeFakeRendererBundle = () => {
+const makeFakeRendererBundle = (
+  backend: 'webgpu' | 'webgl' = 'webgpu',
+  compileDeferred?: Deferred<void>
+) => {
   let disposed = 0
+  let worldEnsured = 0
+  let compileCalls = 0
+  let standbyRenders = 0
+  let gameRenders = 0
+  let wakeClears = 0
+  let wakeDisturbs = 0
+  const qualityUpdates: string[] = []
   return {
     get disposedCount() {
       return disposed
     },
+    get worldEnsuredCount() {
+      return worldEnsured
+    },
+    get compileCount() {
+      return compileCalls
+    },
+    get standbyRenderCount() {
+      return standbyRenders
+    },
+    get gameRenderCount() {
+      return gameRenders
+    },
+    get wakeClearCount() {
+      return wakeClears
+    },
+    get wakeDisturbCount() {
+      return wakeDisturbs
+    },
+    qualityUpdates,
     bundle: {
       renderer: {
         domElement: {
+          style: {},
           addEventListener: () => undefined,
           removeEventListener: () => undefined,
         },
+        render: () => {
+          standbyRenders += 1
+        },
       } as unknown as THREE.WebGPURenderer,
-      pipeline: {} as unknown as THREE.RenderPipeline,
-      backend: 'webgpu' as const,
-      wakes: { clear: () => undefined, disturb: () => undefined },
+      backend,
+      wakes: {
+        clear: () => {
+          wakeClears += 1
+        },
+        disturb: () => {
+          wakeDisturbs += 1
+        },
+      },
       stars: new THREE.Texture(),
-      setQuality: () => undefined,
+      ensureWorld: () => {
+        worldEnsured += 1
+      },
+      ...(compileDeferred
+        ? {
+            compileWorld: () => {
+              compileCalls += 1
+              return compileDeferred.promise
+            },
+          }
+        : {}),
+      setQuality: (q: { preset: string }) => {
+        qualityUpdates.push(q.preset)
+      },
       setSize: () => undefined,
-      render: () => undefined,
+      render: () => {
+        gameRenders += 1
+      },
       dispose: () => {
         disposed += 1
       },
@@ -130,7 +219,14 @@ const makeLabels = (prefix: string): Record<CockpitSectionId, string> => ({
 
 const makeArgs = (
   labelsRef: RefObject<Record<CockpitSectionId, string>>,
-  onUnavailable: () => void
+  onUnavailable: () => void,
+  overrides?: {
+    startedRef?: RefObject<boolean>
+    startedEpochRef?: RefObject<number>
+    suspendedRef?: RefObject<boolean>
+    onReady?: (flight: boolean) => void
+    wake?: RefObject<(() => void) | null>
+  }
 ) => ({
   mount: {
     clientWidth: 1280,
@@ -139,13 +235,17 @@ const makeArgs = (
   } as unknown as HTMLDivElement,
   sections: [] as readonly PlanetSection[],
   labelsRef,
-  startedRef: { current: false },
-  suspendedRef: { current: false },
+  startedRef: overrides?.startedRef ?? { current: true },
+  ...(overrides?.startedEpochRef
+    ? { startedEpochRef: overrides.startedEpochRef }
+    : {}),
+  suspendedRef: overrides?.suspendedRef ?? { current: false },
   handlersRef: {
     current: {
       onNearChange: () => undefined,
       onDockRequest: () => undefined,
       onUnavailable,
+      ...(overrides?.onReady ? { onReady: overrides.onReady } : {}),
     },
   },
   refs: {
@@ -155,6 +255,7 @@ const makeArgs = (
     thrusters: { current: null },
     planets: { current: null },
     locked: { current: null },
+    ...(overrides?.wake ? { wake: overrides.wake } : {}),
   },
 })
 
@@ -169,9 +270,18 @@ beforeEach(() => {
   nextRendererDeferred = createDeferred()
   capturedIsAborted = undefined
   capturedOnDeviceLost = undefined
+  capturedDeferWorld = undefined
   capturedPlanetLabels = null
+  planetsCreated = 0
   planetsDisposed = 0
   backdropThrows = false
+  backdropEnsureThrows = false
+  backdropEnsureCalls = 0
+  astronautReducedMotion = false
+  pilotReady = false
+  shipReady = false
+  capturedOnAstronautLoaded = undefined
+  rafCallbacks = []
 
   console.error = () => undefined
   Object.defineProperty(globalThis, 'window', {
@@ -204,7 +314,10 @@ beforeEach(() => {
       }
     },
   })
-  globalThis.requestAnimationFrame = () => 1
+  globalThis.requestAnimationFrame = (cb) => {
+    rafCallbacks.push(cb)
+    return rafCallbacks.length
+  }
   globalThis.cancelAnimationFrame = () => undefined
 })
 
@@ -269,8 +382,24 @@ describe('buildWorld async lifecycle', () => {
   test('partial boot failure disposes already-created resources and calls onUnavailable', async () => {
     let unavailable = 0
     backdropThrows = true
-    const fake = makeFakeRendererBundle()
+    const fakeEarly = makeFakeRendererBundle()
     const labelsRef = { current: makeLabels('en') }
+
+    const cleanupEarly = buildWorld(
+      makeArgs(labelsRef, () => {
+        unavailable += 1
+      })
+    )
+    nextRendererDeferred?.resolve(fakeEarly.bundle)
+    await flushMicrotasks()
+    expect(fakeEarly.disposedCount).toBe(1)
+    expect(unavailable).toBe(1)
+    cleanupEarly()
+
+    backdropThrows = false
+    backdropEnsureThrows = true
+    nextRendererDeferred = createDeferred()
+    const fake = makeFakeRendererBundle()
 
     const cleanup = buildWorld(
       makeArgs(labelsRef, () => {
@@ -283,7 +412,7 @@ describe('buildWorld async lifecycle', () => {
 
     expect(fake.disposedCount).toBe(1)
     expect(planetsDisposed).toBe(1)
-    expect(unavailable).toBe(1)
+    expect(unavailable).toBe(2)
 
     cleanup()
     expect(fake.disposedCount).toBe(1)
@@ -315,5 +444,371 @@ describe('buildWorld async lifecycle', () => {
 
     cleanup()
     expect(fake.disposedCount).toBe(1)
+  })
+
+  test('home standby defers gameplay world until launch and keeps reduced-motion static', async () => {
+    ;(document as unknown as { hidden: boolean }).hidden = false
+    astronautReducedMotion = true
+    let unavailable = 0
+    const readyEvents: boolean[] = []
+    const fake = makeFakeRendererBundle()
+    const labelsRef = { current: makeLabels('en') }
+    const startedRef = { current: false }
+    const wake: RefObject<(() => void) | null> = { current: null }
+
+    const cleanup = buildWorld(
+      makeArgs(
+        labelsRef,
+        () => {
+          unavailable += 1
+        },
+        {
+          startedRef,
+          onReady: (flight) => {
+            readyEvents.push(flight)
+          },
+          wake,
+        }
+      )
+    )
+
+    nextRendererDeferred?.resolve(fake.bundle)
+    await flushMicrotasks()
+
+    expect(capturedDeferWorld).toBe(true)
+    expect(planetsCreated).toBe(0)
+    expect(fake.worldEnsuredCount).toBe(0)
+    expect(backdropEnsureCalls).toBe(0)
+    expect(rafCallbacks).toHaveLength(1)
+
+    // Before the astronaut GLB finishes loading, the standby loop stops instead of spinning RAF.
+    rafCallbacks.shift()?.(16)
+    expect(rafCallbacks).toHaveLength(0)
+    expect(fake.standbyRenderCount).toBe(0)
+    expect(readyEvents).toEqual([])
+
+    // GLB completion wakes the loop once; reduced-motion renders one static frame and stops.
+    capturedOnAstronautLoaded?.(true)
+    expect(rafCallbacks).toHaveLength(1)
+    rafCallbacks.shift()?.(32)
+    expect(fake.standbyRenderCount).toBe(1)
+    expect(fake.gameRenderCount).toBe(0)
+    expect(readyEvents).toEqual([false])
+    expect(rafCallbacks).toHaveLength(0)
+    expect(planetsCreated).toBe(0)
+
+    // Launching gameplay lazily builds planets, Gargantua and backdrop meshes using latest labels.
+    labelsRef.current = makeLabels('it')
+    startedRef.current = true
+    wake.current?.()
+    expect(rafCallbacks).toHaveLength(1)
+    rafCallbacks.shift()?.(48)
+
+    expect(planetsCreated).toBe(1)
+    expect(capturedPlanetLabels?.about).toBe('it-about')
+    expect(fake.worldEnsuredCount).toBe(1)
+    expect(backdropEnsureCalls).toBe(1)
+    expect(fake.gameRenderCount).toBe(0)
+    expect(readyEvents).toEqual([false])
+    expect(rafCallbacks).toHaveLength(0)
+    capturedOnAstronautLoaded?.(true)
+    rafCallbacks.shift()?.(50)
+    expect(readyEvents).toEqual([false, true])
+    expect(fake.gameRenderCount).toBe(1)
+    expect(fake.wakeClearCount).toBe(1)
+    expect(unavailable).toBe(0)
+
+    // On a 60Hz tick right after launch (player outside the disk), wakes stay throttled.
+    rafCallbacks.shift()?.(64)
+    expect(fake.gameRenderCount).toBe(2)
+    expect(fake.wakeClearCount).toBe(1)
+
+    // After 1/30s (34ms), asteroid wakes refresh.
+    rafCallbacks.shift()?.(98)
+    expect(fake.gameRenderCount).toBe(3)
+    expect(fake.wakeClearCount).toBe(2)
+
+    cleanup()
+    expect(fake.disposedCount).toBe(1)
+    expect(planetsDisposed).toBe(1)
+  })
+
+  test('same-frame exit and relaunch re-emits onReady(true) and suspended stops RAF cleanly', async () => {
+    ;(document as unknown as { hidden: boolean }).hidden = false
+    let unavailable = 0
+    const readyEvents: boolean[] = []
+    const fake = makeFakeRendererBundle()
+    const labelsRef = { current: makeLabels('en') }
+    const startedRef = { current: true }
+    const startedEpochRef = { current: 0 }
+    const suspendedRef = { current: false }
+    const wake: RefObject<(() => void) | null> = { current: null }
+
+    const cleanup = buildWorld(
+      makeArgs(
+        labelsRef,
+        () => {
+          unavailable += 1
+        },
+        {
+          startedRef,
+          startedEpochRef,
+          suspendedRef,
+          onReady: (flight) => {
+            readyEvents.push(flight)
+          },
+          wake,
+        }
+      )
+    )
+
+    nextRendererDeferred?.resolve(fake.bundle)
+    await flushMicrotasks()
+
+    // Both GLBs load before first flight frame.
+    capturedOnAstronautLoaded?.(true)
+    capturedOnAstronautLoaded?.(true)
+    rafCallbacks.shift()?.(16)
+    expect(readyEvents).toEqual([true])
+    expect(rafCallbacks).toHaveLength(1)
+
+    // Simulate menu pause: loop stops scheduling RAF.
+    suspendedRef.current = true
+    rafCallbacks.shift()?.(32)
+    expect(rafCallbacks).toHaveLength(0)
+
+    // Simulate same-frame exit -> relaunch while paused/before RAF runs.
+    suspendedRef.current = false
+    startedEpochRef.current += 2
+    wake.current?.()
+    expect(rafCallbacks).toHaveLength(1)
+    rafCallbacks.shift()?.(48)
+    expect(readyEvents).toEqual([true, true])
+    expect(unavailable).toBe(0)
+
+    cleanup()
+    expect(fake.disposedCount).toBe(1)
+  })
+
+  test('GLB load failure disposes scene and calls onUnavailable once', async () => {
+    ;(document as unknown as { hidden: boolean }).hidden = false
+    let unavailable = 0
+    const fake = makeFakeRendererBundle()
+    const labelsRef = { current: makeLabels('en') }
+
+    const cleanup = buildWorld(
+      makeArgs(labelsRef, () => {
+        unavailable += 1
+      })
+    )
+
+    nextRendererDeferred?.resolve(fake.bundle)
+    await flushMicrotasks()
+
+    capturedOnAstronautLoaded?.(false)
+    expect(unavailable).toBe(1)
+    expect(fake.disposedCount).toBe(1)
+    expect(planetsDisposed).toBe(1)
+
+    // A second late failure does not double-fire onUnavailable.
+    capturedOnAstronautLoaded?.(false)
+    expect(unavailable).toBe(1)
+    cleanup()
+  })
+
+  test('WebGL2 fallback steps down initial high preset to mid unless overridden', async () => {
+    const fake = makeFakeRendererBundle('webgl')
+    const labelsRef = { current: makeLabels('en') }
+    const args = makeArgs(labelsRef, () => undefined)
+
+    const cleanup = buildWorld(args)
+    nextRendererDeferred?.resolve(fake.bundle)
+    await flushMicrotasks()
+
+    expect(fake.qualityUpdates).toEqual(['mid'])
+    expect(args.mount.dataset.quality).toBe('mid')
+    expect(args.mount.dataset.backend).toBe('webgl')
+    cleanup()
+  })
+
+  test('parallel precompilation runs once before first flight render without concurrent RAF and skips on re-entry', async () => {
+    ;(document as unknown as { hidden: boolean }).hidden = false
+    const compileDeferred = createDeferred<void>()
+    const fake = makeFakeRendererBundle('webgl', compileDeferred)
+    const labelsRef = { current: makeLabels('en') }
+    const startedRef = { current: true }
+    const startedEpochRef = { current: 0 }
+    const wake: RefObject<(() => void) | null> = { current: null }
+    const readyEvents: boolean[] = []
+    let unavailable = 0
+
+    const cleanup = buildWorld(
+      makeArgs(
+        labelsRef,
+        () => {
+          unavailable += 1
+        },
+        {
+          startedRef,
+          startedEpochRef,
+          onReady: (flight) => {
+            readyEvents.push(flight)
+          },
+          wake,
+        }
+      )
+    )
+
+    nextRendererDeferred?.resolve(fake.bundle)
+    await flushMicrotasks()
+
+    capturedOnAstronautLoaded?.(true)
+    capturedOnAstronautLoaded?.(true)
+    rafCallbacks.shift()?.(16)
+
+    // Precompilation starts after both GLBs are ready; no render or RAF runs concurrently.
+    expect(fake.compileCount).toBe(1)
+    expect(fake.gameRenderCount).toBe(0)
+    expect(readyEvents).toEqual([])
+    expect(rafCallbacks).toHaveLength(0)
+
+    // External wake calls while compiling do not schedule a concurrent frame.
+    wake.current?.()
+    expect(rafCallbacks).toHaveLength(0)
+
+    compileDeferred.resolve(undefined)
+    await flushMicrotasks()
+    expect(rafCallbacks).toHaveLength(1)
+    expect(readyEvents).toEqual([])
+
+    // First real flight frame draws and emits onReady(true).
+    rafCallbacks.shift()?.(32)
+    expect(fake.gameRenderCount).toBe(1)
+    expect(readyEvents).toEqual([true])
+
+    // Exit to standby then re-launch: precompilation is one-time and not repeated.
+    startedRef.current = false
+    startedEpochRef.current += 1
+    rafCallbacks.shift()?.(48)
+    expect(fake.standbyRenderCount).toBe(1)
+    expect(readyEvents).toEqual([true, false])
+
+    startedRef.current = true
+    startedEpochRef.current += 1
+    rafCallbacks.shift()?.(64)
+    expect(fake.compileCount).toBe(1)
+    expect(fake.gameRenderCount).toBe(2)
+    expect(readyEvents).toEqual([true, false, true])
+    expect(unavailable).toBe(0)
+
+    cleanup()
+    expect(fake.disposedCount).toBe(1)
+  })
+
+  test('cancelling or unmounting during precompilation avoids concurrent renders and handles compile failure', async () => {
+    ;(document as unknown as { hidden: boolean }).hidden = false
+    // 1. Cancel back to standby mid-compile.
+    const cancelDeferred = createDeferred<void>()
+    const fakeCancel = makeFakeRendererBundle('webgpu', cancelDeferred)
+    const labelsRef = { current: makeLabels('en') }
+    const startedRef = { current: true }
+    const startedEpochRef = { current: 0 }
+    const wake: RefObject<(() => void) | null> = { current: null }
+    const readyEvents: boolean[] = []
+
+    const cleanupCancel = buildWorld(
+      makeArgs(labelsRef, () => undefined, {
+        startedRef,
+        startedEpochRef,
+        onReady: (flight) => {
+          readyEvents.push(flight)
+        },
+        wake,
+      })
+    )
+    nextRendererDeferred?.resolve(fakeCancel.bundle)
+    await flushMicrotasks()
+    capturedOnAstronautLoaded?.(true)
+    capturedOnAstronautLoaded?.(true)
+    rafCallbacks.shift()?.(16)
+    expect(fakeCancel.compileCount).toBe(1)
+
+    // User cancels mid-compile: no standby render until compile settles.
+    startedRef.current = false
+    startedEpochRef.current += 1
+    wake.current?.()
+    expect(rafCallbacks).toHaveLength(0)
+    expect(fakeCancel.standbyRenderCount).toBe(0)
+
+    cancelDeferred.resolve(undefined)
+    await flushMicrotasks()
+    expect(rafCallbacks).toHaveLength(1)
+    rafCallbacks.shift()?.(32)
+    expect(fakeCancel.standbyRenderCount).toBe(1)
+    expect(fakeCancel.gameRenderCount).toBe(0)
+    expect(readyEvents).toEqual([false])
+    cleanupCancel()
+
+    // 2. Unmount mid-compile aborts cleanly.
+    pilotReady = false
+    shipReady = false
+    rafCallbacks = []
+    nextRendererDeferred = createDeferred()
+    const unmountDeferred = createDeferred<void>()
+    const fakeUnmount = makeFakeRendererBundle('webgl', unmountDeferred)
+    let unavailable = 0
+    const readyAfterUnmount: boolean[] = []
+
+    const cleanupUnmount = buildWorld(
+      makeArgs(
+        labelsRef,
+        () => {
+          unavailable += 1
+        },
+        {
+          onReady: (flight) => {
+            readyAfterUnmount.push(flight)
+          },
+        }
+      )
+    )
+    nextRendererDeferred.resolve(fakeUnmount.bundle)
+    await flushMicrotasks()
+    capturedOnAstronautLoaded?.(true)
+    capturedOnAstronautLoaded?.(true)
+    rafCallbacks.shift()?.(16)
+    expect(fakeUnmount.compileCount).toBe(1)
+
+    cleanupUnmount()
+    unmountDeferred.resolve(undefined)
+    await flushMicrotasks()
+    expect(rafCallbacks).toHaveLength(0)
+    expect(readyAfterUnmount).toEqual([])
+    expect(unavailable).toBe(0)
+
+    // 3. Compile failure disposes scene and notifies onUnavailable once.
+    pilotReady = false
+    shipReady = false
+    rafCallbacks = []
+    nextRendererDeferred = createDeferred()
+    const failDeferred = createDeferred<void>()
+    const fakeFail = makeFakeRendererBundle('webgl', failDeferred)
+
+    const cleanupFail = buildWorld(
+      makeArgs(labelsRef, () => {
+        unavailable += 1
+      })
+    )
+    nextRendererDeferred.resolve(fakeFail.bundle)
+    await flushMicrotasks()
+    capturedOnAstronautLoaded?.(true)
+    capturedOnAstronautLoaded?.(true)
+    rafCallbacks.shift()?.(16)
+
+    failDeferred.reject(new Error('Shader link failed'))
+    await flushMicrotasks()
+    expect(unavailable).toBe(1)
+    expect(fakeFail.disposedCount).toBe(1)
+    cleanupFail()
   })
 })

@@ -16,36 +16,47 @@ export function createPlanetNoise() {
     () => 0.12 + 0.76 * random()
   )
   const values = new Uint8Array(side ** 3 * 4)
-  for (let i = 0; i < side ** 3; i++) {
-    const x = ((i % side) + 0.5) / 8
-    const y = ((Math.floor(i / side) % side) + 0.5) / 8
-    const z = (Math.floor(i / (side * side)) + 0.5) / 8
-    let first = 100
-    let second = 100
-    let id = 0
-    for (let k = Math.floor(z) - 1; k <= Math.floor(z) + 1; k++) {
-      const row = ((k + count) % count) * count
-      for (let j = Math.floor(y) - 1; j <= Math.floor(y) + 1; j++) {
-        const start = (row + ((j + count) % count)) * count
-        for (let l = Math.floor(x) - 1; l <= Math.floor(x) + 1; l++) {
-          const n = (start + ((l + count) % count)) * 4
-          const d =
-            (l + sites[n]! - x) ** 2 +
-            (j + sites[n + 1]! - y) ** 2 +
-            (k + sites[n + 2]! - z) ** 2
-          if (d < first) {
-            second = first
-            first = d
-            id = n
-          } else if (d < second) second = d
+  const cellOf = (n: number) => (n + count) % count
+  let i = 0
+  for (let zi = 0; zi < side; zi++) {
+    const z = (zi + 0.5) / 8
+    const gz = zi >> 3
+    for (let yi = 0; yi < side; yi++) {
+      const y = (yi + 0.5) / 8
+      const gy = yi >> 3
+      for (let xi = 0; xi < side; xi++) {
+        const x = (xi + 0.5) / 8
+        const gx = xi >> 3
+        let first = 100
+        let second = 100
+        let id = 0
+        for (let k = gz - 1; k <= gz + 1; k++) {
+          const row = cellOf(k) * count
+          for (let j = gy - 1; j <= gy + 1; j++) {
+            const start = (row + cellOf(j)) * count
+            for (let l = gx - 1; l <= gx + 1; l++) {
+              const n = (start + cellOf(l)) * 4
+              const dx = l + sites[n]! - x
+              const dy = j + sites[n + 1]! - y
+              const dz = k + sites[n + 2]! - z
+              const d = dx * dx + dy * dy + dz * dz
+              if (d < first) {
+                second = first
+                first = d
+                id = n
+              } else if (d < second) second = d
+            }
+          }
         }
+        const nearest = Math.sqrt(first)
+        const base = 4 * i
+        values[base] = random() * 255
+        values[base + 1] = Math.min(255, nearest * 255)
+        values[base + 2] = Math.min(255, (Math.sqrt(second) - nearest) * 340)
+        values[base + 3] = sites[id + 3]! * 255
+        i++
       }
     }
-    const nearest = Math.sqrt(first)
-    values[4 * i] = random() * 255
-    values[4 * i + 1] = Math.min(255, nearest * 255)
-    values[4 * i + 2] = Math.min(255, (Math.sqrt(second) - nearest) * 340)
-    values[4 * i + 3] = sites[id + 3]! * 255
   }
   const volume = new THREE.Data3DTexture(values, side, side, side)
   volume.wrapS = volume.wrapT = volume.wrapR = THREE.RepeatWrapping

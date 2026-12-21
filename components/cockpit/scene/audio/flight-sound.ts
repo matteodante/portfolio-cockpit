@@ -6,6 +6,7 @@ import {
 } from '@/components/cockpit/scene/audio/cues'
 import { createSynth } from '@/components/cockpit/scene/audio/synth'
 import {
+  BH_DEATH_RADIUS,
   BH_GRAV_RADIUS,
   LAND_DIST_EXTRA,
   VMAX_FLY,
@@ -22,6 +23,12 @@ import type { PlayerPhase } from '@/lib/types/player'
 const clamp = (x: number) => Math.min(1, Math.max(0, x))
 const CHORDS = [146.83, 220, 185, 164.81, 246.94, 220] as const
 
+export function wellPresence(radius: number) {
+  return (
+    clamp((BH_GRAV_RADIUS - radius) / (BH_GRAV_RADIUS - BH_DEATH_RADIUS)) ** 2.5
+  )
+}
+
 // Listener faces along the flight heading. Positive pan is screen right.
 function bearing(p: PlayerState, source: Vector3, distance: number) {
   const dx = source.x - p.position.x
@@ -34,7 +41,9 @@ export function createFlightSound(ctx: BaseAudioContext) {
   const cue = createCues(synth)
   const bass = synth.loop('sine', 73.42, -0.18)
   const fifth = synth.loop('sine', 110, 0.26)
-  const horizon = synth.loop('triangle', 41)
+  const horizon = synth.loop('sine', 54)
+  const plasma = synth.loop('noise', 125)
+  const resonance = synth.loop('sine', 162)
   const turbine = synth.loop('triangle', 55)
   const harmonic = synth.loop('sine', 165)
   const jet = synth.loop('noise', 800)
@@ -127,9 +136,8 @@ export function createFlightSound(ctx: BaseAudioContext) {
     if (now < nextMix) return
     nextMix = now + 1 / 30
     const alive = p.phase !== 'dead'
-    const gravity = alive
-      ? clamp(1 - p.position.length() / BH_GRAV_RADIUS) ** 2
-      : 0
+    const radius = p.position.length()
+    const gravity = flying || p.phase === 'stunned' ? wellPresence(radius) : 0
     const proximity = alive ? clamp(1 - altitude / 32) ** 2 : 0
     const pulse = Math.sin(now * 0.47)
     const breath = (1 + Math.sin(now * 1.65)) * 0.5
@@ -150,11 +158,24 @@ export function createFlightSound(ctx: BaseAudioContext) {
     // Gravity bends the bass down, the nearest planet colors the next phrase.
     bass(alive ? 0.021 + 0.005 * pulse : 0, 73.42 - gravity * 17, 0.4)
     fifth(alive ? 0.014 - 0.003 * pulse : 0, 110 + 0.3 * pulse, 0.45)
-    horizon(
-      gravity * (0.069 + Math.sin(now * 5) * 0.012),
-      54 - gravity * 19,
-      0.15
-    )
+    // Sonify the disk through the suit. Incommensurate slow swells keep
+    // the bass moving. A soft partial carries the sound on small speakers.
+    if (gravity > 0) {
+      const swell = Math.sin(now * 1.67 + 0.63 * Math.sin(now * 0.71))
+      const tide = 0.82 + 0.11 * swell + 0.07 * Math.sin(now * 3.13)
+      const pitch = 58 - gravity * 13 + 0.65 * swell
+      const level = gravity * tide
+      const side =
+        (p.forward.z * p.position.x - p.forward.x * p.position.z) /
+        Math.max(radius, 1)
+      horizon(0.048 * level, pitch, 0.18)
+      resonance(0.009 * level, pitch * 3.018, 0.22, side * 0.16)
+      plasma(0.32 * level, pitch * (2.1 + 0.24 * swell), 0.18, side * 0.4)
+    } else {
+      horizon(0, 54, 0.16)
+      resonance(0, 162, 0.16)
+      plasma(0, 125, 0.16)
+    }
     if (alive && now >= nextChord) {
       const root =
         proximity > 0.35 ? surface.note / 2 : CHORDS[chord % CHORDS.length]!
@@ -196,7 +217,7 @@ export function createFlightSound(ctx: BaseAudioContext) {
     )
     const suit = !p.aboard && alive ? 0.008 + 0.028 * breath ** 3 : 0
     air(
-      suit + 0.072 * proximity + gravity * 0.18,
+      suit + 0.072 * proximity,
       570 + proximity * (surface.grit * 0.52 - 380) - 330 * gravity,
       0.28,
       pan * proximity * 0.55

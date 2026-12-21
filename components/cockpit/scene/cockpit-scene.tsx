@@ -16,7 +16,6 @@ import type {
 import { useT } from '@/lib/i18n'
 
 type Props = {
-  home: boolean
   sound: RefObject<FlightSound | null>
   initialSections: readonly PlanetSection[]
   sectionLabels: Record<CockpitSectionId, string>
@@ -25,11 +24,10 @@ type Props = {
   onNearChange: (section: PlanetSection | null) => void
   onDockRequest: (section: PlanetSection) => void
   onUnavailable: () => void
-  onReady?: () => void
+  onReady: (flight: boolean) => void
 }
 
 export function CockpitScene({
-  home,
   sound,
   initialSections,
   sectionLabels,
@@ -54,10 +52,11 @@ export function CockpitScene({
     onNearChange,
     onDockRequest,
     onUnavailable,
-    ...(onReady ? { onReady } : {}),
+    onReady,
   })
 
   const startedRef = useRef(started)
+  const startedEpochRef = useRef(0)
 
   const suspendedRef = useRef(suspended)
 
@@ -66,11 +65,12 @@ export function CockpitScene({
       onNearChange,
       onDockRequest,
       onUnavailable,
-      ...(onReady ? { onReady } : {}),
+      onReady,
     }
     const startedChanged = startedRef.current !== started
     const resumed = suspendedRef.current && !suspended
     startedRef.current = started
+    if (startedChanged) startedEpochRef.current += 1
     suspendedRef.current = suspended
     if (resumed || startedChanged) wakeRef.current?.()
   }, [onNearChange, onDockRequest, onUnavailable, onReady, started, suspended])
@@ -82,11 +82,11 @@ export function CockpitScene({
     const mount = mountRef.current
     if (!mount) return
     return buildWorld({
-      home,
       mount,
       sections: initialSectionsRef.current,
       labelsRef: mountLabelsRef,
       startedRef,
+      startedEpochRef,
       suspendedRef,
       handlersRef,
       refs: {
@@ -99,7 +99,7 @@ export function CockpitScene({
         wake: wakeRef,
       },
     })
-  }, [home, sound])
+  }, [sound])
 
   useEffect(() => {
     mountLabelsRef.current = sectionLabels

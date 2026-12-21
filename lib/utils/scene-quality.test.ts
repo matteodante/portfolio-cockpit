@@ -3,6 +3,7 @@ import {
   getInitialQuality,
   nextLowerPreset,
   QUALITY_PRESETS,
+  REDUCED_RESOLUTION,
   resolvePixelRatio,
 } from '@/lib/utils/scene-quality'
 
@@ -140,6 +141,19 @@ describe('getInitialQuality', () => {
     expect(getInitialQuality()).toEqual(QUALITY_PRESETS.low)
   })
 
+  test('starts at mid on low-core desktops without UA sniffing', () => {
+    setEnv(
+      {
+        innerWidth: 1920,
+        innerHeight: 1080,
+        location: { search: '' } as Location,
+        matchMedia: () => ({ matches: false }) as MediaQueryList,
+      },
+      { maxTouchPoints: 0, deviceMemory: 8, hardwareConcurrency: 4 }
+    )
+    expect(getInitialQuality()).toEqual(QUALITY_PRESETS.mid)
+  })
+
   test('explicit ?quality= override always wins even on mobile or Save-Data', () => {
     setEnv(
       {
@@ -191,6 +205,13 @@ describe('resolvePixelRatio', () => {
     expect(high).toBe(1)
     expect(mid).toBeLessThan(high)
     expect(low).toBe(0.75)
+  })
+
+  test('a stalled low tier can reduce fill cost without dropping disk samples', () => {
+    expect(REDUCED_RESOLUTION.gasSamples).toBe(QUALITY_PRESETS.low.gasSamples)
+    expect(resolvePixelRatio(REDUCED_RESOLUTION, 390, 844, 3)).toBe(0.8)
+    expect(resolvePixelRatio(REDUCED_RESOLUTION, 1366, 768)).toBeLessThan(0.7)
+    expect(resolvePixelRatio(REDUCED_RESOLUTION, 3840, 2160)).toBe(0.5)
   })
 
   test('handles zero or invalid dimensions safely', () => {

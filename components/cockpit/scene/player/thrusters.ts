@@ -79,9 +79,6 @@ export function createThrusters(scene: THREE.Scene, accentHex: string) {
       trail.flush(count)
     },
     getActiveCount: () => trail.mesh.count,
-    setAccent(value: THREE.Color) {
-      color.copy(value)
-    },
     dispose: trail.dispose,
   }
 }

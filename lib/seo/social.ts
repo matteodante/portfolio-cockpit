@@ -18,29 +18,12 @@ export const HOME_METADATA: Record<
   },
 }
 
-export const COCKPIT_METADATA: Record<
-  Locale,
-  { title: string; description: string }
-> = {
-  en: {
-    title: 'Cockpit — the playable CV · Matteo Dante',
-    description:
-      'Explore Matteo Dante’s career in a playable 3D cockpit: projects, experience, skills and an AI assistant. Public CV summary in English and Italian.',
-  },
-  it: {
-    title: 'Cockpit — il CV giocabile · Matteo Dante',
-    description:
-      'Esplora il percorso di Matteo Dante in un cockpit 3D giocabile: progetti, esperienza, competenze e assistente AI. Profilo pubblico in italiano e inglese.',
-  },
-}
-
 export const SOCIAL_PAGES = [
   'home',
   'websites',
   'apps',
   'ai',
   'piuudito',
-  'cockpit',
 ] as const
 export type SocialPage = (typeof SOCIAL_PAGES)[number]
 export const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 }
@@ -52,7 +35,6 @@ export const SOCIAL_COPY = {
     apps: ['App e software', 'Dall’idea al rilascio.'],
     ai: ['Automazioni AI', 'Partiamo dal tuo lavoro.'],
     piuudito: ['PiùUDITO · Caso studio', 'Tre siti per la stessa azienda.'],
-    cockpit: ['Il mio CV, da giocare.', 'Esplora il cockpit.'],
   },
   en: {
     home: ['Websites, apps & AI.', 'From idea to launch.'],
@@ -60,7 +42,6 @@ export const SOCIAL_COPY = {
     apps: ['Apps & software', 'From idea to release.'],
     ai: ['AI automation', 'Start with your workflow.'],
     piuudito: ['PiùUDITO · Case study', 'Three websites for one business.'],
-    cockpit: ['My CV. Your mission.', 'Explore the cockpit.'],
   },
 } as const
 

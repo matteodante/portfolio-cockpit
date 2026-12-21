@@ -5,10 +5,6 @@ import { type Locale, locales, OG_LOCALE } from '@/lib/i18n/config'
 import { type SocialPage, socialImages } from '@/lib/seo/social'
 
 export const HOME_PATHS = { en: '/en', it: '/it' } as const
-export const COCKPIT_PATHS = {
-  en: '/en/cockpit',
-  it: '/it/cockpit',
-} as const
 
 export function languageAlternates(paths: Record<Locale, string>) {
   return {

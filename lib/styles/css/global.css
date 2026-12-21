@@ -15,31 +15,6 @@ html {
   scrollbar-width: thin;
 }
 
-/* Routes that render a fixed-viewport experience (the cockpit) lock the page
-   scroll by mounting a [data-viewport-lock] wrapper; scrollable routes (the
-   landing) simply don't. SSR-safe — no JS class toggling, no flash. */
-body:has([data-viewport-lock]) {
-  overflow: hidden;
-  height: 100dvh;
-}
-
-body:has([data-viewport-lock]) .landing-skip,
-body:has([data-viewport-lock]) .landing-header,
-body:has([data-viewport-lock]) .landing-section-nav,
-body:has([data-viewport-lock]) .landing-progress,
-body:has([data-viewport-lock]) .landing-motion-toggle,
-body:has([data-viewport-lock]) .home-assistant,
-body:has([data-viewport-lock]) .analytics-panel,
-body:has([data-viewport-lock]) .analytics-controls,
-body:has([data-viewport-lock]) main > section:not(#play) {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-body:not(:has([data-viewport-lock])) > noscript {
-  display: none;
-}
-
 html,
 body {
   background-color: var(--color-cockpit-bg);
@@ -56,6 +31,25 @@ body {
   font-family: var(--font-body), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Only an active game locks the homepage viewport. */
+body:has([data-viewport-lock]) {
+  overflow: hidden;
+  height: 100dvh;
+}
+
+body:has([data-viewport-lock]) .landing-skip,
+body:has([data-viewport-lock]) .landing-header,
+body:has([data-viewport-lock]) .landing-section-nav,
+body:has([data-viewport-lock]) .landing-progress,
+body:has([data-viewport-lock]) .landing-motion-toggle,
+body:has([data-viewport-lock]) .home-assistant,
+body:has([data-viewport-lock]) .analytics-panel,
+body:has([data-viewport-lock]) .analytics-controls,
+body:has([data-viewport-lock]) main > section:not(#play) {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Selection styling */

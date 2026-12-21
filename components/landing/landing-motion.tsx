@@ -63,6 +63,8 @@ export default function LandingMotion({
     gsap.registerPlugin(ScrollTrigger)
 
     const drawing = canvas.getContext('2d')
+    const starTile = document.createElement('canvas')
+    const starTileCtx = starTile.getContext('2d')
     const stars = makeStars()
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const stops = sections.flatMap(({ id }, index) => {
@@ -78,6 +80,35 @@ export default function LandingMotion({
     let cinema = false
     let refreshTimer = 0
     let mounted = true
+    let lastScrolled: boolean | undefined
+    let lastStarOffset = Number.NaN
+
+    const paintStarTile = (dpr: number) => {
+      starTile.width = canvas.width
+      starTile.height = canvas.height
+      if (!starTileCtx) return
+      starTileCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      starTileCtx.clearRect(0, 0, width, height)
+      starTileCtx.fillStyle = '#f2ede3'
+      for (const star of stars) {
+        const x = star.x * width
+        const y = star.y * height
+        starTileCtx.globalAlpha = star.opacity
+        starTileCtx.beginPath()
+        starTileCtx.arc(x, y, star.radius, 0, Math.PI * 2)
+        starTileCtx.fill()
+        if (y < star.radius) {
+          starTileCtx.beginPath()
+          starTileCtx.arc(x, y + height, star.radius, 0, Math.PI * 2)
+          starTileCtx.fill()
+        } else if (y > height - star.radius) {
+          starTileCtx.beginPath()
+          starTileCtx.arc(x, y - height, star.radius, 0, Math.PI * 2)
+          starTileCtx.fill()
+        }
+      }
+      starTileCtx.globalAlpha = 1
+    }
 
     const measure = () => {
       width = window.innerWidth
@@ -87,9 +118,20 @@ export default function LandingMotion({
       }
       scrollEnd = Math.max(1, document.documentElement.scrollHeight - height)
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-      canvas.width = Math.round(width * dpr)
-      canvas.height = Math.round(height * dpr)
-      drawing?.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const nextWidth = Math.round(width * dpr)
+      const nextHeight = Math.round(height * dpr)
+      if (
+        canvas.width !== nextWidth ||
+        canvas.height !== nextHeight ||
+        starTile.width !== nextWidth ||
+        starTile.height !== nextHeight
+      ) {
+        canvas.width = nextWidth
+        canvas.height = nextHeight
+        drawing?.setTransform(dpr, 0, 0, dpr, 0, 0)
+        paintStarTile(dpr)
+        lastStarOffset = Number.NaN
+      }
     }
     const updateChrome = () => {
       if (document.hidden) return
@@ -102,22 +144,26 @@ export default function LandingMotion({
         active = next
         setCurrent(next)
       }
-      root.toggleAttribute('data-scrolled', scroll > 80)
+      const scrolled = scroll > 80
+      if (scrolled !== lastScrolled) {
+        lastScrolled = scrolled
+        root.toggleAttribute('data-scrolled', scrolled)
+      }
       if (progressRef.current) {
         progressRef.current.style.transform = `scaleY(${clamp(scroll / scrollEnd)})`
       }
-      if (!drawing) return
-      drawing.clearRect(0, 0, width, height)
-      drawing.fillStyle = '#f2ede3'
+      if (!drawing || height <= 0) return
       const travel = cinema ? scroll * 0.025 : 0
-      for (const star of stars) {
-        const y = (((star.y * height - travel) % height) + height) % height
-        drawing.globalAlpha = star.opacity
-        drawing.beginPath()
-        drawing.arc(star.x * width, y, star.radius, 0, Math.PI * 2)
-        drawing.fill()
+      const offset = ((travel % height) + height) % height
+      if (offset === lastStarOffset) return
+      lastStarOffset = offset
+      drawing.clearRect(0, 0, width, height)
+      if (offset === 0) {
+        drawing.drawImage(starTile, 0, 0, width, height)
+      } else {
+        drawing.drawImage(starTile, 0, -offset, width, height)
+        drawing.drawImage(starTile, 0, height - offset, width, height)
       }
-      drawing.globalAlpha = 1
     }
     const sync = () => {
       ScrollTrigger.update()

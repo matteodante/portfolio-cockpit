@@ -95,8 +95,6 @@ locked; these tests did not depend on the foreground desktop session.
 - Production starts: 0.6656, 5.6654 and 10.6651 seconds in the measured run.
   Median active frame interval 16.7 ms, p95 18.3 ms in the test browser.
   This is local frame scheduling evidence, not a physical-phone benchmark.
-- Production loading check: no astronaut GLB before clicking the CV link;
-  the model loads after navigation to `/it/cockpit`.
 
 `bun run check` passed Biome, TypeScript and 20 tests; `bun run build`
 passed. React Doctor reported no diagnostics in changed files, score

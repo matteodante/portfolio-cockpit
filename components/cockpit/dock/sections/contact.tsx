@@ -10,14 +10,10 @@ import {
   LINKEDIN_DISPLAY,
   LINKEDIN_URL,
 } from '@/lib/constants/contact'
-import { useI18n } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 
-export default function ContactSection({
-  onExit,
-}: {
-  onExit: (() => void) | undefined
-}) {
-  const { t, locale } = useI18n()
+export default function ContactSection({ onExit }: { onExit: () => void }) {
+  const t = useT()
   const [copy, setCopy] = useState<'ready' | 'copied' | 'failed'>('ready')
   useEffect(() => {
     if (copy === 'ready') return
@@ -73,17 +69,10 @@ export default function ContactSection({
           {t('contact.github')} <span>{GITHUB_DISPLAY}</span>
           <DockIcon name="arrow" />
         </Link>
-        {onExit ? (
-          <button type="button" onClick={onExit}>
-            {t('cockpit.flight.exitToSite')}
-            <DockIcon name="next" />
-          </button>
-        ) : (
-          <Link prefetch={false} href={`/${locale}`}>
-            {t('cockpit.mobile.backToHome')}
-            <DockIcon name="next" />
-          </Link>
-        )}
+        <button type="button" onClick={onExit}>
+          {t('cockpit.flight.exitToSite')}
+          <DockIcon name="next" />
+        </button>
       </div>
     </div>
   )

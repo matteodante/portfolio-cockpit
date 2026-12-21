@@ -43,7 +43,7 @@ For another target, call the same global launcher explicitly:
 
 ```bash
 "$HOME/.agents/skills/impeccable/scripts/impeccable" context \
-  --target 'app/[lang]/cockpit/page.tsx'
+  --target 'components/cockpit/cockpit-app.tsx'
 "$HOME/.agents/skills/impeccable/scripts/impeccable" detect \
   components/cockpit/chrome components/cockpit/dock
 ```

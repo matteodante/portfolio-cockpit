@@ -2,7 +2,7 @@
 version: 1
 slug: "app-lang-page-tsx"
 primary_target: "app/[lang]/page.tsx"
-related_targets: ["components/landing","components/landing/landing-page.tsx","components/landing/landing-motion.tsx","components/landing/landing.css","components/landing/home-cockpit-hero.tsx","components/landing/home-cockpit-stage.tsx"]
+related_targets: ["components/landing","components/landing/landing-page.tsx","components/landing/landing-motion.tsx","components/landing/landing.css","components/landing/home-cockpit-hero.tsx","components/cockpit/cockpit-app.tsx"]
 ---
 
 # Homepage — client project enquiries
@@ -12,7 +12,7 @@ related_targets: ["components/landing","components/landing/landing-page.tsx","co
 Mode: Persuade. Replace the existing homepage at /en and /it.
 User confirmed: clients first, more serious, very little simple copy,
 our space identity, personal photo as an image-generation reference,
-CTA directly to Cal.com. The cockpit remains the separate playable CV.
+CTA directly to Cal.com. The playable CV opens directly from the homepage.
 
 ## Selected reference
 
@@ -437,7 +437,7 @@ display by 20 seconds; manual footer preferences open immediately.
 
 THESIS: Open the homepage inside Matteo's live WebGPU 3D cockpit so visitors either fly immediately in place or scroll directly into the existing commercial portfolio without friction.
 OWN-WORLD: Established Portfolio Cockpit system — near-black `#05060a`, warm ivory `#f2ede3`, thruster orange `#ff6b35`, Unbounded 900 display, Space Grotesk copy and controls, 2px corners, thin `#f2ede333` hairlines, no kickers above headings.
-STORY: Land in deep space facing the live 3D toy astronaut and extruded orange MATTEO DANTE lettering; press Play to enter full-screen WebGPU flight in place (with Exit/Escape back to the site), or scroll cleanly down to the existing Matteo/astronaut hero, services, brands, projects, and Cal.com booking.
-FIRST VIEWPORT: 100svh live WebGPU 3D stage behind a quiet directional bottom-left scrim; top bar keeps the landing header; lower-left holds the two-line outlined+solid uppercase Unbounded display heading with orange period, tracked role line, one-line Space Grotesk statement, and solid thruster-orange Play CTA matching `#intro`; bottom-center (inline beside Play on mobile) holds one unmistakable scroll-to-site cue pointing to `#intro`. Standby never intercepts wheel or touch scroll and stops RAF when scrolled out of view; reduced-motion and no-JS render a composed static fallback over the site starfield. Active play HUD and floating 3D planet labels share the same Unbounded display, tracked uppercase telemetry, and `#14161c`/`#f2ede333` flat controls.
+STORY: Land in deep space facing the floating toy astronaut against an aurora; press Play to enter full-screen WebGPU flight in place (with Exit/Escape back to the site), or scroll cleanly down to the existing Matteo/astronaut hero, services, brands, projects, and Cal.com booking.
+FIRST VIEWPORT: 100svh live WebGPU 3D stage behind a quiet directional bottom-left scrim; top bar keeps the landing header; lower-left holds the two-line outlined+solid uppercase Unbounded display heading with orange period, tracked role line, one-line Space Grotesk statement, and solid thruster-orange Play CTA beside an optional CV code field. A short loading state covers preparation of both models and the first frame. The lower edge holds one unmistakable scroll-to-site cue pointing to `#intro`. Standby never intercepts wheel or touch scroll and stops RAF when scrolled out of view; reduced-motion and no-JS render a composed static fallback over the site starfield. Active play HUD and floating 3D planet labels share the same Unbounded display, tracked uppercase telemetry, and `#14161c`/`#f2ede333` flat controls.
 FORM: Local surface extension inside the established Portfolio Cockpit world, code-led. seed: none (pinned) "portare nella hero del sito nella home il Gioco, scorrendo poi si va all attuale home, usare frontend design skill e rimanere coerente".
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

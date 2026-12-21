@@ -64,7 +64,7 @@ export function createHomeDrift() {
         0.0029
       )
     }
-    doll.step(STEP, ZERO, ZERO, 0, ZERO)
+    doll.step(STEP)
   }
   for (let i = 0; i < 30; i++) driftStep()
 

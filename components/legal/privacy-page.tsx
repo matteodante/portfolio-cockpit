@@ -44,7 +44,7 @@ export default function PrivacyPage({ locale }: { locale: Locale }) {
       </main>
       <footer className="marketing-footer">
         <Link href={`/${locale}`}>{NAME}</Link>
-        <Link href={`/${locale}/cockpit`} prefetch={false}>
+        <Link href={`/${locale}#play`} prefetch={false}>
           {locale === 'it' ? 'Gioca al mio CV' : 'Play my CV'}
         </Link>
       </footer>
