@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import type { FlightLoadStage } from '@/components/cockpit/scene/build-world'
 import {
   downloadModel,
   resetDownloads,
@@ -104,6 +105,9 @@ export default function HomeCockpitHero({
   const motionPausedRef = useRef(false)
   const [mountScene, setMountScene] = useState(false)
   const [CockpitApp, setCockpitApp] = useState<CockpitComponent | null>(null)
+  const [loadStage, setLoadStage] = useState<FlightLoadStage | 'loading'>(
+    'loading'
+  )
   const [flightReady, setFlightReady] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [inView, setInView] = useState(true)
@@ -322,6 +326,7 @@ export default function HomeCockpitHero({
     }
     mountPilot()
     void downloadModel('ship')
+    setLoadStage('loading')
     setSceneUnavailable(false)
     playingRef.current = true
     setPlaying(true)
@@ -444,6 +449,7 @@ export default function HomeCockpitHero({
               inView={inView}
               motionPaused={motionPaused}
               onExit={handleExit}
+              onLoading={setLoadStage}
               onReady={handleReady}
               onUnavailable={handleUnavailable}
             />
@@ -452,7 +458,7 @@ export default function HomeCockpitHero({
             <div className="play-hero-booting" data-viewport-lock>
               <div role="status" className="play-loading">
                 <span className="play-loading-orbit" aria-hidden="true" />
-                {t('home.playHero.loading')}
+                {t(`home.playHero.${loadStage}`)}
               </div>
               <button
                 type="button"

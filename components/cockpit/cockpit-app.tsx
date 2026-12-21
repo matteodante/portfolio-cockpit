@@ -7,6 +7,7 @@ import DeathOverlay from '@/components/cockpit/chrome/death-overlay'
 import MobileGameControls from '@/components/cockpit/chrome/mobile-game-controls'
 import TopBar from '@/components/cockpit/chrome/top-bar'
 import DockOverlay from '@/components/cockpit/dock/dock-overlay'
+import type { FlightLoadStage } from '@/components/cockpit/scene/build-world'
 import { CockpitScene } from '@/components/cockpit/scene/cockpit-scene'
 import {
   COMM_SECTION,
@@ -26,6 +27,7 @@ type Props = {
   motionPaused: boolean
   flightReady: boolean
   onExit: () => void
+  onLoading: (stage: FlightLoadStage) => void
   onReady: (flight: boolean) => void
   onUnavailable: () => void
 }
@@ -39,6 +41,7 @@ export default function CockpitApp({
   motionPaused,
   flightReady,
   onExit,
+  onLoading,
   onReady,
   onUnavailable,
 }: Props) {
@@ -113,6 +116,7 @@ export default function CockpitApp({
         onNearChange={setNear}
         onDockRequest={setDocked}
         onUnavailable={onUnavailable}
+        onLoading={onLoading}
         onReady={onReady}
       />
       {active && (

@@ -26,6 +26,8 @@ let nextRendererDeferred: Deferred<unknown> | null = null
 let capturedIsAborted: (() => boolean) | undefined
 let capturedOnDeviceLost: (() => void) | undefined
 let capturedDeferWorld: boolean | undefined
+let deadline: (() => void) | undefined
+let forcedWebGL: boolean[]
 let capturedPlanetLabels: Record<CockpitSectionId, string> | null = null
 let planetsCreated = 0
 let planetsDisposed = 0
@@ -41,9 +43,11 @@ let rafCallbacks: FrameRequestCallback[] = []
 mock.module('@/components/cockpit/scene/three/renderer', () => ({
   createRenderer: (opts: {
     deferWorld?: boolean
+    forceWebGL?: boolean
     isAborted?: () => boolean
     onDeviceLost?: () => void
   }) => {
+    forcedWebGL.push(!!opts.forceWebGL)
     capturedDeferWorld = opts.deferWorld
     capturedIsAborted = opts.isAborted
     capturedOnDeviceLost = opts.onDeviceLost
@@ -224,6 +228,7 @@ const makeArgs = (
     startedRef?: RefObject<boolean>
     startedEpochRef?: RefObject<number>
     suspendedRef?: RefObject<boolean>
+    onLoading?: (stage: string) => void
     onReady?: (flight: boolean) => void
     wake?: RefObject<(() => void) | null>
   }
@@ -245,6 +250,7 @@ const makeArgs = (
       onNearChange: () => undefined,
       onDockRequest: () => undefined,
       onUnavailable,
+      ...(overrides?.onLoading ? { onLoading: overrides.onLoading } : {}),
       ...(overrides?.onReady ? { onReady: overrides.onReady } : {}),
     },
   },
@@ -272,6 +278,8 @@ beforeEach(() => {
   capturedIsAborted = undefined
   capturedOnDeviceLost = undefined
   capturedDeferWorld = undefined
+  deadline = undefined
+  forcedWebGL = []
   capturedPlanetLabels = null
   planetsCreated = 0
   planetsDisposed = 0
@@ -292,6 +300,13 @@ beforeEach(() => {
       innerHeight: 720,
       devicePixelRatio: 1,
       location: { search: '' },
+      setTimeout: (callback: () => void) => {
+        deadline = callback
+        return 1
+      },
+      clearTimeout: () => {
+        deadline = undefined
+      },
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     },
@@ -360,6 +375,7 @@ describe('buildWorld async lifecycle', () => {
 
     cleanup()
     expect(capturedIsAborted?.()).toBe(true)
+    expect(deadline).toBeUndefined()
 
     nextRendererDeferred?.resolve(fake.bundle)
     await flushMicrotasks()
@@ -681,6 +697,83 @@ describe('buildWorld async lifecycle', () => {
     })
   }
 
+  for (const stage of ['init', 'webgl', 'webgpu'] as const) {
+    test(`stalled ${stage} retries once on WebGL2 and ignores late completion`, async () => {
+      ;(document as unknown as { hidden: boolean }).hidden = false
+      const compile = createDeferred<void>()
+      const original = makeFakeRendererBundle(
+        stage === 'webgl' ? 'webgl' : 'webgpu',
+        compile
+      )
+      const pendingInit = nextRendererDeferred
+      const ready: boolean[] = []
+      const progress: string[] = []
+      let failures = 0
+      const args = makeArgs(
+        { current: makeLabels('it') },
+        () => {
+          failures += 1
+        },
+        {
+          onReady: (flight) => ready.push(flight),
+          onLoading: (state) => progress.push(state),
+        }
+      )
+      const cleanup = buildWorld(args)
+      if (stage !== 'init') {
+        pendingInit?.resolve(original.bundle)
+        await flushMicrotasks()
+        expect(deadline).toBeUndefined()
+        capturedOnAstronautLoaded?.(true)
+        capturedOnAstronautLoaded?.(true)
+        rafCallbacks.shift()?.(16)
+        expect(original.compileCount).toBe(1)
+      }
+      expect(ready).toEqual([])
+      const retryCompile = createDeferred<void>()
+      const retry = makeFakeRendererBundle('webgl', retryCompile)
+      nextRendererDeferred = createDeferred()
+      pilotReady = false
+      shipReady = false
+      ;(document as unknown as { hidden: boolean }).hidden = true
+      deadline?.()
+      expect(forcedWebGL).toEqual([false])
+      ;(document as unknown as { hidden: boolean }).hidden = false
+      deadline?.()
+      expect(forcedWebGL).toEqual([false, true])
+      nextRendererDeferred.resolve(retry.bundle)
+      await flushMicrotasks()
+      expect(args.mount.dataset.quality).toBe('low')
+      expect(ready).toEqual([])
+      capturedOnAstronautLoaded?.(true)
+      rafCallbacks.shift()?.(32)
+      expect(ready).toEqual([])
+      capturedOnAstronautLoaded?.(true)
+      rafCallbacks.shift()?.(48)
+      expect(retry.compileCount).toBe(1)
+      expect(deadline).toBeUndefined()
+      expect(ready).toEqual([])
+      retryCompile.resolve(undefined)
+      await flushMicrotasks()
+      rafCallbacks.shift()?.(64)
+      expect(retry.gameRenderCount).toBe(1)
+      expect(progress).toEqual(
+        stage === 'init' ? ['recovery'] : ['models', 'shaders', 'recovery']
+      )
+      expect(ready).toEqual([true])
+      expect(deadline).toBeUndefined()
+
+      pendingInit?.resolve(original.bundle)
+      compile.resolve(undefined)
+      await flushMicrotasks()
+      expect(original.disposedCount).toBe(1)
+      expect(rafCallbacks).toHaveLength(1)
+      expect(failures).toBe(0)
+      cleanup()
+      expect(retry.disposedCount).toBe(1)
+    })
+  }
+
   test('parallel precompilation runs once before first flight render without concurrent RAF and skips on re-entry', async () => {
     ;(document as unknown as { hidden: boolean }).hidden = false
     const compileDeferred = createDeferred<void>()
@@ -728,6 +821,7 @@ describe('buildWorld async lifecycle', () => {
 
     compileDeferred.resolve(undefined)
     await flushMicrotasks()
+    expect(deadline).toBeUndefined()
     expect(rafCallbacks).toHaveLength(1)
     expect(readyEvents).toEqual([])
 

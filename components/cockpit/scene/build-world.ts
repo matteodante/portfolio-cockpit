@@ -84,7 +84,10 @@ export type BuildWorldRefs = {
   wake?: RefObject<(() => void) | null>
 }
 
+export type FlightLoadStage = 'models' | 'shaders' | 'recovery'
+
 export type BuildWorldHandlers = {
+  onLoading?: (stage: FlightLoadStage) => void
   onNearChange: (section: PlanetSection | null) => void
   onDockRequest: (section: PlanetSection) => void
   onUnavailable: () => void
@@ -123,6 +126,21 @@ type GameplayWorld = {
 }
 
 export function buildWorld(args: BuildWorldArgs): () => void {
+  // A pending compile owns the renderer's targets. Recover on a fresh
+  // canvas, reusing the GLB downloads, without drawing into a busy pass.
+  let cleanup = mountWorld(args, () => {
+    cleanup()
+    if (args.startedRef.current)
+      args.handlersRef.current.onLoading?.('recovery')
+    cleanup = mountWorld(args)
+  })
+  return () => cleanup()
+}
+
+function mountWorld(
+  args: BuildWorldArgs,
+  retryWithWebGL?: () => void
+): () => void {
   const {
     mount,
     sections,
@@ -136,6 +154,22 @@ export function buildWorld(args: BuildWorldArgs): () => void {
 
   let disposed = false
   const cleanups: (() => void)[] = []
+
+  // Time only GPU work. Slow downloads must never trigger a second renderer.
+  let deadline: number | undefined
+  const stopDeadline = () => {
+    if (deadline !== undefined) window.clearTimeout(deadline)
+    deadline = undefined
+  }
+  const watchGpu = (ms: number) => {
+    if (!retryWithWebGL) return
+    deadline = window.setTimeout(() => {
+      if (disposed) return
+      if (document.hidden) watchGpu(ms)
+      else retryWithWebGL()
+    }, ms)
+  }
+  cleanups.push(stopDeadline)
 
   const runCleanups = () => {
     while (cleanups.length > 0) {
@@ -152,7 +186,8 @@ export function buildWorld(args: BuildWorldArgs): () => void {
   }
 
   const boot = async () => {
-    const initialQuality = getInitialQuality()
+    const recovery = !retryWithWebGL
+    const initialQuality = recovery ? QUALITY_PRESETS.low : getInitialQuality()
     let currentQuality: SceneQuality = initialQuality
 
     const getWidth = () => Math.max(1, mount.clientWidth || window.innerWidth)
@@ -172,6 +207,7 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     camera.lookAt(0, 0, 0)
 
     const deferGameplay = !startedRef.current
+    watchGpu(4_000)
     const rendererBundle = await createRenderer({
       mount,
       scene,
@@ -179,10 +215,12 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       initialWidth: getWidth(),
       initialHeight: getHeight(),
       quality: initialQuality,
+      forceWebGL: recovery,
       deferWorld: deferGameplay,
       isAborted: () => disposed,
       onDeviceLost: handleFatalLoss,
     })
+    stopDeadline()
     if (!rendererBundle || disposed) {
       rendererBundle?.dispose()
       return
@@ -246,7 +284,12 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       refs.astronaut.current = null
     })
     if (disposed) return
-    if (startedRef.current) astronaut.loadShip()
+    const loadShip = () => {
+      if (!(recovery || astronaut.readyToBoard))
+        handlersRef.current.onLoading?.('models')
+      astronaut.loadShip()
+    }
+    if (startedRef.current) loadShip()
     if (disposed) return
 
     let world: GameplayWorld | null = null
@@ -510,7 +553,7 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       pendingStaticFrame = false
       if (startedTransitioned) {
         renderedFlight = undefined
-        if (isStarted) astronaut.loadShip()
+        if (isStarted) loadShip()
         syncTouchAction(isStarted)
         // Standby and shader compilation must not lower flight quality.
         startedAt = now
@@ -619,9 +662,12 @@ export function buildWorld(args: BuildWorldArgs): () => void {
           drift.weight ? drift : undefined,
           0
         )
+        if (!recovery) handlersRef.current.onLoading?.('shaders')
         compilingWorld = true
+        watchGpu(7_000)
         void rendererBundle.compileWorld().then(
           () => {
+            stopDeadline()
             compilingWorld = false
             worldCompiled = true
             if (disposed) return

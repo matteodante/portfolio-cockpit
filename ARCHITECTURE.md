@@ -103,8 +103,14 @@ Standby builds the sky, lighting, environment, pilot and aurora. The ship
 loads on demand. Planets, text meshes, HDR targets, plasma volumes and the
 orbit table are created for flight. Once both models are ready, the scene
 pass compiles its pipelines in parallel with the flight camera and layers
-in place. Frame requests pause until compilation settles. Only the first
-actual draw clears the loading screen. The loop also sleeps while hidden,
+in place. Frame requests pause until compilation settles. The loader
+reports model loading, shader compilation and recovery. If renderer
+initialization takes over four seconds or shader compilation takes over
+seven, the scene retries once on a fresh WebGL2 canvas at low quality.
+The retry reuses downloaded models and compiles without polling the
+parallel shader extension. Three.js yields between programs. Neither GPU
+deadline includes model downloads. Only the first actual draw clears
+the loading screen. The loop also sleeps while hidden,
 offscreen in standby and behind menus or docks. The visible
 disk updates asteroid wakes at up to 30 Hz and responds to nearby player
 motion each frame. Clearing the density texture touches its dirty region.

@@ -5,6 +5,7 @@ import type { FlightSound } from '@/components/cockpit/scene/audio/flight-sound'
 import {
   type AstronautInstance,
   buildWorld,
+  type FlightLoadStage,
   type PlanetsInstance,
   type ThrustersInstance,
 } from '@/components/cockpit/scene/build-world'
@@ -24,6 +25,7 @@ type Props = {
   onNearChange: (section: PlanetSection | null) => void
   onDockRequest: (section: PlanetSection) => void
   onUnavailable: () => void
+  onLoading: (stage: FlightLoadStage) => void
   onReady: (flight: boolean) => void
 }
 
@@ -36,6 +38,7 @@ export function CockpitScene({
   onNearChange,
   onDockRequest,
   onUnavailable,
+  onLoading,
   onReady,
 }: Props) {
   const t = useT()
@@ -52,6 +55,7 @@ export function CockpitScene({
     onNearChange,
     onDockRequest,
     onUnavailable,
+    onLoading,
     onReady,
   })
 
@@ -65,6 +69,7 @@ export function CockpitScene({
       onNearChange,
       onDockRequest,
       onUnavailable,
+      onLoading,
       onReady,
     }
     const startedChanged = startedRef.current !== started
@@ -73,7 +78,15 @@ export function CockpitScene({
     if (startedChanged) startedEpochRef.current += 1
     suspendedRef.current = suspended
     if (resumed || startedChanged) wakeRef.current?.()
-  }, [onNearChange, onDockRequest, onUnavailable, onReady, started, suspended])
+  }, [
+    onNearChange,
+    onDockRequest,
+    onUnavailable,
+    onLoading,
+    onReady,
+    started,
+    suspended,
+  ])
 
   const mountLabelsRef = useRef(sectionLabels)
   const initialSectionsRef = useRef(initialSections)

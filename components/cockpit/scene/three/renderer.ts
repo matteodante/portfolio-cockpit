@@ -35,6 +35,7 @@ type CreateRendererOptions = {
   initialWidth: number
   initialHeight: number
   quality: SceneQuality
+  forceWebGL?: boolean
   deferWorld?: boolean
   isAborted?: () => boolean
   onDeviceLost?: () => void
@@ -52,6 +53,7 @@ export async function createRenderer({
   initialWidth,
   initialHeight,
   quality,
+  forceWebGL = false,
   deferWorld = false,
   isAborted,
   onDeviceLost,
@@ -59,7 +61,7 @@ export async function createRenderer({
   const renderer = new THREE.WebGPURenderer({
     antialias: quality.preset === 'high',
     alpha: false,
-    forceWebGL: shouldForceWebGL(),
+    forceWebGL: forceWebGL || shouldForceWebGL(),
   })
 
   const defaultOnDeviceLost = renderer.onDeviceLost.bind(renderer)
@@ -73,6 +75,12 @@ export async function createRenderer({
   if (isAborted?.()) {
     void renderer.dispose().catch(() => undefined)
     return null
+  }
+
+  // The recovery renderer must not poll KHR_parallel_shader_compile again.
+  // Three still yields between programs, keeping the cancel button usable.
+  if (forceWebGL && 'parallel' in renderer.backend) {
+    renderer.backend.parallel = null
   }
 
   let activeQuality = quality
