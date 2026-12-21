@@ -1,18 +1,23 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
+import type { FlightSound } from '@/components/cockpit/scene/audio/flight-sound'
 import {
   type AstronautInstance,
   buildWorld,
   type PlanetsInstance,
   type ThrustersInstance,
 } from '@/components/cockpit/scene/build-world'
+import { COCKPIT_EVENT_VEHICLE } from '@/components/cockpit/scene/player/player-events'
 import type {
   CockpitSectionId,
   PlanetSection,
 } from '@/lib/data/cockpit-sections'
+import { useT } from '@/lib/i18n'
 
 type Props = {
+  home: boolean
+  sound: RefObject<FlightSound | null>
   initialSections: readonly PlanetSection[]
   sectionLabels: Record<CockpitSectionId, string>
   started: boolean
@@ -24,6 +29,8 @@ type Props = {
 }
 
 export function CockpitScene({
+  home,
+  sound,
   initialSections,
   sectionLabels,
   started,
@@ -33,7 +40,9 @@ export function CockpitScene({
   onUnavailable,
   onReady,
 }: Props) {
+  const t = useT()
   const mountRef = useRef<HTMLDivElement | null>(null)
+  const boardingRef = useRef<HTMLButtonElement | null>(null)
 
   const astronautRef = useRef<AstronautInstance | null>(null)
   const thrustersRef = useRef<ThrustersInstance | null>(null)
@@ -73,6 +82,7 @@ export function CockpitScene({
     const mount = mountRef.current
     if (!mount) return
     return buildWorld({
+      home,
       mount,
       sections: initialSectionsRef.current,
       labelsRef: mountLabelsRef,
@@ -80,6 +90,8 @@ export function CockpitScene({
       suspendedRef,
       handlersRef,
       refs: {
+        sound,
+        boarding: boardingRef,
         astronaut: astronautRef,
         thrusters: thrustersRef,
         planets: planetsRef,
@@ -87,7 +99,7 @@ export function CockpitScene({
         wake: wakeRef,
       },
     })
-  }, [])
+  }, [home, sound])
 
   useEffect(() => {
     mountLabelsRef.current = sectionLabels
@@ -104,6 +116,23 @@ export function CockpitScene({
         pointerEvents: started ? 'auto' : 'none',
         touchAction: started ? 'none' : 'pan-y',
       }}
-    />
+    >
+      {started && !suspended && (
+        <button
+          ref={boardingRef}
+          type="button"
+          className="ship-board-tip"
+          aria-label={t('cockpit.flight.board')}
+          aria-keyshortcuts="Q"
+          hidden
+          onClick={() => window.dispatchEvent(new Event(COCKPIT_EVENT_VEHICLE))}
+        >
+          <span>
+            <kbd className="flight-keyboard-only">Q</kbd>
+            {t('cockpit.flight.board')}
+          </span>
+        </button>
+      )}
+    </div>
   )
 }

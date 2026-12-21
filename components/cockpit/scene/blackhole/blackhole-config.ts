@@ -1,33 +1,16 @@
-export type BlackHoleConfig = {
-  blackHoleMass?: number
-  diskInnerRadius?: number
-  diskOuterRadius?: number
-  diskBrightness?: number
-  diskRotationSpeed?: number
-  diskTiltAngle?: number
-  sphereRadius?: number
-  maxRayDistance?: number
-  stepSize?: number
-  lensingStrength?: number
-}
+import { BH_DEATH_RADIUS } from '@/components/cockpit/scene/player/player-constants'
 
-// rs = 2 * blackHoleMass. The captured-shadow radius is 2.6 * rs, so the
-// disc inner MUST stay outside that — ISCO ≈ 3 * rs is the physical analogue.
-export const BLACK_HOLE_DEFAULTS: Required<BlackHoleConfig> = {
-  blackHoleMass: 0.55,
-  diskInnerRadius: 3.2,
-  diskOuterRadius: 7,
-  diskBrightness: 1.7,
-  diskRotationSpeed: -2.4,
-  diskTiltAngle: 0,
-  // Acts as a skybox (camera always inside); the shader writes gl_FragDepth
-  // so BH content occludes geometry physically behind it.
-  sphereRadius: 800,
-  maxRayDistance: 300,
-  stepSize: 2.0,
-  // Multiplier on the Newtonian-analog deflection. Strong enough that
-  // rays passing within ~5 rs of the BH bend far enough to sample a
-  // planet on the other side — otherwise a body behind the horizon
-  // would not produce a visible lensing arc.
-  lensingStrength: 1.8,
-}
+// Use the capture boundary as one Schwarzschild radius. The apparent
+// shadow is larger than the horizon, even for a distant observer.
+export const HORIZON = BH_DEATH_RADIUS
+export const CRITICAL_IMPACT = (3 * Math.sqrt(3)) / 2
+export const SHADOW_RADIUS = HORIZON * CRITICAL_IMPACT
+// Emitting radii in Schwarzschild units, orbital rate at the inner edge.
+export const DISK_AXIS = [-0.085, 1, -0.068] as const
+export const DISK_INNER = 3
+export const DISK_OUTER = 10.5
+export const DISK_POWER = 2.45
+export const DISK_SPEED = 0.79
+// Strength of the weak-field vertex lens and limit of the orbit table.
+export const LENS_STRENGTH = 2.36
+export const LENS_OUTER = 4.9

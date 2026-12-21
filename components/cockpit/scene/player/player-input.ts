@@ -1,10 +1,9 @@
 import {
-  COCKPIT_EVENT_INFO,
   COCKPIT_EVENT_JUMP,
-  COCKPIT_EVENT_TURN_LEFT_DOWN,
-  COCKPIT_EVENT_TURN_LEFT_UP,
-  COCKPIT_EVENT_TURN_RIGHT_DOWN,
-  COCKPIT_EVENT_TURN_RIGHT_UP,
+  COCKPIT_EVENT_MOVE,
+  COCKPIT_EVENT_VEHICLE,
+  type MoveButton,
+  type MoveEvent,
 } from '@/components/cockpit/scene/player/player-events'
 import type { PlayerInput } from '@/components/cockpit/scene/player/player-physics'
 
@@ -24,25 +23,11 @@ type InputController = {
 type InputOptions = {
   /** Called on the rising edge of `E` (dock request). */
   onDockKey(): void
-  /**
-   * Optional element (usually the canvas) to attach touch controls to.
-   * When present: press-and-hold = forward, horizontal swipe = turn.
-   */
+  onVehicleKey?(): void
+  onLook?(dx: number, dy: number): void
+  /** Canvas for mouse, touch and pen flight controls. */
   touchTarget?: HTMLElement
   isActive?: () => boolean
-}
-
-// Map lowercase key → PlayerInput field it flips.
-const KEY_BINDINGS: Record<string, keyof PlayerInput> = {
-  w: 'forward',
-  arrowup: 'forward',
-  s: 'back',
-  arrowdown: 'back',
-  a: 'turnLeft',
-  arrowleft: 'turnLeft',
-  d: 'turnRight',
-  arrowright: 'turnRight',
-  shift: 'run',
 }
 
 // True if focus is on an editable element — used to ignore WASD while typing.
@@ -68,6 +53,8 @@ function isActivatableTarget(): boolean {
 
 export function createInputController({
   onDockKey,
+  onVehicleKey,
+  onLook,
   touchTarget,
   isActive,
 }: InputOptions): InputController {
@@ -79,215 +66,206 @@ export function createInputController({
     turnRight: false,
     run: false,
   }
-  const keyboardTurn = { turnLeft: false, turnRight: false }
-  let leftButtonHeld = false
-  let rightButtonHeld = false
-  let gestureTurn: 'left' | 'right' | null = null
-  const syncTurn = () => {
-    input.turnLeft =
-      keyboardTurn.turnLeft || leftButtonHeld || gestureTurn === 'left'
-    input.turnRight =
-      keyboardTurn.turnRight || rightButtonHeld || gestureTurn === 'right'
-  }
-
-  const setKeyboardInput = (field: keyof PlayerInput, held: boolean) => {
-    if (field === 'turnLeft' || field === 'turnRight') {
-      keyboardTurn[field] = held
-      syncTurn()
-    } else input[field] = held
-  }
-
-  let spaceHeld = false
+  const held = new Set<string>()
+  const buttons = new Set<MoveButton>()
   let spaceEdge = false
-
-  const releaseAll = () => {
-    keyboardTurn.turnLeft = false
-    keyboardTurn.turnRight = false
-    leftButtonHeld = false
-    rightButtonHeld = false
-    gestureTurn = null
-    input.forward = false
-    input.back = false
-    input.turnLeft = false
-    input.turnRight = false
-    input.run = false
-    spaceHeld = false
+  let pointer: number | null = null
+  let looking = false
+  let startX = 0
+  let startY = 0
+  let stickDrive = 0
+  const mount = touchTarget?.parentElement
+  const stick = mount ? document.createElement('div') : null
+  if (stick) {
+    stick.className = 'flight-stick'
+    stick.setAttribute('aria-hidden', 'true')
+    stick.hidden = true
+    mount?.appendChild(stick)
   }
 
-  const handleDown = (e: KeyboardEvent) => {
-    if (!active() || isTypingTarget()) return
+  function sync() {
+    const forward =
+      held.has('w') || held.has('arrowup') || buttons.has('forward')
+    const back = held.has('s') || held.has('arrowdown') || buttons.has('back')
+    const drive = forward || back ? Number(forward) - Number(back) : stickDrive
+    input.forward = drive > 0
+    input.back = drive < 0
+    input.throttle = Math.abs(drive)
+    input.turnLeft =
+      held.has('a') || held.has('arrowleft') || buttons.has('left')
+    input.turnRight =
+      held.has('d') || held.has('arrowright') || buttons.has('right')
+    input.run = held.has('shift')
+  }
 
+  function releasePointer() {
+    const id = pointer
+    pointer = null
+    looking = false
+    if (id !== null && touchTarget?.hasPointerCapture?.(id))
+      touchTarget.releasePointerCapture(id)
+    if (stick) stick.hidden = true
+    input.steer = 0
+    stickDrive = 0
+    sync()
+  }
+
+  function reset() {
+    held.clear()
+    buttons.clear()
+    spaceEdge = false
+    releasePointer()
+  }
+
+  const keys = new Set([
+    'w',
+    's',
+    'a',
+    'd',
+    'arrowup',
+    'arrowdown',
+    'arrowleft',
+    'arrowright',
+    'shift',
+  ])
+  const handleDown = (e: KeyboardEvent) => {
+    if (!active() || isTypingTarget() || e.altKey || e.ctrlKey || e.metaKey)
+      return
     if (e.code === 'Space') {
       if (isActivatableTarget()) return
-      if (!spaceHeld) spaceEdge = true
-      spaceHeld = true
       e.preventDefault()
+      if (e.repeat) return
+      if (!held.has(' ')) spaceEdge = true
+      held.add(' ')
       return
     }
-
-    const k = e.key.toLowerCase()
-    const field = KEY_BINDINGS[k]
-    if (field) {
-      setKeyboardInput(field, true)
-      return
+    const key = e.key.toLowerCase()
+    if (keys.has(key)) {
+      if (key.startsWith('arrow')) e.preventDefault()
+      if (e.repeat) return
+      held.add(key)
+      sync()
+    } else if (!e.repeat) {
+      if (key === 'e') onDockKey()
+      if (key === 'q') onVehicleKey?.()
     }
-    if (k === 'e') onDockKey()
   }
-
   const handleUp = (e: KeyboardEvent) => {
-    if (isTypingTarget()) {
-      releaseAll()
-      return
-    }
-    if (e.code === 'Space') {
-      spaceHeld = false
-      return
-    }
-    const field = KEY_BINDINGS[e.key.toLowerCase()]
-    if (field) setKeyboardInput(field, false)
+    held.delete(e.code === 'Space' ? ' ' : e.key.toLowerCase())
+    sync()
   }
-
   const onJumpEvent = () => {
-    if (!spaceHeld) spaceEdge = true
+    if (active()) spaceEdge = true
   }
-  const onInfoEvent = () => onDockKey()
-  const onTurnLeftDown = () => {
-    leftButtonHeld = true
-    syncTurn()
+  const onVehicleEvent = () => {
+    if (active()) onVehicleKey?.()
   }
-  const onTurnLeftUp = () => {
-    leftButtonHeld = false
-    syncTurn()
-  }
-  const onTurnRightDown = () => {
-    rightButtonHeld = true
-    syncTurn()
-  }
-  const onTurnRightUp = () => {
-    rightButtonHeld = false
-    syncTurn()
-  }
-  const onBlur = () => releaseAll()
-
-  window.addEventListener('keydown', handleDown)
-  window.addEventListener('keyup', handleUp)
-  window.addEventListener(COCKPIT_EVENT_JUMP, onJumpEvent)
-  window.addEventListener(COCKPIT_EVENT_INFO, onInfoEvent)
-  window.addEventListener(COCKPIT_EVENT_TURN_LEFT_DOWN, onTurnLeftDown)
-  window.addEventListener(COCKPIT_EVENT_TURN_LEFT_UP, onTurnLeftUp)
-  window.addEventListener(COCKPIT_EVENT_TURN_RIGHT_DOWN, onTurnRightDown)
-  window.addEventListener(COCKPIT_EVENT_TURN_RIGHT_UP, onTurnRightUp)
-  window.addEventListener('blur', onBlur)
-
-  const TURN_DEADZONE_PX = 1
-  // hold = |dx| * SCALE clamped to [MIN, MAX]; bigger swipes carry farther
-  // before the auto-reset kicks in.
-  const TURN_HOLD_MIN_MS = 220
-  const TURN_HOLD_MAX_MS = 1400
-  const TURN_HOLD_SCALE = 35
-  let lastTouchX: number | null = null
-  let turnTimer: ReturnType<typeof setTimeout> | null = null
-
-  const clearTurn = () => {
-    gestureTurn = null
-    syncTurn()
-    if (turnTimer) {
-      clearTimeout(turnTimer)
-      turnTimer = null
-    }
+  const onMove = ({ detail: { button, down } }: MoveEvent) => {
+    if (down && active()) buttons.add(button)
+    else buttons.delete(button)
+    sync()
   }
 
-  const onTouchStart = (e: TouchEvent) => {
-    if (!active() || isTypingTarget()) return
-    if (e.targetTouches.length !== 1) return
-    const touch = e.targetTouches[0]
-    if (!touch) return
-    input.forward = true
-    lastTouchX = touch.clientX
-    e.preventDefault()
-  }
-
-  const onTouchMove = (e: TouchEvent) => {
-    if (!active()) return
-    if (e.targetTouches.length !== 1 || lastTouchX === null) return
-    const touch = e.targetTouches[0]
-    if (!touch) return
-    const dx = touch.clientX - lastTouchX
-    const adx = Math.abs(dx)
-    if (adx <= TURN_DEADZONE_PX) return
-    lastTouchX = touch.clientX
-    gestureTurn = dx > 0 ? 'right' : 'left'
-    syncTurn()
-    if (turnTimer) clearTimeout(turnTimer)
-    // Auto-reset emulates keyboard keyup once the finger stops moving.
-    const holdMs = Math.min(
-      TURN_HOLD_MAX_MS,
-      Math.max(TURN_HOLD_MIN_MS, adx * TURN_HOLD_SCALE)
+  // Independent dead zones let a thumb steer in place or fly straight.
+  function axis(delta: number, dead: number, travel: number) {
+    const t = Math.max(
+      0,
+      Math.min(1, (Math.abs(delta) - dead) / (travel - dead))
     )
-    turnTimer = setTimeout(() => {
-      gestureTurn = null
-      syncTurn()
-      turnTimer = null
-    }, holdMs)
-    e.preventDefault()
+    return t ? Math.sign(delta) * t * (2 - t) : 0
   }
-
-  const onTouchEnd = (e: TouchEvent) => {
-    if (e.targetTouches.length === 0) {
-      input.forward = false
-      clearTurn()
-      lastTouchX = null
+  const onPointerMove = (e: PointerEvent) => {
+    if (pointer !== e.pointerId || !active()) return
+    if (e.pointerType === 'mouse' && !(e.buttons & (looking ? 2 : 1))) {
+      releasePointer()
       return
     }
-    const touch = e.targetTouches[0]
-    if (touch) lastTouchX = touch.clientX
-  }
-
-  const touchHandlers: readonly [
-    keyof HTMLElementEventMap,
-    EventListener,
-    AddEventListenerOptions?,
-  ][] = [
-    ['touchstart', onTouchStart as EventListener, { passive: false }],
-    ['touchmove', onTouchMove as EventListener, { passive: false }],
-    ['touchend', onTouchEnd as EventListener],
-    ['touchcancel', onTouchEnd as EventListener],
-  ]
-  if (touchTarget) {
-    for (const [type, handler, opts] of touchHandlers) {
-      touchTarget.addEventListener(type, handler, opts)
+    const dx = e.clientX - startX
+    const dy = e.clientY - startY
+    if (looking) {
+      startX = e.clientX
+      startY = e.clientY
+      if (dx || dy) onLook?.(dx, dy)
+      return
     }
+    input.steer = axis(dx, 9, 64)
+    stickDrive = axis(-dy, 11, 58)
+    if (stick) {
+      stick.style.setProperty('--stick-x', `${input.steer * 32}px`)
+      stick.style.setProperty('--stick-y', `${-stickDrive * 32}px`)
+      stick.dataset.reverse = String(stickDrive < 0)
+    }
+    sync()
   }
+  const onPointerDown = (e: PointerEvent) => {
+    if (!active() || isTypingTarget() || pointer !== null) return
+    const orbit = e.pointerType === 'mouse' && e.button === 2 && !!onLook
+    if (e.button !== 0 && !orbit) return
+    e.preventDefault()
+    if (isActivatableTarget()) (document.activeElement as HTMLElement).blur()
+    looking = orbit
+    pointer = e.pointerId
+    try {
+      touchTarget?.setPointerCapture?.(pointer)
+    } catch {
+      releasePointer()
+      return
+    }
+    startX = e.clientX
+    startY = e.clientY
+    if (looking) return
+    if (stick && mount) {
+      const rect = mount.getBoundingClientRect()
+      stick.style.left = `${startX - rect.left}px`
+      stick.style.top = `${startY - rect.top}px`
+      stick.hidden = false
+    }
+    onPointerMove(e)
+  }
+  const onContextMenu = (e: MouseEvent) => {
+    if (onLook && active() && e.button === 2) e.preventDefault()
+  }
+  const onPointerEnd = (e: PointerEvent) => {
+    if (pointer === e.pointerId) releasePointer()
+  }
+  const events: [string, EventListener][] = [
+    ['keydown', handleDown as EventListener],
+    ['keyup', handleUp as EventListener],
+    ['blur', reset],
+    ['pagehide', reset],
+    ['pointerup', onPointerEnd as EventListener],
+    ['pointercancel', onPointerEnd as EventListener],
+    [COCKPIT_EVENT_JUMP, onJumpEvent],
+    [COCKPIT_EVENT_VEHICLE, onVehicleEvent],
+    [COCKPIT_EVENT_MOVE, onMove as EventListener],
+  ]
+  const pointerEvents = [
+    ['pointerdown', onPointerDown],
+    ['pointermove', onPointerMove],
+    ['pointerup', onPointerEnd],
+    ['pointercancel', onPointerEnd],
+    ['lostpointercapture', onPointerEnd],
+  ] as const
+  touchTarget?.addEventListener('contextmenu', onContextMenu)
+  for (const [name, fn] of events) window.addEventListener(name, fn)
+  for (const [name, fn] of pointerEvents)
+    touchTarget?.addEventListener(name, fn)
 
   return {
     input,
-    reset() {
-      releaseAll()
-      clearTurn()
-      spaceEdge = false
-      lastTouchX = null
-    },
+    reset,
     consumeSpaceEdge() {
-      if (!spaceEdge) return false
+      const result = spaceEdge
       spaceEdge = false
-      return true
+      return result
     },
     dispose() {
-      window.removeEventListener('keydown', handleDown)
-      window.removeEventListener('keyup', handleUp)
-      window.removeEventListener(COCKPIT_EVENT_JUMP, onJumpEvent)
-      window.removeEventListener(COCKPIT_EVENT_INFO, onInfoEvent)
-      window.removeEventListener(COCKPIT_EVENT_TURN_LEFT_DOWN, onTurnLeftDown)
-      window.removeEventListener(COCKPIT_EVENT_TURN_LEFT_UP, onTurnLeftUp)
-      window.removeEventListener(COCKPIT_EVENT_TURN_RIGHT_DOWN, onTurnRightDown)
-      window.removeEventListener(COCKPIT_EVENT_TURN_RIGHT_UP, onTurnRightUp)
-      window.removeEventListener('blur', onBlur)
-      if (touchTarget) {
-        for (const [type, handler] of touchHandlers) {
-          touchTarget.removeEventListener(type, handler)
-        }
-      }
-      if (turnTimer) clearTimeout(turnTimer)
+      reset()
+      stick?.remove()
+      touchTarget?.removeEventListener('contextmenu', onContextMenu)
+      for (const [name, fn] of events) window.removeEventListener(name, fn)
+      for (const [name, fn] of pointerEvents)
+        touchTarget?.removeEventListener(name, fn)
     },
   }
 }

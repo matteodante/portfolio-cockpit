@@ -1,8 +1,13 @@
-// Mobile on-screen buttons fire these on the global window; player-input
-// listens and routes them through the same paths as Space / E / A / D.
+// The HUD and the game share a single input controller.
 export const COCKPIT_EVENT_JUMP = 'cockpit:jump' as const
-export const COCKPIT_EVENT_INFO = 'cockpit:info' as const
-export const COCKPIT_EVENT_TURN_LEFT_DOWN = 'cockpit:turnLeft:down' as const
-export const COCKPIT_EVENT_TURN_LEFT_UP = 'cockpit:turnLeft:up' as const
-export const COCKPIT_EVENT_TURN_RIGHT_DOWN = 'cockpit:turnRight:down' as const
-export const COCKPIT_EVENT_TURN_RIGHT_UP = 'cockpit:turnRight:up' as const
+export const COCKPIT_EVENT_VEHICLE = 'cockpit:vehicle' as const
+export const COCKPIT_EVENT_MOVE = 'cockpit:move' as const
+
+export type MoveButton = 'left' | 'right' | 'forward' | 'back'
+export type MoveEvent = CustomEvent<{ button: MoveButton; down: boolean }>
+
+export function setMoveButton(button: MoveButton, down: boolean) {
+  window.dispatchEvent(
+    new CustomEvent(COCKPIT_EVENT_MOVE, { detail: { button, down } })
+  )
+}

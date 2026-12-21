@@ -12,13 +12,37 @@ export default function ControlsPanel() {
       <dl className="flight-keyboard-only">
         <div>
           <dt>
-            <kbd>W A S D</kbd>
+            <kbd>W / ↑</kbd>
           </dt>
-          <dd>{t('cockpit.controls.move')}</dd>
+          <dd>{t('cockpit.controls.accelerate')}</dd>
         </div>
         <div>
           <dt>
-            <kbd>SPACE</kbd>
+            <kbd>A D / ← →</kbd>
+          </dt>
+          <dd>{t('cockpit.controls.steer')}</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd>S / ↓</kbd>
+          </dt>
+          <dd>{t('cockpit.controls.reverse')}</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd>{t('cockpit.controls.rightDrag')}</kbd>
+          </dt>
+          <dd>{t('cockpit.controls.look')}</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd>Q</kbd>
+          </dt>
+          <dd>{t('cockpit.controls.vehicle')}</dd>
+        </div>
+        <div>
+          <dt>
+            <kbd>{t('cockpit.controls.space')}</kbd>
           </dt>
           <dd>
             {t(
@@ -47,9 +71,7 @@ export default function ControlsPanel() {
           <dd>{t('cockpit.controls.undock')}</dd>
         </div>
       </dl>
-      <p className="flight-touch-only">
-        {t('cockpit.flight.touchInstructions')}
-      </p>
+      <p>{t('cockpit.flight.touchInstructions')}</p>
     </section>
   )
 }

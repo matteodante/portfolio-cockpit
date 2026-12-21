@@ -1,217 +1,162 @@
 'use client'
 
-import { useEffect, useId, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import DockContent from '@/components/cockpit/dock/dock-content'
-import { COCKPIT_ACCENT } from '@/lib/constants/theme'
+import DockCover from '@/components/cockpit/dock/dock-cover'
+import DockIcon from '@/components/cockpit/dock/dock-icon'
+import CommChat from '@/components/cockpit/dock/sections/comm-chat'
 import type { CockpitSection } from '@/lib/data/cockpit-sections'
-import { useIsMobile } from '@/lib/hooks/use-is-mobile'
 import { type TranslationKey, useT } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n/config'
+import '@/components/cockpit/dock/dock.css'
 
-type DockOverlayProps = {
-  section: CockpitSection | null
+type Props = {
+  section: CockpitSection
+  sections: readonly CockpitSection[]
+  onNavigate: (section: CockpitSection) => void
   onClose: () => void
+  onExit: (() => void) | undefined
   locale: Locale
 }
 
-const FOCUSABLE = [
-  'button:not([disabled])',
-  '[href]',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',')
-
 export default function DockOverlay({
   section,
+  sections,
+  onNavigate,
   onClose,
+  onExit,
   locale,
-}: DockOverlayProps) {
+}: Props) {
   const t = useT()
-  const isMobile = useIsMobile()
   const titleId = useId()
-  const dialogRef = useRef<HTMLDivElement | null>(null)
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const viewRef = useRef<HTMLDivElement>(null)
+  const current = sections.findIndex((entry) => entry.id === section.id)
+  const chat = section.id === 'comm'
+  const name = (entry: CockpitSection) =>
+    t(`cockpit.dock.nav.${entry.id}` as TranslationKey)
 
-  // Focus trap + focus return: capture the previously focused element on
-  // open, focus the close button, restrict Tab cycling to the dialog, and
-  // restore focus when the dialog closes.
-  useEffect(() => {
-    if (!section) return
-    const previouslyFocused = document.activeElement as HTMLElement | null
-    closeBtnRef.current?.focus()
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (!dialog.open) dialog.showModal()
+    closeRef.current?.focus({ preventScroll: true })
+    return () => dialog.close()
+  }, [])
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return
-      const dialog = dialogRef.current
-      if (!dialog) return
-      const focusables = dialog.querySelectorAll<HTMLElement>(FOCUSABLE)
-      if (focusables.length === 0) return
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      if (!(first && last)) return
-      const active = document.activeElement as HTMLElement | null
-      if (e.shiftKey && active === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault()
-        first.focus()
-      }
+  useLayoutEffect(() => {
+    viewRef.current?.scrollTo(0, 0)
+    // The soft keyboard can cover the bottom of a 100dvh dialog.
+    const viewport = window.visualViewport
+    const dialog = dialogRef.current
+    if (!(section.id === 'comm' && viewport && dialog)) return
+    const fit = () => {
+      dialog.style.setProperty('--dock-height', `${viewport.height}px`)
+      dialog.style.setProperty('--dock-top', `${viewport.offsetTop}px`)
     }
-    window.addEventListener('keydown', onKeyDown)
+    fit()
+    viewport.addEventListener('resize', fit)
+    viewport.addEventListener('scroll', fit)
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      previouslyFocused?.focus?.()
+      viewport.removeEventListener('resize', fit)
+      viewport.removeEventListener('scroll', fit)
+      dialog.style.removeProperty('--dock-height')
+      dialog.style.removeProperty('--dock-top')
     }
   }, [section])
 
-  if (!section) return null
-
-  const label = t(`${section.i18nKey}.label` as TranslationKey)
-  const title = t(`${section.i18nKey}.title` as TranslationKey)
-  const sub = t(`${section.i18nKey}.sub` as TranslationKey)
-  // The chat section owns its own scroll container; letting the body
-  // scroll too steals touch events on iOS.
-  const innerScroll = section.id === 'comm'
+  function navigate(index: number) {
+    const target = sections[(index + sections.length) % sections.length]
+    if (target) onNavigate(target)
+  }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 100,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        animation: 'fade-in 0.3s ease',
+    <dialog
+      className="cv-dock"
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
       }}
     >
-      {/* Backdrop — click-outside dismisses, but keyboard users use ESC or
-          the dedicated close button so it doesn't need to be focusable. */}
-      <div
-        onClick={onClose}
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'rgba(5,6,10,0.75)',
-          backdropFilter: 'blur(12px)',
-        }}
-      />
-
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        style={{
-          background: 'var(--color-cockpit-panel)',
-          border: isMobile ? 'none' : '1px solid var(--color-cockpit-border)',
-          width: isMobile ? '100vw' : 'min(760px, 92vw)',
-          height: isMobile ? '100dvh' : undefined,
-          maxHeight: isMobile ? '100dvh' : '85vh',
-          padding: 0,
-          position: 'relative',
-          color: 'var(--color-cockpit-text)',
-          fontFamily: 'var(--font-body), sans-serif',
-          zIndex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <div
-          style={{
-            background: 'var(--color-cockpit-panel-light)',
-            padding: isMobile
-              ? 'calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px'
-              : '12px 20px',
-            borderBottom: '1px solid var(--color-cockpit-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexShrink: 0,
-          }}
-        >
-          <span
-            style={{ fontSize: 10, letterSpacing: 2, color: COCKPIT_ACCENT }}
-          >
-            {t('cockpit.hud.docked')} · {label}
-          </span>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            onClick={onClose}
-            aria-label={t('cockpit.controls.undockBtn')}
-            style={{
-              background: 'transparent',
-              border: '1px solid #444',
-              color: 'var(--color-cockpit-text-dim)',
-              fontFamily: 'var(--font-body), sans-serif',
-              fontSize: 11,
-              minHeight: 44,
-              padding: '10px 14px',
-              cursor: 'pointer',
-              letterSpacing: 0,
-            }}
-          >
-            {t('cockpit.controls.undockBtn')}
-          </button>
-        </div>
-
-        <div
-          style={{
-            padding: isMobile
-              ? '20px 18px calc(env(safe-area-inset-bottom, 0px) + 20px)'
-              : 28,
-            overflowY: innerScroll ? 'hidden' : 'auto',
-            flex: 1,
-            minHeight: 0,
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          <h2
-            id={titleId}
-            style={{
-              fontFamily: 'var(--font-display), sans-serif',
-              fontSize: isMobile ? 24 : 32,
-              fontWeight: 700,
-              letterSpacing: -0.5,
-              color: 'var(--color-cockpit-text)',
-              margin: 0,
-              marginBottom: 2,
-            }}
-          >
-            {title}
-          </h2>
-          <div
-            style={{
-              fontSize: 12,
-              color: 'var(--color-cockpit-text-dim)',
-              letterSpacing: 0,
-              marginBottom: 20,
-            }}
-          >
-            {sub}
+      <div className="dock-dismiss" aria-hidden="true" onClick={onClose} />
+      <div className="dock-frame" data-destination={section.id}>
+        <header className="dock-bar">
+          <nav className="dock-nav" aria-label={t('cockpit.dock.navigate')}>
+            {sections.map((entry) => (
+              <button
+                type="button"
+                key={entry.id}
+                onClick={() => onNavigate(entry)}
+                aria-current={section.id === entry.id ? 'page' : undefined}
+              >
+                {name(entry)}
+              </button>
+            ))}
+          </nav>
+          <div className="dock-switch">
+            <button
+              type="button"
+              aria-label={t('cockpit.dock.previous')}
+              onClick={() => navigate(current - 1)}
+            >
+              <DockIcon name="back" />
+            </button>
+            <div className="dock-select">
+              <select
+                aria-label={t('cockpit.dock.navigate')}
+                value={current}
+                onChange={(e) => navigate(Number(e.target.value))}
+              >
+                {sections.map((entry, i) => (
+                  <option key={entry.id} value={i}>
+                    {name(entry)}
+                  </option>
+                ))}
+              </select>
+              <DockIcon name="down" size={14} />
+            </div>
+            <button
+              type="button"
+              aria-label={t('cockpit.dock.next')}
+              onClick={() => navigate(current + 1)}
+            >
+              <DockIcon name="next" />
+            </button>
           </div>
-
-          <div
-            style={{
-              fontSize: 14,
-              lineHeight: 1.7,
-              color: 'var(--color-cockpit-text)',
-              flex: 1,
-              minHeight: 0,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
+          <button
+            type="button"
+            ref={closeRef}
+            className="dock-close"
+            onClick={onClose}
+            aria-label={t('cockpit.mobile.backToGame')}
+            aria-keyshortcuts="Escape"
           >
-            <DockContent section={section} locale={locale} />
+            <span>{t('cockpit.mobile.backToGame')}</span>
+            <DockIcon name="close" size={20} />
+          </button>
+        </header>
+        <div className="dock-view" ref={viewRef}>
+          <DockCover key={section.id} section={section} titleId={titleId} />
+          {!chat && (
+            <section
+              key={`reader-${section.id}`}
+              className="dock-reader"
+              aria-labelledby={titleId}
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrolling in the independent reading pane
+              tabIndex={0}
+            >
+              <DockContent section={section} onExit={onExit} />
+            </section>
+          )}
+          {/* Preserve the conversation and the draft while browsing this dock. */}
+          <div className="dock-radio" hidden={!chat}>
+            <CommChat locale={locale} />
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }

@@ -24,21 +24,6 @@
   font-family: var(--font-body), sans-serif;
   font-size: 15px;
 }
-.cockpit-home-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  pointer-events: auto;
-}
-.cockpit-home-avatar-mobile {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  left: calc(env(safe-area-inset-left, 0px) + 92px);
-  z-index: 40;
-}
 .cockpit-intro-copy {
   position: absolute;
   left: 6vw;
@@ -99,46 +84,6 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 26px;
-}
-.cockpit-action {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  min-height: 44px;
-  text-align: left;
-  border: 1px solid var(--color-cockpit-border);
-  border-radius: 2px;
-  background: var(--color-cockpit-panel);
-  color: var(--color-cockpit-text);
-  font-family: var(--font-body), sans-serif;
-  transition:
-    border-color 180ms ease-out,
-    background 180ms ease-out;
-}
-.cockpit-action:hover {
-  border-color: var(--color-cockpit-accent);
-  background: var(--color-cockpit-panel-light);
-}
-.cockpit-action > span {
-  flex: 1;
-  min-width: 0;
-}
-.cockpit-action strong {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-}
-.cockpit-action small {
-  display: block;
-  font-size: 10px;
-  color: var(--color-cockpit-text-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-top: 5px;
 }
 [data-viewport-lock] :focus-visible {
   outline: 2px solid var(--color-cockpit-accent);
@@ -209,9 +154,10 @@
 .cockpit-hud::after {
   content: "";
   position: absolute;
-  inset: auto 0 0;
-  height: 180px;
-  background: linear-gradient(transparent, #05060ad9);
+  inset: 0;
+  background:
+    linear-gradient(#05060aba, transparent 112px),
+    linear-gradient(to top, #05060ae0, #05060a70 82px, transparent 196px);
   pointer-events: none;
   z-index: -1;
 }
@@ -324,6 +270,126 @@
 .flight-icon-button[aria-pressed="false"] {
   color: var(--color-cockpit-text-dim);
 }
+.flight-vehicle {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 82px);
+  right: max(24px, env(safe-area-inset-right, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: #14161ce6;
+  border: 1px solid var(--color-cockpit-border);
+  border-radius: 2px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.flight-vehicle.flight-locator {
+  pointer-events: none;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+.flight-vehicle svg,
+.flight-vehicle:hover {
+  color: var(--color-cockpit-accent);
+}
+.flight-vehicle kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--color-cockpit-border);
+  font-size: 12px;
+}
+/* The scanner is the origin. Keep the tap area larger than the label. */
+.ship-board-tip {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -100%);
+  min-height: 44px;
+  padding: 0 4px 10px;
+  background: none;
+  border: 0;
+  color: var(--color-cockpit-text);
+  font:
+    600 12px / 1 var(--font-body),
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ship-board-tip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #080b11d9;
+  box-shadow: 0 1px 5px #05060a66;
+}
+.ship-board-tip kbd {
+  color: var(--color-cockpit-accent);
+  font: inherit;
+}
+.ship-board-tip::before,
+.ship-board-tip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  transform: translateX(-50%);
+  border-inline: 5px solid transparent;
+  border-top: 5px solid var(--color-cockpit-accent);
+}
+.ship-board-tip::before {
+  bottom: 3px;
+  border-inline-width: 8px;
+  border-top: 8px solid #080b11e6;
+}
+.ship-board-tip:where(:hover, :focus-visible) span {
+  background: #14161c;
+  box-shadow: 0 0 0 1px var(--color-cockpit-accent);
+}
+/* A floating stick follows the first press without intercepting input. */
+.flight-stick {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 1px solid #f2ede377;
+  background: #05060a38;
+  color: #f2ede3;
+}
+.flight-stick::before,
+.flight-stick::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: currentColor;
+  width: 4px;
+  height: 4px;
+}
+.flight-stick::after {
+  width: 16px;
+  height: 16px;
+  transform: translate(
+    calc(-50% + var(--stick-x)),
+    calc(-50% + var(--stick-y))
+  );
+  box-shadow: 0 2px 6px #05060aaa;
+}
+.flight-stick[data-reverse="true"]::after {
+  color: var(--color-cockpit-accent);
+}
 .flight-bottom {
   position: absolute;
   inset: auto 32px calc(env(safe-area-inset-bottom, 0px) + 26px);
@@ -424,6 +490,14 @@
   gap: 12px;
   margin-top: 12px;
   pointer-events: auto;
+}
+.flight-target-actions .flight-takeoff {
+  gap: 7px;
+  text-transform: capitalize;
+}
+.flight-takeoff kbd {
+  font-size: inherit;
+  text-transform: uppercase;
 }
 .flight-target-actions .brand-button {
   min-height: 44px;
@@ -530,6 +604,9 @@
   font-size: 13px;
   color: #c4beb4;
 }
+.flight-legend dt {
+  white-space: nowrap;
+}
 .flight-legend dd {
   margin: 0;
 }
@@ -600,6 +677,16 @@
     inset: 0;
     display: block;
   }
+  .flight-vehicle {
+    right: max(16px, env(safe-area-inset-right, 0px));
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .cockpit-hud::after {
+    background:
+      linear-gradient(#05060ac4, #05060a66 110px, transparent 172px),
+      linear-gradient(to top, #05060ae0, #05060a99 148px, transparent 240px);
+  }
   .flight-telemetry {
     position: absolute;
     top: calc(env(safe-area-inset-top, 0px) + 82px);
@@ -639,22 +726,25 @@
   }
   .flight-chat-action {
     position: absolute;
-    right: max(16px, env(safe-area-inset-right, 0px));
+    left: 50%;
+    transform: translateX(-50%);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   }
   .flight-chat-button {
-    gap: 14px;
+    gap: 8px;
     min-height: 48px;
-    padding: 12px 14px;
+    padding: 12px;
+    white-space: nowrap;
     font-size: 13px;
   }
   .flight-turn-controls {
     position: absolute;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
     left: max(16px, env(safe-area-inset-left, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
     display: flex;
     gap: 8px;
-    pointer-events: auto;
+    pointer-events: none;
   }
   .flight-turn {
     display: grid;
@@ -666,10 +756,20 @@
     border: 1px solid var(--color-cockpit-border);
     border-radius: 2px;
     touch-action: none;
+    pointer-events: auto;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  .flight-turn[data-direction="back"] {
+    margin-left: auto;
+  }
+  .flight-turn[data-direction="forward"] {
+    color: var(--color-cockpit-accent);
   }
   .flight-turn:active {
     border-color: var(--color-cockpit-accent);
-    color: var(--color-cockpit-accent);
+    background: var(--color-cockpit-accent);
+    color: var(--color-cockpit-bg);
   }
   .flight-menu {
     max-height: calc(
@@ -681,14 +781,27 @@
     padding: 20px;
   }
 }
+@media (max-width: 374px), (max-height: 500px) and (pointer: coarse) {
+  .flight-turn {
+    width: 44px;
+  }
+  .flight-chat-button svg {
+    display: none;
+  }
+}
 @media (max-height: 500px) and (max-width: 799px),
   (max-height: 500px) and (pointer: coarse) {
   .flight-telemetry {
     display: none;
   }
+  .flight-chat-action {
+    left: auto;
+    right: calc(112px + max(16px, env(safe-area-inset-right, 0px)));
+    transform: none;
+  }
   .flight-target {
-    left: 140px;
-    right: 170px;
+    left: calc(112px + max(16px, env(safe-area-inset-left, 0px)));
+    right: calc(208px + max(16px, env(safe-area-inset-right, 0px)));
     bottom: 20px;
   }
   .flight-target p {

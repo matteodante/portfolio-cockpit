@@ -1,14 +1,18 @@
+import { uniform } from 'three/tsl'
 import * as THREE from 'three/webgpu'
+import {
+  counterImageVertex,
+  gravityVertex,
+  labelAnchor,
+} from '@/components/cockpit/scene/blackhole/gravity'
 import { disposeSceneGraph } from '@/components/cockpit/scene/three/dispose-helpers'
 import {
   createAtmosphereMaterial,
   createRingMaterial,
+  createSurfaceMaterial,
+  createWeather,
 } from '@/components/cockpit/scene/three/planet-materials'
-import {
-  buildLabelTexture,
-  loadPlanetTexture,
-  PLANET_TEXTURES,
-} from '@/components/cockpit/scene/three/textures'
+import { buildLabelTexture } from '@/components/cockpit/scene/three/textures'
 import type {
   CockpitSectionId,
   PlanetSection,
@@ -16,11 +20,16 @@ import type {
 
 export type PlanetEntry = {
   group: THREE.Group
-  mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>
+  mesh: THREE.Mesh<
+    THREE.SphereGeometry,
+    THREE.MeshStandardMaterial | THREE.MeshStandardNodeMaterial
+  >
+  arc?: THREE.Mesh
   data: PlanetSection
+  moon?: THREE.Group
   landMesh: THREE.Mesh | null
   sprite: THREE.Sprite
-  spriteMaterial: THREE.SpriteMaterial
+  spriteMaterial: THREE.SpriteMaterial | THREE.SpriteNodeMaterial
   orbit: {
     radius: number
     phase: number
@@ -38,6 +47,7 @@ export type PlanetEntry = {
 type PlanetsBundle = {
   planets: PlanetEntry[]
   update(dt: number): void
+  frameLabels(camera: THREE.PerspectiveCamera): void
   /** Angle every planet has swept since mount. The mini radar rotates the
    *  static section positions by it so blips track the meshes. */
   getOrbitAngle(): number
@@ -51,81 +61,100 @@ const ORBIT_ANGULAR_SPEED = (2 * Math.PI) / 90
 
 function buildPlanet(
   section: PlanetSection,
-  textureLoader: THREE.TextureLoader,
+  volume: THREE.Data3DTexture,
   label: string,
-  collectTexture: (tex: THREE.Texture) => void
+  clock: THREE.UniformNode<'float'>
 ): PlanetEntry {
   const group = new THREE.Group()
   group.position.set(section.pos[0], section.pos[1], section.pos[2])
 
-  const sectionTextures = PLANET_TEXTURES[section.id]
-  const colorMap = sectionTextures
-    ? loadPlanetTexture(textureLoader, sectionTextures.color)
-    : null
-  if (colorMap) collectTexture(colorMap)
-
-  const geometry = new THREE.SphereGeometry(section.radius, 48, 32)
-  const material = new THREE.MeshStandardMaterial({
-    color: colorMap ? 0xffffff : section.color,
-    emissive: section.emissive,
-    emissiveIntensity: 0.12,
-    roughness: section.isEarth ? 0.85 : 0.78,
-    metalness: 0,
-    map: colorMap,
-  })
+  const smoothSphere = section.ring === true || section.isEarth === true
+  const geometry = new THREE.SphereGeometry(
+    section.radius,
+    smoothSphere ? 80 : 96,
+    smoothSphere ? 56 : 64
+  )
+  const material = createSurfaceMaterial(section, volume, clock)
   const mesh = new THREE.Mesh(geometry, material)
   group.add(mesh)
 
   let landMesh: THREE.Mesh | null = null
-  if (section.isEarth) {
-    const cloudMap = sectionTextures?.clouds
-      ? loadPlanetTexture(
-          textureLoader,
-          sectionTextures.clouds,
-          THREE.NoColorSpace
-        )
-      : null
-    if (cloudMap) collectTexture(cloudMap)
-
-    const cloudGeo = new THREE.SphereGeometry(section.radius * 1.012, 48, 32)
-    const cloudMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      alphaMap: cloudMap,
-      emissive: 0x8fb7ff,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.62,
-      roughness: 0.95,
-      metalness: 0,
-      depthWrite: false,
-    })
-    landMesh = new THREE.Mesh(cloudGeo, cloudMat)
+  if (section.isEarth || section.id === 'skills') {
+    const shell = new THREE.SphereGeometry(
+      section.radius * (section.isEarth ? 1.014 : 1.085),
+      64,
+      44
+    )
+    landMesh = new THREE.Mesh(shell, createWeather(section, volume, clock))
     group.add(landMesh)
-
-    const atmoGeo = new THREE.SphereGeometry(section.radius * 1.035, 32, 24)
-    const atmoMat = createAtmosphereMaterial()
-    group.add(new THREE.Mesh(atmoGeo, atmoMat))
+  }
+  if (section.id !== 'about') {
+    const atmoGeo = new THREE.SphereGeometry(section.radius * 1.055, 48, 32)
+    group.add(new THREE.Mesh(atmoGeo, createAtmosphereMaterial(section)))
+  }
+  let moon: THREE.Group | undefined
+  if (section.isEarth || section.id === 'projects') {
+    const plane = new THREE.Group()
+    plane.rotation.z = section.isEarth ? 0.39 : -0.52
+    group.add(plane)
+    moon = new THREE.Group()
+    moon.rotation.y = section.isEarth ? 0.22 : 2.4
+    plane.add(moon)
+    const satellite = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(section.isEarth ? 2.04 : 0.94, 3),
+      new THREE.MeshStandardNodeMaterial({
+        color: 0xbdb7b2,
+        roughness: 1,
+        flatShading: true,
+      })
+    )
+    satellite.position.x = section.radius * 1.63
+    moon.add(satellite)
   }
 
   if (section.ring) {
     const ringGeo = new THREE.RingGeometry(
-      section.radius * 1.4,
-      section.radius * 1.9,
-      64
+      section.radius * 1.3,
+      section.radius * 1.98,
+      128,
+      8
     )
     const ringMat = createRingMaterial(section.radius)
     const ring = new THREE.Mesh(ringGeo, ringMat)
-    ring.rotation.x = Math.PI / 2 - 0.25
+    ring.rotation.set(Math.PI / 2 - 0.28, 0.2, 0)
     group.add(ring)
   }
 
+  group.traverse((part) => {
+    if (!(part instanceof THREE.Mesh)) return
+    // A ray can reach us from a mesh outside the straight-view frustum.
+    part.frustumCulled = false
+    part.material.vertexNode = gravityVertex
+  })
+
+  const counterImage = createSurfaceMaterial(section, volume, clock)
+  counterImage.vertexNode = counterImageVertex
+  counterImage.side = THREE.DoubleSide
+  // The secondary Einstein arc is a narrow sliver near the photon ring and
+  // only exists when the planet lies behind Gargantua within the lens cone.
+  const arc = new THREE.Mesh(
+    new THREE.SphereGeometry(section.radius, 48, 32),
+    counterImage
+  )
+  arc.frustumCulled = false
+  arc.visible = false
+  group.add(arc)
+
   const labelTex = buildLabelTexture(label)
-  const spriteMaterial = new THREE.SpriteMaterial({
+  const spriteMaterial = new THREE.SpriteNodeMaterial({
     map: labelTex,
     transparent: true,
-    depthTest: false,
+    depthWrite: false,
   })
+  spriteMaterial.positionNode = labelAnchor
   const sprite = new THREE.Sprite(spriteMaterial)
+  sprite.renderOrder = 12
+  sprite.frustumCulled = false
   sprite.scale.set(12, 3, 1)
   sprite.position.y = section.radius + 4
   group.add(sprite)
@@ -144,8 +173,10 @@ function buildPlanet(
   return {
     group,
     mesh,
+    arc,
     data: section,
     landMesh,
+    ...(moon ? { moon } : {}),
     sprite,
     spriteMaterial,
     orbit,
@@ -155,35 +186,94 @@ function buildPlanet(
 }
 
 type CreatePlanetsOptions = {
+  volume: THREE.Data3DTexture
   sections: readonly PlanetSection[]
   labels: Record<CockpitSectionId, string>
 }
+
+// Conservative upper bound matching `gravity.ts` (`smoothstep(48^2, 112^2)`).
+const COUNTER_IMAGE_IMPACT_LIMIT = 112
 
 // Build all planets for the given sections, add them to the scene and
 // return an update/dispose handle.
 export function createPlanets(
   scene: THREE.Scene,
-  { sections, labels }: CreatePlanetsOptions
+  { sections, labels, volume }: CreatePlanetsOptions
 ): PlanetsBundle {
-  const textureLoader = new THREE.TextureLoader()
-  const loadedTextures: THREE.Texture[] = []
   const planets: PlanetEntry[] = []
+  const labelRay = new THREE.Vector3()
+  const closest = new THREE.Vector3()
+  const bhAxis = new THREE.Vector3()
+  const toPlanet = new THREE.Vector3()
   let orbitAngle = 0
+  const clock = uniform(0)
 
   for (const section of sections) {
     const label = labels[section.id] ?? section.id
-    const entry = buildPlanet(section, textureLoader, label, (tex) =>
-      loadedTextures.push(tex)
-    )
+    const entry = buildPlanet(section, volume, label, clock)
     scene.add(entry.group)
     planets.push(entry)
   }
 
   return {
     planets,
+    frameLabels(camera) {
+      const camDist = camera.position.length()
+      const hasAxis = camDist > 1e-4
+      if (hasAxis) bhAxis.copy(camera.position).multiplyScalar(-1 / camDist)
+      for (const p of planets) {
+        const distance = p.group.position.distanceTo(camera.position)
+        const width = THREE.MathUtils.clamp(distance * 0.182, 8, 41)
+        p.sprite.scale.set(width, width / 4, 1)
+        // Keep navigation text outside the strongly lensed annulus.
+        labelRay.subVectors(p.group.position, camera.position)
+        labelRay.y += p.sprite.position.y
+        labelRay.normalize()
+        const along = -camera.position.dot(labelRay)
+        const separation = closest
+          .copy(camera.position)
+          .addScaledVector(labelRay, along)
+          .length()
+        const behind = THREE.MathUtils.smoothstep(distance - along, -4, 8)
+        const closeUp = THREE.MathUtils.smoothstep(
+          distance - p.data.radius,
+          6,
+          14
+        )
+        const bend =
+          (1 - THREE.MathUtils.smoothstep(separation, 17, 33)) *
+          THREE.MathUtils.smoothstep(along, 0, 12)
+        p.spriteMaterial.opacity = closeUp * (1 - behind * bend)
+        p.sprite.visible = p.spriteMaterial.opacity > 0
+
+        if (p.arc) {
+          if (!hasAxis) {
+            p.arc.visible = false
+          } else {
+            toPlanet.subVectors(p.group.position, camera.position)
+            const centerAlong = toPlanet.dot(bhAxis)
+            const margin = p.data.radius + 1
+            const farEdge = centerAlong + margin
+            if (farEdge <= camDist || farEdge <= 14) {
+              p.arc.visible = false
+            } else {
+              const perpSq = Math.max(
+                0,
+                toPlanet.lengthSq() - centerAlong * centerAlong
+              )
+              const minPerp = Math.max(0, Math.sqrt(perpSq) - margin)
+              const minProjected = (minPerp * camDist) / Math.max(1, farEdge)
+              p.arc.visible = minProjected < COUNTER_IMAGE_IMPACT_LIMIT
+            }
+          }
+        }
+      }
+    },
     update(dt) {
+      clock.value += dt
       orbitAngle = (orbitAngle + ORBIT_ANGULAR_SPEED * dt) % (Math.PI * 2)
       for (const p of planets) {
+        if (p.moon) p.moon.rotation.y += dt * (p.data.isEarth ? 0.18 : 0.32)
         p.prevRotationY = p.group.rotation.y
         p.prevPosition.copy(p.group.position)
         p.group.rotation.y += dt * 0.08
@@ -212,9 +302,7 @@ export function createPlanets(
       for (const p of planets) {
         scene.remove(p.group)
         disposeSceneGraph(p.group)
-        if (p.spriteMaterial.map) p.spriteMaterial.map.dispose()
       }
-      for (const tex of loadedTextures) tex.dispose()
     },
   }
 }

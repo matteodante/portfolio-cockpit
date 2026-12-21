@@ -26,10 +26,6 @@ riferimento per luce e materiali, non un rendering ottenuto in Three.js.
 Il [prompt completo](cockpit-study/astronaut-lighting-prompt.md) ne conserva
 la provenienza. La proposta non seleziona un nuovo modello.
 
-La [ricerca tecnica Three.js](cockpit-threejs-research.md) contiene fonti
-ufficiali, riscontri sul sorgente installato, dettagli degli asset e
-alternative escluse dal primo intervento.
-
 ## Riscontri nel gioco e nel motore
 
 Sono stati esaminati renderer/composer, luci, costruzione del mondo,

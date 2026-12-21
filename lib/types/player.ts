@@ -1,1 +1,2 @@
-export type PlayerPhase = 'flying' | 'landed' | 'transitioning' | 'dead'
+export type PlayerPhase =
+  'flying' | 'landed' | 'transitioning' | 'stunned' | 'dead'

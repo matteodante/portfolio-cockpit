@@ -14,7 +14,24 @@ export default function TargetPanel({
 }) {
   const t = useT()
   const phase = useHud((s) => s.phase)
+  const ejected = useHud((s) => s.ejected)
+  const hitHull = useHud((s) => s.hitHull)
+  const canLand = useHud((s) => s.canLand)
   if (phase === 'dead') return null
+  if (phase === 'stunned') {
+    const impact = hitHull
+      ? 'cockpit.flight.hullImpact'
+      : 'cockpit.flight.recovering'
+    return (
+      <div className="flight-target" role="status">
+        <strong>{t(ejected ? 'cockpit.flight.ejected' : impact)}</strong>
+      </div>
+    )
+  }
+  const approach =
+    phase === 'flying' && !canLand
+      ? 'cockpit.flight.slowDown'
+      : 'cockpit.flight.approaching'
   const landed = phase === 'landed'
   const title = near
     ? t(`${near.i18nKey}.title` as TranslationKey)
@@ -23,7 +40,7 @@ export default function TargetPanel({
     <div className="flight-target" data-near={!!near}>
       {near && (
         <span className="flight-target-status">
-          {t(landed ? 'cockpit.flight.landed' : 'cockpit.flight.approaching')}
+          {t(landed ? 'cockpit.flight.landed' : approach)}
         </span>
       )}
       <strong>{title}</strong>
@@ -37,15 +54,19 @@ export default function TargetPanel({
               {t('cockpit.mobile.info')}
             </span>
           </button>
-          {landed && (
+          {(landed || canLand) && (
             <button
               type="button"
               className="flight-takeoff"
-              onClick={() =>
+              onClick={(event) => {
+                if (event.detail > 0) event.currentTarget.blur()
                 window.dispatchEvent(new Event(COCKPIT_EVENT_JUMP))
-              }
+              }}
             >
-              {t('cockpit.controls.takeoff')}
+              {t(landed ? 'cockpit.controls.takeoff' : 'cockpit.controls.land')}
+              <kbd className="flight-keyboard-only">
+                {t('cockpit.controls.space')}
+              </kbd>
             </button>
           )}
         </div>

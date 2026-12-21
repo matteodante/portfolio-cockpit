@@ -1,30 +1,26 @@
-import { bloom } from 'three/addons/tsl/display/BloomNode.js'
-import { convertToTexture, pass } from 'three/tsl'
+import { pass } from 'three/tsl'
 import * as THREE from 'three/webgpu'
-import { createGodRaysEffect } from '@/components/cockpit/scene/three/god-rays'
-import type { SceneQuality } from '@/lib/utils/scene-quality'
-
-const BLOOM_STRENGTH = 0.48
-const BLOOM_RADIUS = 0.42
-const BLOOM_THRESHOLD = 0.72
+import { createBlackHole } from '@/components/cockpit/scene/blackhole/blackhole'
+import { resolvePixelRatio, type SceneQuality } from '@/lib/utils/scene-quality'
 
 export type RendererBackendKind = 'webgpu' | 'webgl'
 
 export type RendererBundle = {
   renderer: THREE.WebGPURenderer
   pipeline: THREE.RenderPipeline
+  wakes: ReturnType<typeof createBlackHole>['wakes']
+  stars: THREE.Texture
   backend: RendererBackendKind
   setQuality(quality: SceneQuality, width: number, height: number): void
-  setGodRays(ndcX: number, ndcY: number, inFront: boolean): void
   setSize(width: number, height: number): void
-  render(): void
+  render(dt?: number): void
   dispose(): void
 }
 
 type CreateRendererOptions = {
   mount: HTMLElement
   scene: THREE.Scene
-  camera: THREE.Camera
+  camera: THREE.PerspectiveCamera
   initialWidth: number
   initialHeight: number
   quality: SceneQuality
@@ -48,7 +44,7 @@ export async function createRenderer({
   onDeviceLost,
 }: CreateRendererOptions): Promise<RendererBundle | null> {
   const renderer = new THREE.WebGPURenderer({
-    antialias: true,
+    antialias: quality.preset !== 'low',
     alpha: false,
     forceWebGL: shouldForceWebGL(),
   })
@@ -66,89 +62,52 @@ export async function createRenderer({
     return null
   }
 
-  const pixelRatio = Math.min(window.devicePixelRatio, quality.dprMax)
-  renderer.setPixelRatio(pixelRatio)
-  renderer.setSize(initialWidth, initialHeight)
+  let activeQuality = quality
+  let appliedDpr = -1
+  let appliedWidth = -1
+  let appliedHeight = -1
+  const applyViewport = (
+    nextQuality: SceneQuality,
+    width: number,
+    height: number
+  ) => {
+    activeQuality = nextQuality
+    const nextDpr = resolvePixelRatio(
+      nextQuality,
+      width,
+      height,
+      window.devicePixelRatio
+    )
+    if (
+      nextDpr === appliedDpr &&
+      width === appliedWidth &&
+      height === appliedHeight
+    ) {
+      return
+    }
+    if (nextDpr !== appliedDpr) {
+      renderer.setPixelRatio(nextDpr)
+      appliedDpr = nextDpr
+    }
+    renderer.setSize(width, height)
+    appliedWidth = width
+    appliedHeight = height
+  }
+
+  applyViewport(quality, initialWidth, initialHeight)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.02
   renderer.domElement.style.touchAction = 'none'
   mount.appendChild(renderer.domElement)
 
+  renderer.setClearColor(0x000000, 0)
+  // One HDR view and one depth buffer. All deflection, occlusion and gas
+  // emission happen on the scene geometry before the final tone mapping.
   const scenePass = pass(scene, camera)
-  const sceneColor = scenePass.getTextureNode('output')
-
-  let bloomNode: ReturnType<typeof bloom> | null = null
-  let bloomedColor: THREE.Node<'vec4'> | null = null
-  let bloomedTexture: ReturnType<typeof convertToTexture> | null = null
-  let godRaysOnBloomed: ReturnType<typeof createGodRaysEffect> | null = null
-  let godRaysOnScene: ReturnType<typeof createGodRaysEffect> | null = null
-
-  const ensureBloom = () => {
-    if (!bloomNode) {
-      bloomNode = bloom(
-        sceneColor,
-        BLOOM_STRENGTH,
-        BLOOM_RADIUS,
-        BLOOM_THRESHOLD
-      )
-      bloomedColor = sceneColor.add(bloomNode)
-    }
-    return bloomedColor as THREE.Node<'vec4'>
-  }
-
-  const ensureBloomedGodRays = () => {
-    const colorNode = ensureBloom()
-    if (!bloomedTexture) {
-      bloomedTexture = convertToTexture(colorNode, null, null, {
-        type: THREE.HalfFloatType,
-        resolutionScale: 0.5,
-        autoUpdate: false,
-      })
-    }
-    if (!godRaysOnBloomed) {
-      godRaysOnBloomed = createGodRaysEffect(colorNode, bloomedTexture)
-    }
-    return godRaysOnBloomed
-  }
-
+  const hole = createBlackHole(scene, camera, quality.gasSamples)
   const pipeline = new THREE.RenderPipeline(renderer)
-
-  let activeBloom = !quality.bloomEnabled
-  let activeGodRays = !quality.godRaysEnabled
-  let lastInFront = false
-
-  const syncBloomedTextureAutoUpdate = () => {
-    if (bloomedTexture) {
-      bloomedTexture.autoUpdate = activeBloom && activeGodRays && lastInFront
-    }
-  }
-
-  const applyPostGraph = (bloomOn: boolean, raysOn: boolean) => {
-    if (bloomOn === activeBloom && raysOn === activeGodRays) return
-    activeBloom = bloomOn
-    activeGodRays = raysOn
-    godRaysOnBloomed?.controls.setEnabled(bloomOn && raysOn)
-    godRaysOnScene?.controls.setEnabled(!bloomOn && raysOn)
-    if (bloomOn && raysOn) {
-      const rays = ensureBloomedGodRays()
-      rays.controls.setEnabled(true)
-      pipeline.outputNode = rays.outputNode
-    } else if (bloomOn) {
-      pipeline.outputNode = ensureBloom()
-    } else if (raysOn) {
-      godRaysOnScene ??= createGodRaysEffect(sceneColor, sceneColor)
-      godRaysOnScene.controls.setEnabled(true)
-      pipeline.outputNode = godRaysOnScene.outputNode
-    } else {
-      pipeline.outputNode = sceneColor
-    }
-    syncBloomedTextureAutoUpdate()
-    pipeline.needsUpdate = true
-  }
-
-  applyPostGraph(quality.bloomEnabled, quality.godRaysEnabled)
-
+  pipeline.outputNode = scenePass.getTextureNode()
   const backend: RendererBackendKind = (
     renderer.backend as { isWebGPUBackend?: boolean }
   ).isWebGPUBackend
@@ -158,33 +117,22 @@ export async function createRenderer({
   return {
     renderer,
     pipeline,
+    stars: hole.stars,
+    wakes: hole.wakes,
     backend,
     setQuality(nextQuality, width, height) {
-      const nextDpr = Math.min(window.devicePixelRatio, nextQuality.dprMax)
-      renderer.setPixelRatio(nextDpr)
-      renderer.setSize(width, height)
-      applyPostGraph(nextQuality.bloomEnabled, nextQuality.godRaysEnabled)
-    },
-    setGodRays(ndcX, ndcY, inFront) {
-      lastInFront = inFront
-      syncBloomedTextureAutoUpdate()
-      if (activeBloom && activeGodRays && godRaysOnBloomed) {
-        godRaysOnBloomed.controls.setLightNdc(ndcX, ndcY, inFront)
-      } else if (activeGodRays && godRaysOnScene) {
-        godRaysOnScene.controls.setLightNdc(ndcX, ndcY, inFront)
-      }
+      applyViewport(nextQuality, width, height)
+      hole.setSamples(nextQuality.gasSamples)
     },
     setSize(width, height) {
-      renderer.setSize(width, height)
+      applyViewport(activeQuality, width, height)
     },
-    render() {
+    render(dt = 0) {
+      hole.update(dt)
       pipeline.render()
     },
     dispose() {
-      godRaysOnBloomed?.raysTexture.dispose()
-      godRaysOnScene?.raysTexture.dispose()
-      bloomedTexture?.dispose()
-      bloomNode?.dispose()
+      hole.dispose()
       scenePass.dispose()
       pipeline.dispose()
       void renderer.dispose().catch(() => undefined)

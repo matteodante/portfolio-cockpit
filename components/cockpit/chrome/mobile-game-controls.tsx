@@ -1,74 +1,87 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import {
-  COCKPIT_EVENT_TURN_LEFT_DOWN,
-  COCKPIT_EVENT_TURN_LEFT_UP,
-  COCKPIT_EVENT_TURN_RIGHT_DOWN,
-  COCKPIT_EVENT_TURN_RIGHT_UP,
+  type MoveButton,
+  setMoveButton,
 } from '@/components/cockpit/scene/player/player-events'
 import { useHud } from '@/lib/hooks/cockpit-store'
 import { useT } from '@/lib/i18n'
 
-const DIRECTIONS = [
-  {
-    key: 'left',
-    down: COCKPIT_EVENT_TURN_LEFT_DOWN,
-    up: COCKPIT_EVENT_TURN_LEFT_UP,
-    label: 'cockpit.mobile.turnLeft',
-  },
-  {
-    key: 'right',
-    down: COCKPIT_EVENT_TURN_RIGHT_DOWN,
-    up: COCKPIT_EVENT_TURN_RIGHT_UP,
-    label: 'cockpit.mobile.turnRight',
-  },
-] as const
+const directions = {
+  left: ['cockpit.mobile.turnLeft', 180],
+  right: ['cockpit.mobile.turnRight', 0],
+  back: ['cockpit.controls.reverse', 90],
+  forward: ['cockpit.controls.accelerate', -90],
+} as const
+
+function FlightButton({ direction }: { direction: MoveButton }) {
+  const t = useT()
+  const [label, rotation] = directions[direction]
+  const pointer = useRef<number | null>(null)
+  useEffect(() => () => setMoveButton(direction, false), [direction])
+  function release(event: React.PointerEvent<HTMLButtonElement>) {
+    if (pointer.current !== event.pointerId) return
+    pointer.current = null
+    setMoveButton(direction, false)
+  }
+  return (
+    <button
+      type="button"
+      className="flight-turn"
+      data-direction={direction}
+      aria-label={t(label)}
+      onPointerDown={(event) => {
+        if (pointer.current !== null || event.button !== 0) return
+        event.preventDefault()
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId)
+        } catch {
+          return
+        }
+        pointer.current = event.pointerId
+        setMoveButton(direction, true)
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          if (!event.repeat) setMoveButton(direction, true)
+        }
+      }}
+      onKeyUp={(event) => {
+        if (event.key === 'Enter' || event.key === ' ')
+          setMoveButton(direction, false)
+      }}
+      onBlur={() => setMoveButton(direction, false)}
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        aria-hidden="true"
+        style={{ transform: `rotate(${rotation}deg)` }}
+      >
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </svg>
+    </button>
+  )
+}
 
 export default function MobileGameControls() {
-  const t = useT()
   const phase = useHud((s) => s.phase)
   if (phase === 'dead') return null
-  const fire = (name: string) => window.dispatchEvent(new Event(name))
   return (
     <div className="flight-turn-controls">
-      {DIRECTIONS.map((direction) => (
-        <button
-          type="button"
-          key={direction.key}
-          className="flight-turn"
-          aria-label={t(direction.label)}
-          onPointerDown={(event) => {
-            event.preventDefault()
-            event.currentTarget.setPointerCapture(event.pointerId)
-            fire(direction.down)
-          }}
-          onPointerUp={() => fire(direction.up)}
-          onPointerCancel={() => fire(direction.up)}
-          onLostPointerCapture={() => fire(direction.up)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              fire(direction.down)
-            }
-          }}
-          onKeyUp={() => fire(direction.up)}
-          onBlur={() => fire(direction.up)}
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            aria-hidden="true"
-          >
-            <path
-              d={direction.key === 'left' ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}
-            />
-          </svg>
-        </button>
-      ))}
+      <FlightButton direction="left" />
+      <FlightButton direction="right" />
+      <FlightButton direction="back" />
+      <FlightButton direction="forward" />
     </div>
   )
 }

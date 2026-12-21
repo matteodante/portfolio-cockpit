@@ -1,149 +1,82 @@
-'use client'
-
-import type { Route } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
+import DockIcon from '@/components/cockpit/dock/dock-icon'
 import {
   CLAUDE_LOCAL_DOCS_REPO_URL,
   DRONECLEAN_URL,
   FILO_REPO_URL,
   GYMTREE_APP_STORE_URL,
+  GYMTREE_APP_STORE_URL_IT,
   MAESTRO_APP_STORE_URL,
+  MAESTRO_APP_STORE_URL_IT,
   PORTFOLIO_REPO_URL,
   PORTICO_REPO_URL,
   VIDEO_EDITOR_REPO_URL,
 } from '@/lib/constants/contact'
-import { type TranslationKey, useT } from '@/lib/i18n'
-import SectionCard from '../primitives/section-card'
+import { useI18n } from '@/lib/i18n'
 
-type Project = {
-  titleKey: TranslationKey
-  descKey: TranslationKey
-  badgeKey: TranslationKey
-  href: `https://${string}`
-  linkKey: TranslationKey
-}
-
-const PROJECTS: readonly Project[] = [
+const projects = [
+  { id: 'droneclean', href: DRONECLEAN_URL, art: 'droneclean' },
   {
-    titleKey: 'projects.droneclean.title',
-    descKey: 'projects.droneclean.desc',
-    badgeKey: 'projects.droneclean.badge',
-    href: DRONECLEAN_URL,
-    linkKey: 'projects.droneclean.link',
-  },
-  {
-    titleKey: 'projects.videoEditor.title',
-    descKey: 'projects.videoEditor.desc',
-    badgeKey: 'projects.videoEditor.badge',
-    href: VIDEO_EDITOR_REPO_URL,
-    linkKey: 'projects.videoEditor.link',
-  },
-  {
-    titleKey: 'projects.maestro.title',
-    descKey: 'projects.maestro.desc',
-    badgeKey: 'projects.maestro.badge',
+    id: 'maestro',
     href: MAESTRO_APP_STORE_URL,
-    linkKey: 'projects.maestro.link',
+    it: MAESTRO_APP_STORE_URL_IT,
+    art: 'maestro',
   },
   {
-    titleKey: 'projects.gymtree.title',
-    descKey: 'projects.gymtree.desc',
-    badgeKey: 'projects.gymtree.badge',
+    id: 'gymtree',
     href: GYMTREE_APP_STORE_URL,
-    linkKey: 'projects.gymtree.link',
+    it: GYMTREE_APP_STORE_URL_IT,
+    art: 'gymtree',
   },
   {
-    titleKey: 'projects.filo.title',
-    descKey: 'projects.filo.desc',
-    badgeKey: 'projects.filo.badge',
-    href: FILO_REPO_URL,
-    linkKey: 'projects.filo.link',
-  },
-  {
-    titleKey: 'projects.portico.title',
-    descKey: 'projects.portico.desc',
-    badgeKey: 'projects.portico.badge',
-    href: PORTICO_REPO_URL,
-    linkKey: 'projects.portico.link',
-  },
-  {
-    titleKey: 'projects.claudeLocalDocs.title',
-    descKey: 'projects.claudeLocalDocs.desc',
-    badgeKey: 'projects.claudeLocalDocs.badge',
-    href: CLAUDE_LOCAL_DOCS_REPO_URL,
-    linkKey: 'projects.claudeLocalDocs.link',
-  },
-  {
-    titleKey: 'projects.portfolio.title',
-    descKey: 'projects.portfolio.desc',
-    badgeKey: 'projects.portfolio.badge',
+    id: 'portfolio',
     href: PORTFOLIO_REPO_URL,
-    linkKey: 'projects.portfolio.link',
+    art: 'portfolio-cockpit-desktop',
   },
+  { id: 'videoEditor', href: VIDEO_EDITOR_REPO_URL },
+  { id: 'portico', href: PORTICO_REPO_URL, art: 'portico-direct3d9-webgl2' },
+  { id: 'filo', href: FILO_REPO_URL, art: 'filo-memory' },
+  { id: 'claudeLocalDocs', href: CLAUDE_LOCAL_DOCS_REPO_URL },
 ] as const
 
-const LINK_STYLE = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  minHeight: 44,
-  marginTop: 10,
-  color: 'var(--color-cockpit-accent)',
-  fontFamily: 'var(--font-body), sans-serif',
-  fontSize: 11,
-  letterSpacing: 1.2,
-  textDecoration: 'none',
-  textTransform: 'uppercase',
-} as const
-
 export default function ProjectsSection() {
-  const t = useT()
+  const { t, locale } = useI18n()
   return (
-    <div>
-      {PROJECTS.map((p) => (
-        <SectionCard key={p.titleKey} marginBottom={16}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'baseline',
-              marginBottom: 6,
-              gap: 10,
-            }}
-          >
-            <div
-              style={{
-                fontFamily: 'var(--font-body), sans-serif',
-                fontSize: 17,
-                fontWeight: 600,
-                color: 'var(--color-cockpit-accent)',
-              }}
+    <ul className="dock-projects">
+      {projects.map((project) => {
+        const { id, href } = project
+        return (
+          <li key={id}>
+            <Link
+              href={locale === 'it' && 'it' in project ? project.it : href}
+              target="_blank"
+              rel="noopener noreferrer"
+              prefetch={false}
             >
-              {t(p.titleKey)}
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-body), sans-serif',
-                fontSize: 10,
-                color: 'var(--color-cockpit-text-dim)',
-                letterSpacing: 1,
-                textTransform: 'uppercase',
-              }}
-            >
-              {t(p.badgeKey)}
-            </div>
-          </div>
-          <div style={{ fontSize: 13, lineHeight: 1.55 }}>{t(p.descKey)}</div>
-          <Link
-            href={p.href as Route}
-            target="_blank"
-            rel="noopener noreferrer"
-            prefetch={false}
-            style={LINK_STYLE}
-          >
-            {t(p.linkKey)} ↗
-          </Link>
-        </SectionCard>
-      ))}
-    </div>
+              <span className="dock-thumb">
+                {'art' in project ? (
+                  <Image
+                    src={`/blog/images/${project.art}.jpg`}
+                    fill
+                    alt=""
+                    unoptimized
+                  />
+                ) : (
+                  <DockIcon name="code" size={32} />
+                )}
+              </span>
+              <div>
+                <h3>{t(`projects.${id}.title`)}</h3>
+                <p>{t(`projects.${id}.desc`)}</p>
+                <span className="dock-outgoing">
+                  {t(`projects.${id}.link`)} <DockIcon name="arrow" size={16} />
+                </span>
+              </div>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

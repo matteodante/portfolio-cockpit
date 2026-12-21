@@ -1,8 +1,8 @@
-'use client'
-
-import type { Route } from 'next'
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import DockIcon from '@/components/cockpit/dock/dock-icon'
 import {
+  CAL_BOOKING_URL,
   EMAIL,
   EMAIL_HREF,
   GITHUB_DISPLAY,
@@ -10,104 +10,81 @@ import {
   LINKEDIN_DISPLAY,
   LINKEDIN_URL,
 } from '@/lib/constants/contact'
-import { type TranslationKey, useI18n } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n'
 
-type Row = {
-  labelKey: TranslationKey
-  value: string
-  href: string | null
-  external: boolean
-}
-
-const ROW_STYLE = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  padding: '10px 14px',
-  marginBottom: 6,
-  background: 'var(--color-cockpit-panel-light)',
-  border: '1px solid var(--color-cockpit-border)',
-  textDecoration: 'none',
-  color: 'var(--color-cockpit-text)',
-  fontFamily: 'var(--font-body), sans-serif',
-  fontSize: 13,
-} as const
-
-export default function ContactSection() {
+export default function ContactSection({
+  onExit,
+}: {
+  onExit: (() => void) | undefined
+}) {
   const { t, locale } = useI18n()
+  const [copy, setCopy] = useState<'ready' | 'copied' | 'failed'>('ready')
+  useEffect(() => {
+    if (copy === 'ready') return
+    const timeout = setTimeout(() => setCopy('ready'), 2600)
+    return () => clearTimeout(timeout)
+  }, [copy])
 
-  const rows: Row[] = [
-    {
-      labelKey: 'contact.email',
-      value: EMAIL,
-      href: EMAIL_HREF,
-      external: false,
-    },
-    {
-      labelKey: 'contact.website',
-      value: t('cockpit.mobile.backToHome'),
-      href: `/${locale}`,
-      external: false,
-    },
-    {
-      labelKey: 'contact.github',
-      value: GITHUB_DISPLAY,
-      href: GITHUB_URL,
-      external: true,
-    },
-    {
-      labelKey: 'contact.linkedin',
-      value: LINKEDIN_DISPLAY,
-      href: LINKEDIN_URL,
-      external: true,
-    },
-    {
-      labelKey: 'contact.location',
-      value: t('cockpit.about.locationValue'),
-      href: null,
-      external: false,
-    },
-  ]
-
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(EMAIL)
+      setCopy('copied')
+    } catch {
+      setCopy('failed')
+    }
+  }
   return (
-    <div>
-      <p style={{ marginTop: 0, fontSize: 15, lineHeight: 1.6 }}>
-        {t('contact.cta')}
-      </p>
-      {rows.map((row) => {
-        const labelText = t(row.labelKey).toUpperCase()
-        const labelSpan = (
-          <span
-            style={{
-              color: 'var(--color-cockpit-text-dim)',
-              letterSpacing: 2,
-              fontSize: 10,
-            }}
-          >
-            {labelText}
-          </span>
-        )
-        if (!row.href) {
-          return (
-            <div key={row.labelKey} style={ROW_STYLE}>
-              {labelSpan}
-              <span>{row.value}</span>
-            </div>
-          )
-        }
-        return (
-          <Link
-            key={row.labelKey}
-            href={row.href as Route}
-            prefetch={false}
-            target={row.external ? '_blank' : undefined}
-            rel={row.external ? 'noopener noreferrer' : undefined}
-            style={ROW_STYLE}
-          >
-            {labelSpan}
-            <span>{row.value}</span>
+    <div className="dock-contact">
+      <p className="dock-lead">{t('contact.cta')}</p>
+      <div className="dock-email">
+        <Link href={EMAIL_HREF}>{EMAIL}</Link>
+        <button
+          type="button"
+          onClick={copyEmail}
+          aria-label={t('cockpit.dock.copy')}
+          title={t('cockpit.dock.copy')}
+        >
+          <DockIcon name={copy === 'copied' ? 'check' : 'copy'} />
+        </button>
+      </div>
+      <div className="dock-copy-status" role="status">
+        {copy === 'ready' ? '' : t(`cockpit.dock.${copy}`)}
+      </div>
+      <div className="dock-actions">
+        <Link className="brand-button" href={EMAIL_HREF}>
+          {t('cockpit.dock.email')} <DockIcon name="mail" />
+        </Link>
+        <Link
+          className="brand-button"
+          data-variant="secondary"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={CAL_BOOKING_URL}
+        >
+          {t('cockpit.dock.book')} <DockIcon name="calendar" />
+        </Link>
+      </div>
+      <div className="dock-profiles">
+        <Link href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+          {t('contact.linkedin')} <span>{LINKEDIN_DISPLAY}</span>
+          <DockIcon name="arrow" />
+        </Link>
+        <Link href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+          {t('contact.github')} <span>{GITHUB_DISPLAY}</span>
+          <DockIcon name="arrow" />
+        </Link>
+        {onExit ? (
+          <button type="button" onClick={onExit}>
+            {t('cockpit.flight.exitToSite')}
+            <DockIcon name="next" />
+          </button>
+        ) : (
+          <Link prefetch={false} href={`/${locale}`}>
+            {t('cockpit.mobile.backToHome')}
+            <DockIcon name="next" />
           </Link>
-        )
-      })}
+        )}
+      </div>
     </div>
   )
 }

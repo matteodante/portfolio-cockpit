@@ -1981,27 +1981,15 @@ body:has(.booking-dialog[open]) {
   position: absolute;
   inset: 0;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  padding-top: 48px;
-  background: radial-gradient(
-    ellipse 46% 42% at 50% 44%,
-    #ff6b351c 0%,
-    #0d101b80 42%,
-    transparent 72%
-  );
-  transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  display: block;
+  pointer-events: none;
 }
 .play-hero-poster-image {
-  width: min(340px, 52vw);
-  height: auto;
-  max-height: 60svh;
-  object-fit: contain;
-  opacity: 0.9;
-}
-.play-hero[data-scene-ready="true"] .play-hero-poster {
-  opacity: 0;
-  pointer-events: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70.5% 48.4%;
 }
 .play-hero-stage {
   position: absolute;
@@ -2009,7 +1997,7 @@ body:has(.booking-dialog[open]) {
   z-index: 2;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 300ms ease-out;
 }
 .play-hero-stage-active {
   position: fixed;
@@ -2020,6 +2008,9 @@ body:has(.booking-dialog[open]) {
 }
 .play-hero[data-scene-ready="true"] .play-hero-stage {
   opacity: 1;
+}
+.play-hero[data-scene-ready="false"] .play-hero-stage canvas {
+  visibility: hidden;
 }
 .play-hero-booting {
   position: absolute;
@@ -2054,8 +2045,8 @@ body:has(.booking-dialog[open]) {
   z-index: 4;
   pointer-events: none;
   background:
-    linear-gradient(90deg, #05060ae6 0%, #05060a80 38%, transparent 72%),
-    linear-gradient(0deg, #05060a 0%, #05060a66 22%, transparent 52%);
+    linear-gradient(90deg, #05060abf, #05060a58 32%, transparent 58%),
+    linear-gradient(0deg, #05060ad9, transparent 32%);
 }
 .play-hero-overlay {
   position: relative;
@@ -2074,7 +2065,7 @@ body:has(.booking-dialog[open]) {
 .play-hero-title {
   font-family: var(--font-display), sans-serif;
   font-weight: 900;
-  font-size: clamp(36px, 4.6vw, 68px);
+  font-size: clamp(36px, 4.9vw, 72px);
   line-height: 1.08;
   letter-spacing: 0.005em;
   text-transform: uppercase;
@@ -2179,24 +2170,30 @@ body:has(.booking-dialog[open]) {
     color: var(--landing-accent);
   }
 }
-@media (width < 800px) {
+@media (aspect-ratio < 9 / 10) {
+  .play-hero-poster-image {
+    object-position: 51.5% 33%;
+  }
   .play-hero-scrim {
     background: linear-gradient(
       0deg,
-      #05060a 0%,
-      #05060af0 38%,
-      #05060a30 62%,
-      #05060a99 100%
+      #05060aeb,
+      #05060abd 31%,
+      transparent 55%,
+      transparent 82%,
+      #05060a80
     );
   }
+}
+@media (width < 800px) {
   .play-hero-copy {
     left: 20px;
-    right: 24px;
+    right: 20px;
     width: auto;
     bottom: calc(env(safe-area-inset-bottom) + 124px);
   }
   .play-hero-title {
-    font-size: clamp(28px, 8.2vw, 40px);
+    font-size: clamp(28px, 9vw, 42px);
   }
   .play-hero-title-outline {
     -webkit-text-stroke: 1.5px var(--landing-ink);
@@ -2238,6 +2235,39 @@ body:has(.booking-dialog[open]) {
       color 180ms ease-out;
   }
 }
+@media (width < 800px) and (height < 740px) {
+  .play-hero-copy {
+    bottom: calc(env(safe-area-inset-bottom) + 68px);
+  }
+  .play-hero-title {
+    font-size: clamp(26px, 8vw, 35px);
+  }
+  .play-hero-role {
+    margin-top: 8px;
+  }
+  .play-hero-actions {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .play-hero-cta,
+  .play-hero-scroll-inline {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+@media (width < 375px) {
+  .play-hero-scroll-inline svg {
+    display: none;
+  }
+  .play-hero-actions {
+    gap: 8px;
+  }
+  .play-hero-cta,
+  .play-hero-scroll-inline {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+}
 @media (height < 640px) and (width >= 800px) {
   .play-hero-copy {
     bottom: 84px;
@@ -2257,8 +2287,36 @@ body:has(.booking-dialog[open]) {
     margin-top: 16px;
   }
 }
+@media (height < 540px) and (orientation: landscape) {
+  .play-hero {
+    min-height: 350px;
+  }
+  .play-hero-copy {
+    width: 49vw;
+    left: max(20px, 4vw, env(safe-area-inset-left));
+    bottom: max(68px, 17svh);
+  }
+  .play-hero-title {
+    font-size: clamp(22px, 3.9vw, 36px);
+  }
+  .play-hero-role {
+    margin-top: 6px;
+  }
+  .play-hero-lead {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .play-hero-actions {
+    margin-top: 10px;
+  }
+  .play-hero-cta,
+  .play-hero-scroll-inline {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .play-hero-poster,
   .play-hero-stage {
     transition: none;
   }

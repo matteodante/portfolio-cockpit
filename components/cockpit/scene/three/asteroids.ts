@@ -1,13 +1,19 @@
 import * as THREE from 'three/webgpu'
 
+import {
+  counterImageVertex,
+  gravityVertex,
+} from '@/components/cockpit/scene/blackhole/gravity'
+import { createRockMaterial } from '@/components/cockpit/scene/three/planet-materials'
+
 type AsteroidsOptions = {
+  volume: THREE.Data3DTexture
   count?: number
   innerRadius?: number
   outerRadius?: number
 }
 
 type AsteroidState = {
-  alive: boolean
   r: number
   // Orthonormal basis of the orbital plane, in world coords.
   u: THREE.Vector3
@@ -19,18 +25,28 @@ type AsteroidState = {
   spinSpeed: number
   // Local tumbling quaternion, advanced each frame.
   spin: THREE.Quaternion
-  // Bounding-sphere radius in world units = baseGeoRadius * scale.
-  radius: number
+  // One simulation position drives rendering, collisions and flyby audio.
+  position: THREE.Vector3
 }
 
 export type AsteroidsBundle = {
   mesh: THREE.InstancedMesh
   update(dt: number): void
-  /** Returns the instance index hit by a sphere at `pos` with `radius`, or -1. */
-  checkCollision(pos: THREE.Vector3, radius: number): number
+  /** Returns the stable simulation index hit by a sphere at `pos` with `radius`, or -1. */
+  checkCollision(
+    pos: THREE.Vector3,
+    radius: number,
+    closest?: THREE.Vector3
+  ): number
+  disturbGas(
+    disturb: (
+      position: THREE.Vector3,
+      velocity: THREE.Vector3,
+      radius: number
+    ) => void
+  ): void
   getPosition(idx: number, target: THREE.Vector3): THREE.Vector3
-  hide(idx: number): void
-  reset(): void
+  getVelocity(idx: number, target: THREE.Vector3): THREE.Vector3
   dispose(): void
 }
 
@@ -57,7 +73,7 @@ function rockyDisplace(geometry: THREE.BufferGeometry, amount = 0.35): void {
 function buildAsteroidGeometry(): THREE.BufferGeometry {
   // Detail 1 = 80 faces; enough rocky silhouette without overdraw for 50 instances.
   const geo = new THREE.IcosahedronGeometry(1, 1)
-  rockyDisplace(geo, 0.45)
+  rockyDisplace(geo, 0.29)
   return geo
 }
 
@@ -93,38 +109,38 @@ function seededRng(seed: number): () => number {
 }
 
 const _m = new THREE.Matrix4()
-const _pos = new THREE.Vector3()
 const _scaleV = new THREE.Vector3()
 const _qStep = new THREE.Quaternion()
 const _zero = new THREE.Vector3(0, 0, 0)
 
 export function createAsteroids(
   scene: THREE.Scene,
-  opts: AsteroidsOptions = {}
+  opts: AsteroidsOptions
 ): AsteroidsBundle {
   const count = opts.count ?? 50
   const innerRadius = opts.innerRadius ?? 12
   const outerRadius = opts.outerRadius ?? 60
 
   const geometry = buildAsteroidGeometry()
-  const material = new THREE.MeshStandardMaterial({
-    color: 0xb3a18c,
-    roughness: 0.95,
-    metalness: 0.05,
-    flatShading: true,
-    emissive: 0x120d08,
-  })
+  const material = createRockMaterial(opts.volume)
+  material.vertexNode = gravityVertex
   const mesh = new THREE.InstancedMesh(geometry, material, count)
   mesh.frustumCulled = false
   mesh.castShadow = false
   mesh.receiveShadow = false
-  scene.add(mesh)
+  // Both gravitational images read the same instance transforms.
+  const secondary = material.clone()
+  secondary.vertexNode = counterImageVertex
+  secondary.side = THREE.DoubleSide
+  const arc = new THREE.InstancedMesh(geometry, secondary, count)
+  arc.instanceMatrix = mesh.instanceMatrix
+  arc.frustumCulled = false
+  scene.add(mesh, arc)
 
   const rng = seededRng(1337)
   const states: AsteroidState[] = []
   for (let i = 0; i < count; i++) {
     const s: AsteroidState = {
-      alive: true,
       r: innerRadius + rng() * (outerRadius - innerRadius),
       u: new THREE.Vector3(),
       v: new THREE.Vector3(),
@@ -138,97 +154,83 @@ export function createAsteroids(
       ).normalize(),
       spinSpeed: (rng() - 0.5) * 1.6,
       spin: new THREE.Quaternion(),
-      radius: 0,
+      position: new THREE.Vector3(),
     }
-    // Kepler-like: inner orbits faster. k chosen so inner ≈ 0.22 rad/s.
+    // A constant tangential speed makes the inner orbits turn faster.
     s.angularSpeed = (rng() < 0.5 ? 1 : -1) * (7.6 / s.r)
-    s.radius = s.scale
-    randomOrbitBasis(s, rng, 0.9)
+    randomOrbitBasis(s, rng, i % 3 === 0 ? 0.1 : 0.9)
     states.push(s)
   }
 
-  const writeMatrix = (i: number, state: AsteroidState): void => {
-    if (!state.alive) {
-      _m.makeScale(0, 0, 0)
-      mesh.setMatrixAt(i, _m)
-      return
-    }
+  const writeMatrix = (state: AsteroidState, index: number): void => {
     const c = Math.cos(state.phase)
     const s = Math.sin(state.phase)
-    _pos
+    state.position
       .copy(state.u)
       .multiplyScalar(c * state.r)
       .addScaledVector(state.v, s * state.r)
     _scaleV.setScalar(state.scale)
-    _m.compose(_pos, state.spin, _scaleV)
-    mesh.setMatrixAt(i, _m)
+    _m.compose(state.position, state.spin, _scaleV)
+    mesh.setMatrixAt(index, _m)
   }
 
   // Seed the first frame so nothing pops from the origin on first render.
-  for (let i = 0; i < count; i++) writeMatrix(i, states[i] as AsteroidState)
+  states.forEach(writeMatrix)
   mesh.instanceMatrix.needsUpdate = true
 
-  const _target = new THREE.Vector3()
-
+  const velocity = new THREE.Vector3()
   return {
     mesh,
+    disturbGas(disturb) {
+      for (let i = 0; i < count; i++) {
+        const rock = states[i]!
+        disturb(rock.position, this.getVelocity(i, velocity), rock.scale)
+      }
+    },
     update(dt) {
       for (let i = 0; i < count; i++) {
         const st = states[i] as AsteroidState
-        if (!st.alive) continue
         st.phase += st.angularSpeed * dt
         _qStep.setFromAxisAngle(st.spinAxis, st.spinSpeed * dt)
         st.spin.multiplyQuaternions(_qStep, st.spin)
-        writeMatrix(i, st)
+        writeMatrix(st, i)
       }
       mesh.instanceMatrix.needsUpdate = true
     },
-    checkCollision(pos, playerRadius) {
+    checkCollision(pos, playerRadius, closest) {
+      let nearestSq = Number.POSITIVE_INFINITY
       for (let i = 0; i < count; i++) {
         const st = states[i] as AsteroidState
-        if (!st.alive) continue
-        const c = Math.cos(st.phase)
-        const s = Math.sin(st.phase)
-        _target
-          .copy(st.u)
-          .multiplyScalar(c * st.r)
-          .addScaledVector(st.v, s * st.r)
-        const dx = _target.x - pos.x
-        const dy = _target.y - pos.y
-        const dz = _target.z - pos.z
-        const sum = st.radius + playerRadius
-        if (dx * dx + dy * dy + dz * dz < sum * sum) return i
+        const sum = st.scale + playerRadius
+        const distSq = st.position.distanceToSquared(pos)
+        if (distSq < sum * sum) {
+          closest?.copy(st.position)
+          return i
+        }
+        // Reuse the collision scan for the sound of the nearest flyby.
+        if (closest && distSq < nearestSq) {
+          nearestSq = distSq
+          closest.copy(st.position)
+        }
       }
       return -1
     },
     getPosition(idx, target) {
-      const st = states[idx] as AsteroidState | undefined
+      return target.copy(states[idx]?.position ?? _zero)
+    },
+    getVelocity(idx, target) {
+      const st = states[idx]
       if (!st) return target.copy(_zero)
-      const c = Math.cos(st.phase)
-      const s = Math.sin(st.phase)
       return target
-        .copy(st.u)
-        .multiplyScalar(c * st.r)
-        .addScaledVector(st.v, s * st.r)
-    },
-    hide(idx) {
-      const st = states[idx] as AsteroidState | undefined
-      if (!st) return
-      st.alive = false
-      _m.makeScale(0, 0, 0)
-      mesh.setMatrixAt(idx, _m)
-      mesh.instanceMatrix.needsUpdate = true
-    },
-    reset() {
-      for (let i = 0; i < count; i++) {
-        const st = states[i] as AsteroidState
-        st.alive = true
-        writeMatrix(i, st)
-      }
-      mesh.instanceMatrix.needsUpdate = true
+        .copy(st.v)
+        .multiplyScalar(Math.cos(st.phase))
+        .addScaledVector(st.u, -Math.sin(st.phase))
+        .multiplyScalar(st.r * st.angularSpeed)
     },
     dispose() {
-      scene.remove(mesh)
+      scene.remove(mesh, arc)
+      arc.dispose()
+      secondary.dispose()
       geometry.dispose()
       material.dispose()
       mesh.dispose()

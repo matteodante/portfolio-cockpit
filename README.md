@@ -181,17 +181,12 @@ sliding window otherwise (the site runs as one Railway instance).
 
 ## Credits
 
+The current astronaut and ship are original Blender models. See the
+[model manifest](./public/models/cockpit/origin.json) for provenance.
+The cockpit generates planetary surfaces and synthesizes its audio locally.
+
 Third-party assets bundled in `public/`:
 
-- **3D model** `public/models/astronaut.glb` — free 3D asset
-  ([Poly Pizza](https://poly.pizza/) / Quaternius style libraries,
-  no attribution required)
-- **Planet textures** `public/textures/planets/*.jpg` — Solar System Scope,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See
-  [`public/textures/planets/ATTRIBUTION.txt`](./public/textures/planets/ATTRIBUTION.txt).
-- **Ambient music** `public/audio/ambient.mp3` —
-  ["Ambient Cinematic"](https://pixabay.com/music/ambient-ambient-cinematic-510518/)
-  via Pixabay ([Pixabay Content License](https://pixabay.com/service/license-summary/))
 - **Video** `public/videos/jet-1.mp4` — Grigoriy Bunkov via
   [Pexels](https://www.pexels.com/video/private-jet-flying-through-clear-blue-skies-32301926/)
   ([Pexels License](https://www.pexels.com/license/))

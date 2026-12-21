@@ -1,0 +1,22 @@
+{
+  "origin": "Original cockpit models built and rigged in Blender from GPT Image concepts created for Matteo Dante's portfolio.",
+  "exporter": "Khronos glTF Blender I/O v5.3.43",
+  "astronaut.glb": {
+    "triangles": 14816,
+    "joints": 20,
+    "animations": [
+      "Boost",
+      "Drift",
+      "Pilot"
+    ]
+  },
+  "ship.glb": {
+    "triangles": 40508,
+    "runtimePreparation": "The center brace is a separate node that hides with the glass when the windshield breaks.",
+    "sockets": [
+      "Socket_Pilot",
+      "ExhaustL",
+      "ExhaustR"
+    ]
+  }
+}

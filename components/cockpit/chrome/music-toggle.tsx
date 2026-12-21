@@ -6,7 +6,10 @@ export default function MusicToggle({ muted, onToggle, ariaLabel }: Props) {
     <button
       type="button"
       className="flight-icon-button"
-      onClick={onToggle}
+      onClick={(event) => {
+        if (event.detail > 0) event.currentTarget.blur()
+        onToggle()
+      }}
       aria-label={ariaLabel}
       aria-pressed={!muted}
     >

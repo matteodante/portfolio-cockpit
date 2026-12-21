@@ -10,6 +10,12 @@ type HudState = {
   gravity: number
   landed: boolean
   phase: PlayerPhase
+  vehicle: null | 'ship' | 'suit' | 'away'
+  shipDistance: number
+  shipBearing: number
+  ejected: boolean
+  hitHull: boolean
+  canLand: boolean
   nearestId: CockpitSectionId | null
   /** Radians every planet has swept along its orbit, quantized by the
    *  writer. The mini radar rotates its static blip positions by it. */
@@ -22,57 +28,51 @@ const initialHud: HudState = {
   gravity: 0,
   landed: false,
   phase: 'flying',
+  vehicle: null,
+  shipDistance: 0,
+  shipBearing: 0,
+  ejected: false,
+  hitHull: false,
+  canLand: false,
   nearestId: null,
   orbitAngle: 0,
 }
 
-/**
- * HUD store consumed by the chrome panels.
- *
- * The Three.js scene mutates this every frame from outside React.
- * Components subscribe to the slices they read. Direct subscribers
- * trigger renders only when the slice they read actually changes,
- * which is why writes go through {@link setHud} (which diffs first)
- * instead of `useHud.setState`.
- */
+// The scene publishes at 10 Hz and on phase/target changes. Each HUD
+// component subscribes only to the fields it actually displays.
 export const useHud = create<HudState>(() => initialHud)
+const fields = Object.keys(initialHud) as (keyof HudState)[]
 
-const rawSet = useHud.setState
-
-/**
- * Diff-then-write update for the HUD store.
- *
- * Called every frame from the RAF loop in `build-world.ts`.
- * Skipping the write when nothing changed is load-bearing for
- * performance — without it the scene would re-render React 60 times
- * per second even on a static frame.
- *
- * Use this instead of `useHud.setState`.
- */
-export const setHud = (patch: Partial<HudState>): void => {
+/** Reuse unchanged coordinates and avoid notifying subscribers on idle ticks. */
+export function setHud(patch: Partial<HudState>) {
   const current = useHud.getState()
-  const next = { ...patch }
-  if (next.coords) {
-    const [px, pz] = current.coords
-    const [nx, nz] = next.coords
-    // Re-use the previous tuple when equal, otherwise the fresh array
-    // written alongside any other changed gauge (e.g. `orbitAngle`)
-    // would re-render every `coords` subscriber on each orbit tick.
-    if (px === nx && pz === nz) next.coords = current.coords
-  }
-  let dirty = false
-  for (const key of Object.keys(next) as Array<keyof HudState>) {
-    const value = next[key]
-    if (value === undefined) continue
-    if (current[key] !== value) {
-      dirty = true
-      break
+  let changes: Partial<HudState> | undefined
+  for (const key of fields) {
+    if (key === 'coords') {
+      if (!patch.coords) continue
+      const [x, z] = patch.coords
+      if (x === current.coords[0] && z === current.coords[1]) continue
+      changes ??= {}
+      changes.coords = [x + 0, z + 0]
+      continue
     }
+    const value = patch[key]
+    if (value === undefined || value === current[key]) continue
+    changes ??= {}
+    // Normalize -0 once so the HUD doesn't display a negative zero.
+    writeField(changes, key, value === 0 ? 0 : value)
   }
-  if (dirty) rawSet(next as HudState)
+  if (changes) useHud.setState(changes)
 }
 
-/** Reset the HUD to the initial state. Called when the scene tears down. */
-export const resetHud = (): void => {
-  rawSet(initialHud)
+function writeField<K extends keyof HudState>(
+  patch: Partial<HudState>,
+  key: K,
+  value: HudState[K]
+) {
+  patch[key] = value
+}
+
+export function resetHud() {
+  setHud(initialHud)
 }

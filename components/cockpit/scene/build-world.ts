@@ -1,36 +1,54 @@
 import type { RefObject } from 'react'
 import * as THREE from 'three/webgpu'
-import { BlackHoleSimulation } from '@/components/cockpit/scene/blackhole/blackhole'
+import type { FlightSound } from '@/components/cockpit/scene/audio/flight-sound'
+import { projectBoardingTip } from '@/components/cockpit/scene/camera/boarding-tip'
 import { CAM_UP_LERP } from '@/components/cockpit/scene/camera/camera-constants'
 import { updateFollowCamera } from '@/components/cockpit/scene/camera/follow-camera'
+import { createOrbitCamera } from '@/components/cockpit/scene/camera/orbit-camera'
 import { createAstronaut } from '@/components/cockpit/scene/player/astronaut'
+import {
+  createHomeDrift,
+  HOME_LAYER,
+} from '@/components/cockpit/scene/player/home-drift'
 import {
   BH_DEATH_RADIUS,
   DEATH_DURATION,
-  RESPAWN_POS,
-  VMAX_FLY,
 } from '@/components/cockpit/scene/player/player-constants'
 import { createInputController } from '@/components/cockpit/scene/player/player-input'
 import {
+  canBoard,
+  canLand,
   createPlayerState,
+  driveAxis,
+  ejectionLift,
+  groundWeight,
+  hitAsteroid,
+  hitShip,
   lerpUpToWorld,
   projectForwardOntoUp,
+  respawnPlayer,
   stepFlight,
   stepLanded,
+  stepStunned,
   stepTransition,
+  toggleVehicle,
   tryLand,
   tryTakeoff,
+  turnAxis,
   updateNearestLocked,
+  updateParkedShip,
 } from '@/components/cockpit/scene/player/player-physics'
 import { createThrusters } from '@/components/cockpit/scene/player/thrusters'
 import { createAsteroids } from '@/components/cockpit/scene/three/asteroids'
 import { createBackdropText } from '@/components/cockpit/scene/three/backdrop-text'
 import { createExplosion } from '@/components/cockpit/scene/three/explosion'
+import { createHomeAurora } from '@/components/cockpit/scene/three/home-aurora'
 import { createLights } from '@/components/cockpit/scene/three/lights'
 import {
   SCENE_FOG_FAR,
   SCENE_FOG_NEAR,
 } from '@/components/cockpit/scene/three/planet-materials'
+import { createPlanetNoise } from '@/components/cockpit/scene/three/planet-noise'
 import { createPlanets } from '@/components/cockpit/scene/three/planets'
 import { createRenderer } from '@/components/cockpit/scene/three/renderer'
 import { COCKPIT_ACCENT } from '@/lib/constants/theme'
@@ -51,6 +69,8 @@ export type ThrustersInstance = ReturnType<typeof createThrusters>
 export type PlanetsInstance = ReturnType<typeof createPlanets>
 
 export type BuildWorldRefs = {
+  sound: RefObject<FlightSound | null>
+  boarding: RefObject<HTMLButtonElement | null>
   astronaut: RefObject<AstronautInstance | null>
   thrusters: RefObject<ThrustersInstance | null>
   planets: RefObject<PlanetsInstance | null>
@@ -66,6 +86,7 @@ export type BuildWorldHandlers = {
 }
 
 export type BuildWorldArgs = {
+  home?: boolean
   mount: HTMLDivElement
   sections: readonly PlanetSection[]
   labelsRef: RefObject<Record<CockpitSectionId, string>>
@@ -121,11 +142,11 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     const initialQuality = getInitialQuality()
     let currentQuality: SceneQuality = initialQuality
 
-    const getWidth = () => mount.clientWidth || window.innerWidth
-    const getHeight = () => mount.clientHeight || window.innerHeight
+    const getWidth = () => Math.max(1, mount.clientWidth || window.innerWidth)
+    const getHeight = () =>
+      Math.max(1, mount.clientHeight || window.innerHeight)
 
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x05060a)
     scene.fog = new THREE.Fog(0x05060a, SCENE_FOG_NEAR, SCENE_FOG_FAR)
 
     const camera = new THREE.PerspectiveCamera(
@@ -156,19 +177,15 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     const lights = createLights(scene)
     cleanups.push(() => lights.dispose())
 
-    const blackHole = new BlackHoleSimulation(
-      scene,
-      {},
-      {
-        cubemapSize: initialQuality.cubemapSize,
-        bhSteps: initialQuality.bhSteps,
-        cubemapEnabled: initialQuality.cubemapEnabled,
-      }
-    )
-    cleanups.push(() => blackHole.dispose())
-    blackHole.create()
-
+    const volume = createPlanetNoise()
+    cleanups.push(() => volume.dispose())
+    const drift = args.home ? createHomeDrift() : null
+    const aurora = drift
+      ? createHomeAurora(scene, volume, rendererBundle.stars)
+      : null
+    if (aurora) cleanups.push(() => aurora.dispose())
     const planets = createPlanets(scene, {
+      volume,
       sections,
       labels: labelsRef.current,
     })
@@ -178,10 +195,11 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       refs.planets.current = null
     })
 
-    const backdropText = createBackdropText(scene, rendererBundle.renderer, {
-      position: new THREE.Vector3(0, 5, -250),
-      size: 5,
-    })
+    const backdropText = createBackdropText(
+      scene,
+      rendererBundle.renderer,
+      volume
+    )
     cleanups.push(() => backdropText.dispose())
 
     let astronautLoaded = false
@@ -199,11 +217,15 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       scene,
       COCKPIT_ACCENT,
       backdropText.environment,
-      () => {
+      rendererBundle.renderer.library,
+      volume,
+      (hasModel) => {
+        if (drift && !hasModel) return handleFatalLoss()
         astronautLoaded = true
         pendingStaticFrame = true
         wakeLoop?.()
-      }
+      },
+      aurora?.visor
     )
     refs.astronaut.current = astronaut
     cleanups.push(() => {
@@ -211,7 +233,7 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       refs.astronaut.current = null
     })
 
-    const thrusters = createThrusters(scene, COCKPIT_ACCENT)
+    const thrusters = createThrusters(scene, '#87dfff')
     refs.thrusters.current = thrusters
     cleanups.push(() => {
       thrusters.dispose()
@@ -219,7 +241,8 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     })
 
     const asteroids = createAsteroids(scene, {
-      count: 10,
+      volume,
+      count: 16,
       innerRadius: 12,
       outerRadius: 95,
     })
@@ -228,11 +251,34 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     const explosion = createExplosion(scene)
     cleanups.push(() => explosion.dispose())
 
-    const player = createPlayerState()
+    let player = createPlayerState(undefined, camera.aspect < 0.92)
+    const previousPosition = new THREE.Vector3()
+    const rockPosition = new THREE.Vector3()
+    const rockVelocity = new THREE.Vector3()
+    const suitPosition = new THREE.Vector3()
+    let snapCamera = true
     let deathElapsed = 0
+    const orbit = createOrbitCamera()
     const inputCtrl = createInputController({
+      onLook: (dx, dy) => {
+        if (driveAxis(inputCtrl.input) || turnAxis(inputCtrl.input)) return
+        if (player.phase === 'flying' || player.phase === 'landed')
+          orbit.drag(dx, dy)
+      },
+      onVehicleKey: () => {
+        if (!astronaut.readyToBoard) return
+        const aboard = player.aboard
+        previousPosition.copy(player.position)
+        toggleVehicle(player)
+        if (aboard !== player.aboard) {
+          orbit.restore(camera)
+          orbit.reset()
+          refs.sound.current?.hatch(player.aboard)
+        }
+        camera.position.add(player.position).sub(previousPosition)
+      },
       onDockKey: () => {
-        if (player.phase === 'dead') return
+        if (player.phase === 'dead' || player.phase === 'stunned') return
         if (suspendedRef.current) return
         const locked = refs.locked.current
         if (locked) handlersRef.current.onDockRequest(locked)
@@ -252,14 +298,21 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     }
     syncTouchAction(wasStarted)
 
+    const viewport = new THREE.Vector2()
+    const boardingPoint = new THREE.Vector3()
     const resize = () => {
       const w = getWidth()
       const h = getHeight()
       if (w === 0 || h === 0) return
+      viewport.set(w, h)
       camera.aspect = w / h
       camera.updateProjectionMatrix()
+      backdropText.update(0, camera.aspect)
       rendererBundle.setSize(w, h)
-      if (suspendedRef.current) {
+      if (
+        suspendedRef.current ||
+        (drift && !startedRef.current && astronaut.reducedMotion)
+      ) {
         pendingStaticFrame = true
         wakeLoop?.()
       }
@@ -278,12 +331,9 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       resetHud()
     })
 
-    const startedAt = performance.now()
+    let startedAt = performance.now()
     let last = startedAt
     let nearId: CockpitSectionId | null = null
-    const _bhProj = new THREE.Vector3()
-    const _camForward = new THREE.Vector3()
-    const _bhFromCam = new THREE.Vector3()
     const _introPos = new THREE.Vector3()
     const _introLook = new THREE.Vector3()
 
@@ -301,7 +351,6 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     const applyRuntimeQuality = (q: SceneQuality) => {
       currentQuality = q
       mount.dataset.quality = q.preset
-      blackHole.setCubemapEnabled(q.cubemapEnabled)
       rendererBundle.setQuality(q, getWidth(), getHeight())
     }
 
@@ -324,18 +373,33 @@ export function buildWorld(args: BuildWorldArgs): () => void {
 
       if (player.phase === 'flying') {
         stepFlight(player, activeInput, dt, planets.planets)
-        const hitIdx = asteroids.checkCollision(
-          player.position,
-          PLAYER_COLLISION_R
-        )
-        const bhDeath = player.position.length() < BH_DEATH_RADIUS
-        if (hitIdx !== -1 || bhDeath) {
-          if (hitIdx !== -1) asteroids.hide(hitIdx)
+        if (player.ejected || hitShip(player, dt))
+          astronaut.impact(player.impact)
+        if (player.phase !== 'flying') return
+        if (player.position.length() < BH_DEATH_RADIUS) {
           explosion.spawn(player.position)
           player.phase = 'dead'
+          player.lastGravity = 0
           player.velocity.set(0, 0, 0)
           deathElapsed = 0
+          return
         }
+        const hit = asteroids.checkCollision(
+          player.position,
+          player.aboard ? 2.45 : PLAYER_COLLISION_R,
+          rockPosition
+        )
+        if (hit !== -1) {
+          asteroids.getVelocity(hit, rockVelocity)
+          if (hitAsteroid(player, rockPosition, rockVelocity)) {
+            astronaut.impact(player.impact)
+          }
+        }
+        return
+      }
+      if (player.phase === 'stunned') {
+        stepStunned(player, dt, planets.planets)
+        hitShip(player, dt)
         return
       }
       if (player.phase === 'landed' && nearest) {
@@ -349,12 +413,8 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       if (player.phase === 'dead') {
         deathElapsed += dt
         if (deathElapsed < DEATH_DURATION) return
-        player.position.set(RESPAWN_POS[0], RESPAWN_POS[1], RESPAWN_POS[2])
-        player.velocity.set(0, 0, 0)
-        player.up.set(0, 1, 0)
-        player.forward.set(0, 0, 1)
-        player.phase = 'flying'
-        asteroids.reset()
+        respawnPlayer(player, camera.aspect < 0.92)
+        snapCamera = true
       }
     }
 
@@ -381,6 +441,30 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       camera.lookAt(_introLook)
     }
 
+    const renderStandby = (dt: number) => {
+      if (!(drift && aurora && astronautLoaded)) return
+      updateFollowCamera({
+        camera,
+        position: player.position,
+        forward: player.forward,
+        up: player.up,
+        phase: player.phase,
+        snap: true,
+        dt,
+      })
+      drift.update(camera, viewport.x, viewport.y, dt, false, false)
+      astronaut.update(dt, player, false, 0, 0, drift)
+      aurora.update(drift.time, viewport.x, viewport.y, 1)
+      lights.setDiskGlow(0.5, player.position, 1)
+      // The title frame only needs the suit, its lights and a fullscreen
+      // sky. Skip Gargantua, orbital simulation and the HUD entirely.
+      camera.layers.set(HOME_LAYER)
+      rendererBundle.renderer.render(scene, camera)
+      camera.layers.set(0)
+      frameRendered = true
+      notifyReady()
+    }
+
     const loop = (now: number) => {
       raf = 0
       if (disposed) return
@@ -389,16 +473,18 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       pendingStaticFrame = false
       if (isStarted !== wasStarted) {
         syncTouchAction(isStarted)
+        // Standby and shader compilation must not lower flight quality.
+        startedAt = now
+        fpsSampleStart = now
+        fpsSampleFrames = 0
         if (!isStarted) {
           inputCtrl.reset()
-          player.position.set(RESPAWN_POS[0], RESPAWN_POS[1], RESPAWN_POS[2])
-          player.velocity.set(0, 0, 0)
-          player.up.set(0, 1, 0)
-          player.forward.set(0, 0, 1)
-          player.phase = 'flying'
-          player.lastGravity = 0
+          player = createPlayerState(undefined, camera.aspect < 0.92)
+          orbit.restore(camera)
+          orbit.reset()
+          astronaut.reset()
           deathElapsed = 0
-          asteroids.reset()
+          snapCamera = true
           thrusters.update(1, {
             flying: false,
             speed: 0,
@@ -407,10 +493,7 @@ export function buildWorld(args: BuildWorldArgs): () => void {
             up: player.up,
           })
           explosion.update(2)
-          astronaut.setTransform(player.position, player.forward, player.up)
-          setIntroCamera()
-          camera.updateMatrixWorld()
-          rendererBundle.setGodRays(0, 0, false)
+
           if (nearId !== null) {
             nearId = null
             refs.locked.current = null
@@ -424,11 +507,14 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       if (suspendedRef.current) {
         inputCtrl.reset()
         if (forceSingleRender) {
+          if (!isStarted && drift) {
+            renderStandby(0)
+            return
+          }
           if (!isStarted) {
-            astronaut.setTransform(player.position, player.forward, player.up)
+            astronaut.update(0, player, false)
             setIntroCamera()
             camera.updateMatrixWorld()
-            rendererBundle.setGodRays(0, 0, false)
           }
           rendererBundle.render()
           frameRendered = true
@@ -436,30 +522,43 @@ export function buildWorld(args: BuildWorldArgs): () => void {
         }
         return
       }
-      const dt = Math.min(0.05, (now - last) / 1000)
+      const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05)
       last = now
 
+      // GLB completion wakes the loop. A still poster only needs a new
+      // frame after resize or a change to the launch state.
+      if (drift && !astronautLoaded) return
+      if (drift && !isStarted) {
+        renderStandby(astronaut.reducedMotion ? 0 : dt)
+        if (!astronaut.reducedMotion) raf = requestAnimationFrame(loop)
+        return
+      }
+
       planets.update(dt)
+      if (isStarted) updateParkedShip(player, planets.planets, dt)
       asteroids.update(dt)
       explosion.update(dt)
-      backdropText.update(dt)
+      backdropText.update(dt, camera.aspect)
 
       const { nearest, locked } = updateNearestLocked(player, planets.planets)
 
-      if (startedRef.current) stepGameplay(dt, nearest)
+      previousPosition.copy(player.position)
+      if (isStarted) {
+        stepGameplay(dt, nearest)
+        refs.sound.current?.frame(player, inputCtrl.input, rockPosition)
+      }
 
-      astronaut.setTransform(player.position, player.forward, player.up)
       const speed = player.velocity.length()
-      astronaut.update(dt, { phase: player.phase, speed, maxSpeed: VMAX_FLY })
+      const drive = isStarted ? driveAxis(inputCtrl.input) : 0
+      const steer = isStarted ? turnAxis(inputCtrl.input) : 0
       thrusters.update(dt, {
-        flying: player.phase === 'flying',
+        flying: player.phase === 'flying' && !player.aboard && drive > 0,
         speed,
         position: player.position,
         forward: player.forward,
         up: player.up,
       })
       const glowPulse = 0.5 + Math.sin(now * 0.00125) * 0.5
-      lights.setDiskGlow(glowPulse)
 
       if (startedRef.current) {
         updateFollowCamera({
@@ -469,22 +568,61 @@ export function buildWorld(args: BuildWorldArgs): () => void {
           up: player.up,
           phase: player.phase,
           dt,
+          previousPosition,
+          snap: snapCamera,
+          aboard: player.aboard,
+          reducedMotion: astronaut.reducedMotion,
+          orbit,
+          moving:
+            drive !== 0 ||
+            steer !== 0 ||
+            (player.phase !== 'flying' && player.phase !== 'landed'),
+          planets: planets.planets,
+          ground: groundWeight(player),
+          ejection: player.ejected ? player.stunElapsed : undefined,
         })
+        snapCamera = false
       } else {
         setIntroCamera()
       }
 
       camera.updateMatrixWorld()
-      camera.getWorldDirection(_camForward)
-      blackHole.update(dt)
-      _bhFromCam.set(0, 0, 0).sub(camera.position)
-      const bhInFront = _camForward.dot(_bhFromCam) > 0
-      _bhProj.set(0, 0, 0).project(camera)
-      rendererBundle.setGodRays(_bhProj.x, _bhProj.y, bhInFront)
-
-      if (currentQuality.cubemapEnabled && startedRef.current && bhInFront) {
-        blackHole.updateCubemap(rendererBundle.renderer)
+      if (drift && drift.weight > 0 && aurora) {
+        const skip =
+          astronaut.reducedMotion ||
+          drive !== 0 ||
+          steer !== 0 ||
+          player.aboard ||
+          orbit.active
+        drift.update(camera, viewport.x, viewport.y, dt, true, skip)
+        aurora.update(drift.time, viewport.x, viewport.y, drift.weight)
       }
+      planets.frameLabels(camera)
+      const activeDrift = drift?.weight ? drift : undefined
+      lights.setDiskGlow(glowPulse, player.position, activeDrift?.weight)
+      astronaut.update(
+        dt,
+        player,
+        isStarted,
+        drive,
+        steer,
+        activeDrift,
+        deathElapsed
+      )
+      const tip = refs.boarding.current
+      const anchor = astronaut.boardingAnchor
+      const showBoarding = !!(
+        tip &&
+        anchor &&
+        !activeDrift &&
+        astronaut.readyToBoard &&
+        canBoard(player) &&
+        projectBoardingTip(anchor, camera, viewport, boardingPoint)
+      )
+      const boardingChanged = tip && tip.hidden === showBoarding
+      if (boardingChanged) tip.hidden = !showBoarding
+      if (tip && showBoarding)
+        tip.style.translate = `${boardingPoint.x}px ${boardingPoint.y}px`
 
       const nowNearId: CockpitSectionId | null = locked ? locked.id : null
       if (nowNearId !== nearId) {
@@ -494,6 +632,7 @@ export function buildWorld(args: BuildWorldArgs): () => void {
       }
 
       if (
+        boardingChanged ||
         now - lastHudAt >= 100 ||
         lastHudPhase !== player.phase ||
         nowNearId !== lastHudNearestId
@@ -501,7 +640,23 @@ export function buildWorld(args: BuildWorldArgs): () => void {
         lastHudAt = now
         lastHudPhase = player.phase
         lastHudNearestId = nowNearId
+        const available = showBoarding ? 'suit' : 'away'
+        const vehicle = player.aboard ? 'ship' : available
+        const dx = player.shipPosition.x - player.position.x
+        const dz = player.shipPosition.z - player.position.z
+        const f = player.forward
         setHud({
+          vehicle: astronaut.readyToBoard ? vehicle : null,
+          shipDistance: player.aboard ? 0 : Math.round(Math.hypot(dx, dz)),
+          shipBearing: player.aboard
+            ? 0
+            : Math.round(
+                (Math.atan2(f.x * dz - f.z * dx, f.x * dx + f.z * dz) * 180) /
+                  Math.PI
+              ),
+          ejected: player.ejected,
+          hitHull: player.hitHull,
+          canLand: canLand(player),
           speed: Math.round(speed * 10) / 10,
           coords: [
             Math.round(player.position.x * 10) / 10,
@@ -515,10 +670,25 @@ export function buildWorld(args: BuildWorldArgs): () => void {
         })
       }
 
-      rendererBundle.render()
+      const wakes = rendererBundle.wakes
+      wakes.clear()
+      asteroids.disturbGas(wakes.disturb)
+      if (player.phase !== 'dead') {
+        suitPosition.copy(player.position)
+        if (player.ejected) suitPosition.y += ejectionLift(player.stunElapsed)
+        wakes.disturb(suitPosition, player.velocity, player.aboard ? 2.5 : 1.15)
+      }
+      if (!player.aboard && astronaut.readyToBoard)
+        wakes.disturb(player.shipPosition, player.shipVelocity, 2.5)
+
+      rendererBundle.render(dt)
       frameRendered = true
       notifyReady()
 
+      if (!isStarted) {
+        raf = requestAnimationFrame(loop)
+        return
+      }
       fpsSampleFrames += 1
       const sampleElapsed = now - fpsSampleStart
       if (sampleElapsed >= FPS_SAMPLE_INTERVAL_MS) {

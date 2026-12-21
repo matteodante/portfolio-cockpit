@@ -1,51 +1,36 @@
-import { describe, expect, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import * as THREE from 'three/webgpu'
 import { createExplosion } from '@/components/cockpit/scene/three/explosion'
 
-describe('explosion particle burst', () => {
-  test('stays hidden until spawn, fades out over lifetime, and preserves shared Sprite geometry on dispose', () => {
-    const scene = new THREE.Scene()
-    const explosion = createExplosion(scene)
-
-    expect(scene.children).toEqual([explosion.sprite])
-    expect(explosion.sprite).toBeInstanceOf(THREE.Sprite)
-    expect(explosion.sprite.visible).toBe(false)
-    expect(explosion.sprite.count).toBe(40)
-
-    const material = explosion.sprite.material as THREE.SpriteNodeMaterial
-    const posNode = material.positionNode as unknown as {
-      attribute?: THREE.BufferAttribute
-    }
-    const colorNode = material.colorNode as unknown as {
-      attribute?: THREE.BufferAttribute
-    }
-    const scaleNode = material.scaleNode as unknown as {
-      attribute?: THREE.BufferAttribute
-    }
-    expect(posNode.attribute?.usage).toBe(THREE.DynamicDrawUsage)
-    expect(colorNode.attribute?.usage).toBe(THREE.DynamicDrawUsage)
-    expect(scaleNode.attribute?.usage).toBe(THREE.DynamicDrawUsage)
-
-    explosion.spawn(new THREE.Vector3(10, 0, -20))
-    expect(explosion.sprite.visible).toBe(true)
-
-    explosion.update(0.2)
-    expect(explosion.sprite.visible).toBe(true)
-
-    for (let i = 0; i < 30; i++) explosion.update(0.05)
-    expect(explosion.sprite.visible).toBe(false)
-
-    const sibling = new THREE.Sprite()
-    const sharedGeo = sibling.geometry
-    let geoDisposed = false
-    const onDispose = () => {
-      geoDisposed = true
-    }
-    sharedGeo.addEventListener('dispose', onDispose)
-    explosion.dispose()
-    sharedGeo.removeEventListener('dispose', onDispose)
-    expect(scene.children).toHaveLength(0)
-    expect(geoDisposed).toBe(false)
-    sibling.material.dispose()
+test('capture emits one bounded cloud of outward-facing 3D fragments and releases it', () => {
+  const scene = new THREE.Scene()
+  const explosion = createExplosion(scene)
+  const { mesh } = explosion
+  expect(scene.children).toEqual([mesh])
+  expect(mesh).toBeInstanceOf(THREE.InstancedMesh)
+  expect(mesh.visible).toBe(false)
+  const origin = new THREE.Vector3(10, 0, -20)
+  explosion.spawn(origin)
+  expect(mesh.count).toBe(40)
+  expect(mesh.visible).toBe(true)
+  explosion.update(0.2)
+  const center = origin.clone().setLength(origin.length() - 0.4)
+  const matrix = new THREE.Matrix4()
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix)
+    const delta = new THREE.Vector3().setFromMatrixPosition(matrix).sub(center)
+    expect(delta.length()).toBeGreaterThan(0.5)
+    const axis = new THREE.Vector3().setFromMatrixColumn(matrix, 2).normalize()
+    expect(axis.dot(delta.normalize())).toBeCloseTo(1, 5)
+  }
+  for (let i = 0; i < 30; i++) explosion.update(0.05)
+  expect(mesh.visible).toBe(false)
+  expect(mesh.count).toBe(0)
+  let disposed = false
+  mesh.geometry.addEventListener('dispose', () => {
+    disposed = true
   })
+  explosion.dispose()
+  expect(scene.children).toHaveLength(0)
+  expect(disposed).toBe(true)
 })

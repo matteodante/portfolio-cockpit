@@ -12,7 +12,7 @@ function runFlight(hz: number) {
     forward: new THREE.Vector3(0, 0, 1),
     up: new THREE.Vector3(0, 1, 0),
   }
-  const original = scene.children[0] as THREE.Sprite
+  const original = scene.children[0] as THREE.InstancedMesh
   for (let frame = 0; frame < hz * 2; frame++) {
     input.position.z = (frame * input.speed) / hz
     thrusters.update(1 / hz, input)
@@ -24,33 +24,25 @@ describe('pooled jet trail', () => {
   test('continuous flight keeps one bounded GPU object and releases it safely', () => {
     const { scene, thrusters, original } = runFlight(144)
     expect(scene.children).toEqual([original])
-    expect(original).toBeInstanceOf(THREE.Sprite)
+    expect(original).toBeInstanceOf(THREE.InstancedMesh)
     expect(original.visible).toBe(true)
     expect(original.count).toBeLessThanOrEqual(64)
     expect(thrusters.getActiveCount()).toBeGreaterThan(0)
 
-    const material = original.material as THREE.SpriteNodeMaterial
-    const posNode = material.positionNode as unknown as {
-      attribute?: THREE.BufferAttribute
-    }
-    const scaleNode = material.scaleNode as unknown as {
-      attribute?: THREE.BufferAttribute
-    }
-    expect(posNode.attribute?.usage).toBe(THREE.DynamicDrawUsage)
-    expect(scaleNode.attribute?.usage).toBe(THREE.DynamicDrawUsage)
-
-    const siblingSprite = new THREE.Sprite()
-    const sharedGeo = siblingSprite.geometry
+    expect(original.instanceMatrix.usage).toBe(THREE.DynamicDrawUsage)
+    expect(original.instanceColor?.usage).toBe(THREE.DynamicDrawUsage)
+    const matrix = new THREE.Matrix4()
+    original.getMatrixAt(original.count - 1, matrix)
+    const dimensions = new THREE.Vector3().setFromMatrixScale(matrix)
+    expect(dimensions.z).toBeGreaterThan(dimensions.x)
+    expect(dimensions.y).toBeGreaterThan(0)
     let geoDisposed = false
-    const onDispose = () => {
+    original.geometry.addEventListener('dispose', () => {
       geoDisposed = true
-    }
-    sharedGeo.addEventListener('dispose', onDispose)
+    })
     thrusters.dispose()
-    sharedGeo.removeEventListener('dispose', onDispose)
     expect(scene.children).toHaveLength(0)
-    expect(geoDisposed).toBe(false)
-    siblingSprite.material.dispose()
+    expect(geoDisposed).toBe(true)
   })
 
   test('emission density stays consistent across 30, 60 and 144 Hz', () => {

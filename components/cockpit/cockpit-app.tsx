@@ -17,7 +17,7 @@ import {
   type CockpitSectionId,
   SECTIONS,
 } from '@/lib/data/cockpit-sections'
-import { useBackgroundMusic } from '@/lib/hooks/use-background-music'
+import { useCockpitAudio } from '@/lib/hooks/use-cockpit-audio'
 import { useIsMobile } from '@/lib/hooks/use-is-mobile'
 import { type TranslationKey, useT, useUnlock } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n/config'
@@ -41,6 +41,7 @@ const ALL_SECTIONS: readonly CockpitSection[] = [...SECTIONS, COMM_SECTION]
 export default function CockpitApp({ locale, embedded }: Props) {
   const t = useT()
   const { unlocked, applyUnlock } = useUnlock()
+  const [sceneReady, setSceneReady] = useState(false)
   const [sceneUnavailable, setSceneUnavailable] = useState(false)
   const [near, setNear] = useState<CockpitSection | null>(null)
   const [docked, setDocked] = useState<CockpitSection | null>(null)
@@ -48,7 +49,7 @@ export default function CockpitApp({ locale, embedded }: Props) {
   const isMobile = useIsMobile()
   const [menuOpen, setMenuOpen] = useState(false)
   const unlockCheckedRef = useRef(false)
-  const exitButtonRef = useRef<HTMLButtonElement | null>(null)
+  const gameRef = useRef<HTMLElement>(null)
   const contactSection = SECTIONS.find((s) => s.id === 'contact') ?? null
 
   const isEmbedded = embedded !== undefined
@@ -62,7 +63,14 @@ export default function CockpitApp({ locale, embedded }: Props) {
       !embeddedPlaying &&
       (!embedded.inView || embedded.motionPaused))
 
-  const { muted, toggle: toggleMusic } = useBackgroundMusic(started)
+  const {
+    muted,
+    toggle: toggleMusic,
+    sound,
+  } = useCockpitAudio(
+    started && sceneReady && !sceneUnavailable,
+    docked?.id ?? (menuOpen ? 'menu' : null)
+  )
 
   useEffect(() => {
     if (!isEmbedded) return
@@ -72,9 +80,8 @@ export default function CockpitApp({ locale, embedded }: Props) {
       setMenuOpen(false)
       return
     }
-    requestAnimationFrame(() => {
-      exitButtonRef.current?.focus({ preventScroll: true })
-    })
+    // Space belongs to flight until the user tabs to a control.
+    gameRef.current?.focus({ preventScroll: true })
   }, [isEmbedded, embeddedPlaying])
 
   useEffect(() => {
@@ -86,14 +93,10 @@ export default function CockpitApp({ locale, embedded }: Props) {
   }, [isEmbedded, embeddedPlaying, unlocked, applyUnlock])
 
   useEffect(() => {
-    if (!(docked || (embeddedPlaying && !menuOpen))) return
+    if (docked || !embeddedPlaying || menuOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.repeat) return
-      if (docked) {
-        setDocked(null)
-      } else if (embeddedPlaying && !menuOpen) {
-        onEmbeddedExit?.()
-      }
+      onEmbeddedExit?.()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -145,17 +148,23 @@ export default function CockpitApp({ locale, embedded }: Props) {
   }
 
   return (
-    <div
+    <section
+      ref={gameRef}
+      aria-label={started ? t('cockpit.flight.playableCv') : undefined}
+      tabIndex={started ? -1 : undefined}
       data-viewport-lock={embeddedPlaying ? '' : undefined}
       style={{
         position: 'relative',
         width: isEmbedded ? '100%' : '100vw',
         height: isEmbedded ? '100%' : '100dvh',
-        background: 'var(--color-cockpit-bg)',
+        background:
+          isEmbedded && !sceneReady ? 'transparent' : 'var(--color-cockpit-bg)',
         overflow: 'hidden',
       }}
     >
       <CockpitScene
+        home={isEmbedded}
+        sound={sound}
         initialSections={SECTIONS}
         sectionLabels={sectionLabels}
         started={started}
@@ -163,13 +172,16 @@ export default function CockpitApp({ locale, embedded }: Props) {
         onNearChange={setNear}
         onDockRequest={setDocked}
         onUnavailable={handleUnavailable}
-        {...(embedded?.onReady ? { onReady: embedded.onReady } : {})}
+        onReady={() => {
+          setSceneReady(true)
+          embedded?.onReady?.()
+        }}
       />
       {!(isEmbedded || started) && (
         <IntroOverlay locale={locale} onStart={() => setLocalStarted(true)} />
       )}
       {started && (
-        <div className="cockpit-hud" inert={docked !== null}>
+        <div className="cockpit-hud">
           <TopBar
             locale={locale}
             muted={muted}
@@ -180,9 +192,7 @@ export default function CockpitApp({ locale, embedded }: Props) {
             onOpenChat={() => setDocked(COMM_SECTION)}
             onOpenSection={setDocked}
             onMenuChange={setMenuOpen}
-            {...(onEmbeddedExit
-              ? { onExit: onEmbeddedExit, exitButtonRef }
-              : {})}
+            {...(onEmbeddedExit ? { onExit: onEmbeddedExit } : {})}
           />
           <BottomConsole
             near={near}
@@ -195,11 +205,16 @@ export default function CockpitApp({ locale, embedded }: Props) {
         </div>
       )}
       {started && <DeathOverlay />}
-      <DockOverlay
-        section={docked}
-        onClose={() => setDocked(null)}
-        locale={locale}
-      />
-    </div>
+      {docked && (
+        <DockOverlay
+          section={docked}
+          sections={ALL_SECTIONS}
+          onNavigate={setDocked}
+          onExit={onEmbeddedExit}
+          onClose={() => setDocked(null)}
+          locale={locale}
+        />
+      )}
+    </section>
   )
 }

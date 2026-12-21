@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import type { RefObject } from 'react'
 import CockpitMenu from '@/components/cockpit/chrome/mobile-actions'
 import MusicToggle from '@/components/cockpit/chrome/music-toggle'
 import BrandAvatar from '@/components/shared/brand-avatar'
@@ -20,7 +19,6 @@ type Props = {
   onOpenChat: () => void
   onMenuChange: (open: boolean) => void
   onExit?: () => void
-  exitButtonRef?: RefObject<HTMLButtonElement | null>
 }
 
 export default function TopBar({
@@ -32,7 +30,6 @@ export default function TopBar({
   onOpenChat,
   onMenuChange,
   onExit,
-  exitButtonRef,
 }: Props) {
   const t = useT()
   const { unlocked } = useUnlock()
@@ -69,12 +66,7 @@ export default function TopBar({
         aria-label={t('cockpit.mobile.menu')}
       >
         {onExit && (
-          <button
-            ref={exitButtonRef}
-            type="button"
-            className="flight-exit-button"
-            onClick={onExit}
-          >
+          <button type="button" className="flight-exit-button" onClick={onExit}>
             {t('cockpit.flight.exitToSite')}
           </button>
         )}

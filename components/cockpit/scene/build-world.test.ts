@@ -49,6 +49,7 @@ mock.module('@/components/cockpit/scene/three/planets', () => ({
     return {
       planets: [],
       update: () => undefined,
+      frameLabels: () => undefined,
       getOrbitAngle: () => 0,
       updateLabels: () => undefined,
       dispose: () => {
@@ -73,10 +74,12 @@ mock.module('@/components/cockpit/scene/three/backdrop-text', () => ({
 
 mock.module('@/components/cockpit/scene/player/astronaut', () => ({
   createAstronaut: () => ({
-    group: new THREE.Group(),
-    setTransform: () => undefined,
+    boardingAnchor: null,
+    readyToBoard: false,
+    reducedMotion: false,
     update: () => undefined,
-    setAccent: () => undefined,
+    reset: () => undefined,
+    impact: () => undefined,
     dispose: () => undefined,
   }),
 }))
@@ -104,8 +107,9 @@ const makeFakeRendererBundle = () => {
       } as unknown as THREE.WebGPURenderer,
       pipeline: {} as unknown as THREE.RenderPipeline,
       backend: 'webgpu' as const,
+      wakes: { clear: () => undefined, disturb: () => undefined },
+      stars: new THREE.Texture(),
       setQuality: () => undefined,
-      setGodRays: () => undefined,
       setSize: () => undefined,
       render: () => undefined,
       dispose: () => {
@@ -145,6 +149,8 @@ const makeArgs = (
     },
   },
   refs: {
+    sound: { current: null },
+    boarding: { current: null },
     astronaut: { current: null },
     thrusters: { current: null },
     planets: { current: null },

@@ -1,0 +1,1062 @@
+/* The dock uses the landing's flat service surfaces and display typography.
+   In flight only the paused scene and edge instruments sit behind it. */
+.cv-dock {
+  --ink: var(--color-cockpit-text);
+  --muted: var(--color-cockpit-text-dim);
+  --line: var(--color-cockpit-border);
+  --accent: var(--color-cockpit-accent);
+  --space: var(--color-cockpit-bg);
+  --panel: var(--color-cockpit-panel);
+  --control: var(--color-cockpit-panel-light);
+  --gutter: clamp(28px, 3.2vw, 48px);
+  position: fixed;
+  inset: var(--dock-top, 0) 0 auto;
+  width: 100%;
+  height: var(--dock-height, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  color-scheme: dark;
+  overflow: hidden;
+  font:
+    400 16px / 1.5 var(--font-body),
+    sans-serif;
+  text-align: left;
+  overscroll-behavior: contain;
+}
+.cv-dock[open] {
+  display: grid;
+  place-items: center;
+}
+.cv-dock::backdrop {
+  background: #05060acc;
+  backdrop-filter: blur(6px);
+}
+.dock-dismiss {
+  position: absolute;
+  inset: 0;
+}
+.cv-dock * {
+  box-sizing: border-box;
+  min-width: 0;
+  scrollbar-color: #f2ede33d transparent;
+}
+.cv-dock :where(h2, h3, p, ul, ol, li, pre, blockquote) {
+  margin: 0;
+  padding: 0;
+}
+.cv-dock :where(ul, ol) {
+  list-style: none;
+}
+.cv-dock :where(button:not(.brand-button), select, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.cv-dock :where(button:not(.brand-button), select) {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  min-height: 44px;
+}
+.cv-dock :where(button, select, summary) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cv-dock :where(a:not(.brand-button)) {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+.cv-dock :where(svg) {
+  flex: none;
+  display: block;
+}
+.cv-dock summary {
+  list-style: none;
+}
+.cv-dock summary::-webkit-details-marker {
+  display: none;
+}
+.cv-dock :is(a, select, button, summary, textarea, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.cv-dock :is(.dock-reader, .dock-messages):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.cv-dock .brand-button {
+  color: var(--space);
+  min-height: 52px;
+  padding: 14px 24px;
+  font-size: 15px;
+  letter-spacing: 0.015em;
+  gap: 16px;
+  cursor: pointer;
+}
+.cv-dock .brand-button:disabled {
+  cursor: default;
+}
+.dock-frame {
+  position: relative;
+  width: min(1160px, 94vw);
+  height: min(758px, 89dvh);
+  max-height: 100%;
+  container: dock / size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.dock-bar,
+.dock-nav,
+.dock-close,
+.dock-switch,
+.dock-select {
+  display: flex;
+  align-items: center;
+}
+.dock-bar {
+  justify-content: space-between;
+  padding: 0 24px 0 var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--space);
+}
+.dock-nav {
+  gap: clamp(20px, 2.4vw, 36px);
+}
+.dock-nav button {
+  position: relative;
+  min-height: 72px;
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dock-nav [aria-current],
+.dock-nav button:where(:hover) {
+  color: var(--ink);
+}
+.dock-nav [aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+}
+.dock-switch {
+  display: none;
+}
+.dock-close,
+.dock-film,
+.dock-email button {
+  justify-content: center;
+  gap: 20px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 0 14px;
+  font-size: 14px;
+  background: var(--control);
+  font-weight: 500;
+}
+.dock-close:hover,
+.dock-film:where(:hover),
+.dock-email button:where(:hover) {
+  border-color: var(--accent);
+}
+.dock-view {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  overflow: hidden;
+}
+.dock-cover {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  background: var(--space);
+  overflow: hidden;
+  padding: var(--gutter);
+}
+.dock-cover .dock-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 32%;
+}
+.dock-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #05060a 1%, #05060ae6 22%, #05060a00 62%);
+  z-index: -1;
+}
+[data-destination="about"] .dock-art,
+[data-destination="comm"] .dock-art {
+  object-position: 50% 4%;
+}
+[data-destination="about"] .dock-cover::after {
+  background: linear-gradient(to top, #05060a 0%, #05060ac9 31%, #05060a00 70%);
+}
+[data-destination="skills"] .dock-art {
+  object-position: 64% center;
+}
+[data-destination="contact"] .dock-art {
+  object-position: 77% center;
+}
+.dock-film {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 44px;
+  padding: 0;
+  background: #05060ac9;
+}
+.dock-heading h2 {
+  color: var(--ink);
+  font:
+    700 clamp(28px, 3.35vw, 42px) / 1.15 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+[data-destination="about"] .dock-heading h2 {
+  font-size: clamp(36px, 4.6vw, 62px);
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+.dock-heading :where(h2) span {
+  display: block;
+  color: #05060a;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px var(--ink);
+}
+.dock-heading p {
+  margin-top: 16px;
+  max-width: 34ch;
+  white-space: pre-line;
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.dock-cv {
+  margin-top: 24px;
+}
+.dock-reader,
+.dock-messages {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  min-height: 0;
+}
+.dock-reader {
+  padding: var(--gutter);
+}
+.cv-dock h3,
+.dock-skills strong {
+  display: block;
+  font:
+    500 20px / 1.35 var(--font-body),
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+.dock-lead {
+  font-size: clamp(18px, 1.65vw, 20px);
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.dock-about section {
+  margin-top: 32px;
+}
+.dock-about h3 {
+  margin-bottom: 14px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+}
+.dock-about li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 16px;
+  padding: 10px 0;
+  line-height: 1.55;
+  border-top: 1px solid var(--line);
+}
+.dock-studies .dock-year,
+.dock-job span,
+.dock-learning span {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.dock-studies .dock-year {
+  color: var(--accent);
+}
+.dock-career ol > li {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dock-career ol > li:where(:first-child) {
+  padding-top: 0;
+}
+.dock-job {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.dock-job h3 {
+  font-size: clamp(20px, 1.8vw, 27px);
+}
+:where(.dock-career ol > li:where(:first-child)) .dock-job span {
+  color: var(--accent);
+}
+.dock-industry {
+  margin-top: 3px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.dock-responsibilities {
+  margin-top: 16px;
+  line-height: 1.65;
+  font-size: 15px;
+}
+.dock-responsibilities ul {
+  margin-top: 10px;
+  padding-left: 20px;
+  list-style: disc;
+}
+.dock-responsibilities li + li {
+  margin-top: 8px;
+}
+.dock-responsibilities li::marker {
+  color: var(--accent);
+}
+.dock-responsibilities strong {
+  color: var(--muted);
+  font-weight: 500;
+  margin-right: 6px;
+}
+.dock-access .cockpit-access-row input {
+  background: var(--space);
+}
+.dock-access {
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.dock-access a,
+.dock-message a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.dock-access a {
+  display: inline-block;
+}
+.dock-access summary {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  min-height: 48px;
+}
+.dock-access summary:where(:hover) {
+  color: var(--accent);
+}
+.dock-access :where(details[open] summary) svg:where(:last-child) {
+  transform: rotate(180deg);
+}
+.dock-access .cockpit-access-label,
+.dock-access .cockpit-access-hint {
+  font-size: 14px;
+}
+.dock-access form {
+  margin-top: 12px;
+}
+.dock-projects a {
+  display: grid;
+  grid-template-columns: minmax(108px, 30%) 1fr;
+  gap: 24px;
+  padding: 26px 0;
+  align-items: start;
+}
+.dock-projects li + li,
+.dock-skills details + details {
+  border-top: 1px solid var(--line);
+}
+.dock-projects :where(li:first-child) a {
+  padding-top: 0;
+}
+.dock-projects :where(li:last-child) a {
+  padding-bottom: 0;
+}
+.dock-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 4px;
+  aspect-ratio: 1.36;
+  background: var(--control);
+  color: var(--muted);
+}
+.dock-thumb img {
+  object-fit: cover;
+}
+.dock-projects p,
+.dock-skills p {
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-top: 8px;
+}
+.dock-outgoing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 500;
+}
+.dock-projects a:hover .dock-outgoing {
+  text-decoration: underline;
+}
+.dock-skills summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 0;
+}
+.dock-skills details:first-child summary {
+  padding-top: 0;
+}
+.dock-skills :where(summary) svg:where(:first-child) {
+  color: var(--accent);
+}
+.dock-skills :where(summary) svg:where(:last-child) {
+  color: var(--muted);
+}
+.dock-skills :where(summary span) span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.dock-skills :where(summary:hover) svg:where(:last-child),
+.dock-skills :where(details[open] summary) svg:where(:last-child) {
+  color: var(--accent);
+}
+.dock-skills :where(details[open] summary) svg:where(:last-child) {
+  transform: rotate(45deg);
+}
+.dock-skills p {
+  margin: -4px 24px 22px 40px;
+  color: var(--ink);
+}
+.dock-contact {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  min-height: 100%;
+}
+.dock-email,
+.dock-actions,
+.dock-profiles :is(a, button),
+.dock-email button {
+  display: flex;
+  align-items: center;
+}
+.dock-email {
+  gap: 12px;
+  margin-top: 24px;
+}
+.dock-email a {
+  font-size: clamp(20px, 2.05vw, 30px);
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.dock-email a:where(:hover),
+.dock-profiles :is(a, button):where(:hover) {
+  color: var(--accent);
+}
+.dock-email button {
+  width: 44px;
+  flex: none;
+  padding: 0;
+}
+.dock-copy-status {
+  min-height: 24px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.dock-actions {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cv-dock .brand-button[data-variant="secondary"] {
+  color: var(--ink);
+  background: var(--control);
+}
+.dock-profiles {
+  margin-top: 40px;
+}
+.dock-profiles :is(a, button) {
+  width: 100%;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+.dock-profiles span {
+  flex: 1;
+  text-align: right;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.dock-radio:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--gutter);
+  padding-bottom: 28px;
+}
+.dock-messages {
+  flex: 1;
+  padding: 4px 6px 12px;
+}
+.dock-welcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+}
+.dock-welcome p {
+  margin-bottom: 24px;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(20px, 2.1vw, 30px);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.dock-welcome button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 54px;
+  padding: 12px 16px;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.dock-welcome button + button {
+  margin-top: 10px;
+}
+.dock-welcome button:hover {
+  border-color: var(--accent);
+}
+.dock-welcome svg {
+  color: var(--accent);
+}
+.dock-message {
+  line-height: 1.65;
+}
+.dock-message > strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.dock-message[data-author="user"] {
+  margin-left: auto;
+  width: fit-content;
+  max-width: 90%;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--control);
+}
+.dock-message[data-author="user"] > strong {
+  color: var(--muted);
+}
+.dock-message:where([data-author="user"]) p {
+  white-space: pre-wrap;
+}
+.dock-message + .dock-message {
+  margin-top: 24px;
+}
+.dock-message :is(p, h3, ul, ol, pre, blockquote) + * {
+  margin-top: 12px;
+}
+.dock-message :is(ul, ol) {
+  padding-left: 22px;
+  list-style: revert;
+}
+.dock-message pre {
+  max-width: 100%;
+  overflow: auto;
+  background: var(--space);
+  padding: 16px;
+}
+.dock-message code {
+  font:
+    14px / 1.5 var(--font-mono),
+    monospace;
+}
+.dock-error {
+  padding: 8px 0;
+  color: var(--color-cockpit-hud-red);
+  font-size: 15px;
+}
+.dock-composer {
+  padding-top: 16px;
+}
+.dock-composer > div {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--space);
+  border-radius: 2px;
+}
+.dock-composer > div:focus-within {
+  border-color: var(--accent);
+}
+.dock-composer textarea {
+  flex: 1;
+  display: block;
+  padding: 4px 8px;
+  resize: none;
+  background: transparent;
+  border: none;
+  line-height: 1.5;
+  font-size: 16px;
+  caret-color: var(--accent);
+}
+.cv-dock .dock-composer textarea:focus-visible {
+  outline: none;
+}
+.dock-composer textarea::placeholder {
+  color: var(--muted);
+}
+.cv-dock .dock-composer button {
+  padding: 0;
+  min-height: 48px;
+  width: 48px;
+  flex-shrink: 0;
+}
+.cv-dock .dock-composer button:disabled {
+  background: var(--control);
+  color: var(--muted);
+  border-color: var(--line);
+}
+.dock-composer p {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cv-dock[open] .dock-frame {
+    animation: dock-open 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes dock-open {
+    from {
+      opacity: 0.65;
+      transform: translateY(12px);
+      clip-path: inset(5% 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(0);
+    }
+  }
+  .dock-projects img,
+  .dock-outgoing svg,
+  .dock-profiles svg,
+  .dock-skills summary svg {
+    transition: transform 240ms ease-out;
+  }
+  .dock-projects a:hover img {
+    transform: scale(1.035);
+  }
+  .dock-projects a:where(:hover) svg,
+  .dock-profiles :is(a, button):where(:hover) svg {
+    transform: translate(2px, -2px);
+  }
+}
+@media (max-width: 1020px) {
+  .cv-dock {
+    --gutter: 28px;
+  }
+  .dock-frame {
+    width: 96vw;
+    height: min(800px, 94dvh);
+  }
+  .dock-bar {
+    padding-inline: 20px;
+  }
+  .dock-nav {
+    gap: 18px;
+  }
+  .dock-nav button {
+    font-size: 14px;
+    min-height: 64px;
+  }
+  .dock-close {
+    gap: 12px;
+  }
+  .dock-projects a {
+    gap: 16px;
+  }
+  .dock-heading h2 {
+    font-size: clamp(27px, 3.2vw, 32px);
+  }
+  .dock-email a {
+    font-size: 20px;
+  }
+  .dock-learning li {
+    display: block;
+  }
+  .dock-learning span {
+    display: block;
+  }
+}
+@media (max-width: 900px), (max-height: 540px) {
+  .dock-nav {
+    display: none;
+  }
+  .dock-switch {
+    display: flex;
+    gap: 6px;
+  }
+  .dock-switch button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+  }
+  .dock-switch button:hover {
+    color: var(--accent);
+  }
+  .dock-select {
+    position: relative;
+  }
+  .dock-select select {
+    appearance: none;
+    width: 148px;
+    padding: 0 24px 0 0;
+    text-align: center;
+    text-align-last: center;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .dock-select svg {
+    position: absolute;
+    right: 4px;
+    pointer-events: none;
+    color: var(--accent);
+  }
+  .dock-select option {
+    background: var(--panel);
+    color: var(--ink);
+  }
+  .dock-bar {
+    min-height: 60px;
+    padding-inline: 12px;
+  }
+  .dock-projects a {
+    grid-template-columns: 94px 1fr;
+  }
+  .cv-dock .brand-button {
+    padding: 12px 16px;
+    gap: 12px;
+    font-size: 14px;
+    min-height: 48px;
+  }
+}
+@media (max-width: 780px), (max-height: 540px) {
+  .cv-dock {
+    --gutter: clamp(20px, 5.5vw, 32px);
+  }
+  .dock-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  .dock-bar {
+    padding: 8px max(12px, env(safe-area-inset-right)) 8px
+      max(8px, env(safe-area-inset-left));
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+  .dock-view {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .dock-cover {
+    min-height: 220px;
+    align-items: center;
+    padding: 24px max(var(--gutter), env(safe-area-inset-right)) 24px
+      max(var(--gutter), env(safe-area-inset-left));
+  }
+  .dock-cover .dock-art {
+    object-position: 50% 42%;
+  }
+  [data-destination="about"] .dock-art,
+  [data-destination="comm"] .dock-art {
+    width: 51%;
+    left: auto;
+    object-position: 50% 8%;
+  }
+  [data-destination="comm"] .dock-art {
+    width: 44%;
+    object-position: center top;
+  }
+  [data-destination="projects"] .dock-art,
+  [data-destination="experience"] .dock-art {
+    width: 80%;
+    left: auto;
+    right: -17%;
+    object-position: center;
+    mask-image: linear-gradient(to right, transparent, black 34%);
+  }
+  [data-destination="skills"] .dock-art {
+    object-position: 0% center;
+    left: 8%;
+  }
+  .dock-cover::after,
+  [data-destination="about"] .dock-cover::after {
+    background:
+      linear-gradient(
+        90deg,
+        #05060a 5%,
+        #05060af2 31%,
+        #05060a99 56%,
+        transparent 83%
+      ),
+      linear-gradient(0deg, #05060a80, transparent 65%);
+  }
+  .dock-heading {
+    width: 64%;
+  }
+  .dock-heading h2 {
+    font-size: clamp(20px, 6.8vw, 36px);
+  }
+  [data-destination="about"] .dock-heading h2 {
+    font-size: clamp(28px, 8.2vw, 40px);
+  }
+  .dock-heading p {
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .dock-cv {
+    margin-top: 16px;
+  }
+  .dock-film {
+    right: 14px;
+    top: 14px;
+  }
+  .dock-reader {
+    overflow: visible;
+    padding: 28px max(var(--gutter), env(safe-area-inset-right))
+      calc(32px + env(safe-area-inset-bottom))
+      max(var(--gutter), env(safe-area-inset-left));
+  }
+  .dock-reader .dock-lead {
+    font-size: 18px;
+  }
+  .dock-studies li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dock-studies .dock-year {
+    order: -1;
+  }
+  .dock-about li {
+    padding-block: 14px;
+  }
+  .dock-job h3 {
+    font-size: 20px;
+  }
+  .dock-job span {
+    font-size: 14px;
+  }
+  .dock-skills summary {
+    gap: 12px;
+  }
+  .dock-skills p {
+    margin-left: 34px;
+    margin-right: 0;
+  }
+  .dock-projects a {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .dock-thumb {
+    width: 100%;
+    aspect-ratio: 2.35;
+  }
+  .dock-thumb:not(:has(img)) {
+    display: none;
+  }
+  .dock-contact {
+    min-height: 0;
+  }
+  .dock-profiles span {
+    font-size: 14px;
+  }
+  [data-destination="comm"] .dock-view {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  [data-destination="comm"] .dock-cover {
+    min-height: 0;
+    flex-shrink: 0;
+    padding-block: 20px;
+  }
+  :where([data-destination="comm"]) .dock-heading p {
+    font-size: 14px;
+  }
+  .dock-radio:not([hidden]) {
+    flex: 1;
+    padding: 12px max(16px, env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+  .dock-composer {
+    padding-top: 8px;
+  }
+  .dock-composer p {
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  .dock-composer p span:first-child {
+    display: none;
+  }
+  .dock-welcome {
+    padding-block: 14px;
+  }
+}
+@media (max-width: 520px) {
+  .dock-close span {
+    display: none;
+  }
+  .dock-close {
+    width: 44px;
+    padding: 0;
+  }
+  .dock-profiles :is(a, button) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+    padding: 12px 0;
+  }
+  .dock-profiles span {
+    grid-column: 1;
+    grid-row: 2;
+    text-align: left;
+  }
+  .dock-profiles svg {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .dock-actions {
+    gap: 8px;
+  }
+  .dock-actions .brand-button {
+    flex: auto;
+  }
+}
+@media (max-width: 374px) {
+  .dock-switch {
+    gap: 0;
+  }
+  .dock-select select {
+    width: 136px;
+  }
+  .dock-heading {
+    width: 71%;
+  }
+  .dock-email {
+    gap: 6px;
+  }
+  .dock-email a {
+    font-size: 16px;
+  }
+  .dock-actions .brand-button {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (max-height: 700px) and (min-width: 781px) {
+  .dock-heading h2,
+  [data-destination="about"] .dock-heading h2 {
+    font-size: 32px;
+  }
+  .dock-heading p {
+    font-size: 16px;
+    margin-top: 10px;
+  }
+  .dock-cv {
+    margin-top: 12px;
+  }
+}
+/* The frame follows the visual viewport when the on-screen keyboard opens. */
+@container dock (height <= 480px) or ((width <= 780px) and (height <= 640px)) {
+  [data-destination="comm"] .dock-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-destination="comm"] .dock-cover {
+    position: absolute;
+    width: 100%;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .dock-composer textarea {
+    height: 44px;
+  }
+  .dock-welcome {
+    justify-content: flex-start;
+  }
+}

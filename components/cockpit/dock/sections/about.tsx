@@ -1,77 +1,48 @@
-'use client'
-
 import { useT } from '@/lib/i18n'
-import SectionCard from '../primitives/section-card'
-import SectionKicker from '../primitives/section-kicker'
-
-const LIST_STYLE = {
-  margin: 0,
-  paddingLeft: 18,
-  fontSize: 13,
-  lineHeight: 1.6,
-  color: 'var(--color-cockpit-text)',
-} as const
 
 export default function AboutSection() {
   const t = useT()
-
-  const learningItems = [
-    t('about.learning.1'),
-    t('about.learning.2'),
-    t('about.learning.3'),
-    t('about.learning.4'),
-  ]
-  const educationItems = [t('about.education.1'), t('about.education.2')]
-
   return (
-    <div>
-      <p style={{ marginTop: 0, fontSize: 14, lineHeight: 1.7 }}>
-        {t('about.bio')}
-      </p>
-
-      <div style={{ marginTop: 18 }}>
-        <SectionKicker>
-          {t('about.education.title').toUpperCase()}
-        </SectionKicker>
-        <ul style={LIST_STYLE}>
-          {educationItems.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
+    <div className="dock-about">
+      <p className="dock-lead">{t('about.bio')}</p>
+      <section>
+        <h3>{t('about.education.title')}</h3>
+        <ul className="dock-studies">
+          {(['about.education.1', 'about.education.2'] as const).map((key) => {
+            const text = t(key)
+            const years = text.match(/\((?<years>\d{4}.+?\d{4})\)$/)
+            return (
+              <li key={key}>
+                <span>{years ? text.slice(0, years.index) : text}</span>
+                {years && (
+                  <span className="dock-year">{years.groups?.years}</span>
+                )}
+              </li>
+            )
+          })}
         </ul>
-      </div>
-
-      <div style={{ marginTop: 18 }}>
-        <SectionKicker>{t('about.learning.title').toUpperCase()}</SectionKicker>
-        <ul style={LIST_STYLE}>
-          {learningItems.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
+      </section>
+      <section>
+        <h3>{t('about.learning.title')}</h3>
+        <ul className="dock-learning">
+          {(
+            [
+              'about.learning.1',
+              'about.learning.2',
+              'about.learning.3',
+              'about.learning.4',
+            ] as const
+          ).map((key) => {
+            const [topic, provider] = t(key).split(' — ')
+            return (
+              <li key={key}>
+                {topic}
+                {provider && <span>{provider}</span>}
+              </li>
+            )
+          })}
         </ul>
-      </div>
-
-      <SectionCard
-        style={{
-          marginTop: 20,
-          fontFamily: 'var(--font-body), sans-serif',
-          fontSize: 12,
-        }}
-      >
-        <SectionKicker
-          size="sm"
-          style={{ color: 'var(--color-cockpit-text-dim)' }}
-        >
-          {t('cockpit.about.vitalsTitle')}
-        </SectionKicker>
-        <div>
-          {t('cockpit.about.location')} ─── {t('cockpit.about.locationValue')}
-        </div>
-        <div>
-          {t('cockpit.about.yearsExp')} ─── {t('cockpit.about.yearsExpValue')}
-        </div>
-        <div>
-          {t('cockpit.about.role')} ─── {t('cockpit.about.roleValue')}
-        </div>
-      </SectionCard>
+      </section>
     </div>
   )
 }

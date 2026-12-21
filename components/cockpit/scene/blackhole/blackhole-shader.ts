@@ -1,304 +1,328 @@
 import {
+  abs,
+  acos,
   asin,
   atan,
   Break,
   cameraFar,
   cameraNear,
   cameraPosition,
-  cameraViewMatrix,
   clamp,
   cos,
-  cubeTexture,
+  cross,
   dot,
+  exp,
   Fn,
   float,
-  floor,
-  fract,
+  fwidth,
   If,
   int,
   Loop,
   length,
   max,
-  min,
   mix,
   normalize,
+  perspectiveDepthToViewZ,
+  positionView,
   positionWorld,
-  pow,
-  select,
   sign,
   sin,
   smoothstep,
-  sqrt,
-  step,
+  texture,
+  texture3D,
   vec2,
   vec3,
   vec4,
-  viewZToPerspectiveDepth,
+  viewportDepthTexture,
 } from 'three/tsl'
-import * as THREE from 'three/webgpu'
+import type * as THREE from 'three/webgpu'
+import { diskLight } from '@/components/cockpit/scene/blackhole/accretion'
+import {
+  CRITICAL_IMPACT,
+  DISK_AXIS,
+  DISK_INNER,
+  DISK_OUTER,
+  HORIZON,
+  LENS_OUTER,
+  SHADOW_RADIUS,
+} from '@/components/cockpit/scene/blackhole/blackhole-config'
+import { WAKE_EXTENT } from '@/components/cockpit/scene/blackhole/flow'
+import {
+  ANGLE_LIMIT,
+  ANGLE_STEPS,
+  IMPACT_STEPS,
+} from '@/components/cockpit/scene/blackhole/orbits'
 
-export type BlackHoleUniformNodes = {
-  time: THREE.UniformNode<'float'>
-  bhMass: THREE.UniformNode<'float'>
-  diskInner: THREE.UniformNode<'float'>
-  diskOuter: THREE.UniformNode<'float'>
-  diskTilt: THREE.UniformNode<'float'>
-  diskBrightness: THREE.UniformNode<'float'>
-  diskRotSpeed: THREE.UniformNode<'float'>
-  maxRayDistance: THREE.UniformNode<'float'>
-  stepSize: THREE.UniformNode<'float'>
-  lensingStrength: THREE.UniformNode<'float'>
-  cubemapEnabled: THREE.UniformNode<'float'>
+type Scalar = THREE.Node<'float'>
+
+// The sky and the emitting volume use the same world-space light paths.
+function geodesic(orbits: THREE.DataTexture) {
+  const origin = cameraPosition
+  const ray = normalize(positionWorld.sub(origin))
+  const paths = texture(orbits)
+  const distance = max(length(origin), 0.001)
+  const direction = origin.negate().div(distance)
+  const facing = dot(ray, direction)
+  const side = ray.sub(direction.mul(facing))
+  const transverse = side.div(max(length(side), 0.00001))
+  const observer = float(HORIZON).div(max(distance, HORIZON * 1.52))
+  // b = D sin(α) / sqrt(1 - Rs/D), in units of the critical impact.
+  const scale = distance.div(observer.oneMinus().sqrt().mul(SHADOW_RADIUS))
+  const r = max(length(side).mul(scale), 0.0001)
+  const offset = r.sub(1)
+  const q = sign(offset).mul(abs(offset).sqrt())
+  const column = q.add(1).mul(IMPACT_STEPS).add(0.5).div(orbits.image.width)
+  const lookup = (t: Scalar) =>
+    paths
+      .sample(
+        vec2(column, t.mul(ANGLE_STEPS).add(0.5).div(orbits.image.height))
+      )
+      .level(float(0))
+  const cosine = r
+    .greaterThan(1)
+    .select(
+      abs(facing),
+      observer.mul(-1.5).add(1).mul(observer.mul(3).add(1).sqrt())
+    )
+  const phase = lookup(acos(clamp(cosine, 0, 1)).mul(2 / Math.PI)).g
+  const radial = (phi: Scalar) =>
+    transverse.mul(sin(phi)).sub(direction.mul(cos(phi)))
+  return {
+    ray,
+    direction,
+    distance,
+    facing,
+    transverse,
+    r,
+    phase,
+    radial,
+    lookup,
+  }
 }
 
-const hash21 = Fn(([p]: [THREE.Node<'vec2'>]) =>
-  fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453))
-)
-
-const hash22 = Fn(([p]: [THREE.Node<'vec2'>]) =>
-  vec2(
-    fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)),
-    fract(sin(dot(p, vec2(269.5, 183.3))).mul(43758.5453))
+// The angle at infinity is twice the turning angle less the angle already
+// travelled. This samples the celestial sphere in *any* direction, including
+// rays that went around the back of the hole or left the camera frustum.
+export function escapingDirection(orbits: THREE.DataTexture) {
+  const { ray, phase, r, facing, lookup, radial } = geodesic(orbits)
+  const turn = lookup(float(1)).g
+  const exact = mix(
+    phase,
+    turn.mul(2).sub(phase),
+    smoothstep(-0.035, 0.035, facing)
   )
-)
-
-const rotateX = Fn(([v, angle]: [THREE.Node<'vec3'>, THREE.Node<'float'>]) => {
-  const c = cos(angle)
-  const s = sin(angle)
-  return vec3(v.x, v.y.mul(c).sub(v.z.mul(s)), v.y.mul(s).add(v.z.mul(c)))
-})
-
-const starLayer = Fn(
-  ([rayDir, gridScale, sizeBase, density]: [
-    THREE.Node<'vec3'>,
-    THREE.Node<'float'>,
-    THREE.Node<'float'>,
-    THREE.Node<'float'>,
-  ]) => {
-    const theta = atan(rayDir.z, rayDir.x)
-    const phi = asin(clamp(rayDir.y, -1, 1))
-    const coord = vec2(theta, phi).mul(gridScale)
-    const cell = floor(coord)
-    const cellUv = fract(coord)
-
-    const h = hash21(cell.add(gridScale))
-    const starProb = step(float(1).sub(density), h)
-    const starPos = hash22(cell.add(42)).mul(0.7).add(0.15)
-    const d = length(cellUv.sub(starPos))
-
-    const size = sizeBase.add(hash21(cell.add(100)).mul(sizeBase))
-    const core = smoothstep(0, size, d).oneMinus()
-    const glow = smoothstep(0, size.mul(3.2), d).oneMinus().mul(0.28)
-    const intensity = pow(max(core.add(glow), 0), 1.7).mul(starProb)
-
-    const temp = hash21(cell.add(200))
-    const warm = vec3(1, 0.78, 0.48)
-    const cool = vec3(0.56, 0.74, 1)
-    return mix(cool, warm, temp).mul(intensity)
-  }
-)
-
-const starField = Fn(([rayDir]: [THREE.Node<'vec3'>]) => {
-  const s1 = starLayer(rayDir, float(60), float(0.02), float(0.12))
-  const s2 = starLayer(rayDir, float(25), float(0.015), float(0.03)).mul(1.35)
-  return s1.add(s2)
-})
-
-export function createBlackHoleMaterial(
-  u: BlackHoleUniformNodes,
-  sceneCube: THREE.CubeTexture,
-  bhSteps: number
-): THREE.MeshBasicNodeMaterial {
-  const discColor = Fn(
-    ([hit, dir, hr]: [
-      THREE.Node<'vec3'>,
-      THREE.Node<'vec3'>,
-      THREE.Node<'float'>,
-    ]) => {
-      const nr = hr.sub(u.diskInner).div(u.diskOuter.sub(u.diskInner))
-      const hot = vec3(1, 0.62, 0.22)
-      const cool = vec3(0.95, 0.14, 0.01)
-      const dc = mix(hot, cool, pow(max(nr, 0.0001), 0.7)).toVar()
-
-      const edge = smoothstep(0, 0.18, nr).mul(
-        smoothstep(0.82, 1, nr).oneMinus()
-      )
-
-      const ang = atan(hit.z, hit.x)
-      const kep = u.time.mul(u.diskRotSpeed).div(pow(max(hr, 0.5), 1.3))
-      const n1 = float(0.5).add(sin(ang.mul(5).add(kep)).mul(0.5))
-      const n2 = float(0.5).add(
-        sin(ang.mul(13).add(kep.mul(1.6)).add(hr.mul(0.6))).mul(0.5)
-      )
-      const pat = n1.mul(0.65).add(n2.mul(0.35))
-
-      const tangent = normalize(vec2(hit.z.negate(), hit.x)).mul(
-        sign(u.diskRotSpeed)
-      )
-      const cosTh = dot(tangent, dir.xz)
-      const beta = float(0.42).mul(sqrt(u.diskInner.div(max(hr, u.diskInner))))
-      const dopplerFactor = float(1).div(
-        max(float(1).sub(beta.mul(cosTh)), 0.001)
-      )
-      const doppler = clamp(pow(dopplerFactor, 3), 0.25, 4.5)
-
-      dc.mulAssign(doppler)
-
-      const op = edge.mul(float(0.35).add(pat.mul(0.65)))
-      return vec4(dc.mul(u.diskBrightness), op)
-    }
+  // Match onto the weak field beyond the tabulated orbits. Truncating
+  // deflection at the volume boundary would leave a ring in the stars.
+  const sine = max(length(cross(ray, normalize(cameraPosition))), 0.0001)
+  const weak = atan(sine, facing.negate()).add(
+    facing
+      .add(1)
+      .mul(HORIZON)
+      .div(max(length(cameraPosition).mul(sine), 0.001))
+      .mul(float(0.53).div(max(r, 1)).add(1))
   )
+  const angle = mix(exact, weak, smoothstep(3.5, LENS_OUTER, r))
+  const captured = smoothstep(0, 0.15, facing).mul(
+    smoothstep(1, 1.015, r).oneMinus()
+  )
+  return normalize(mix(radial(angle), ray, captured))
+}
 
-  const evaluateBlackHole = Fn(() => {
-    const rayDirW = normalize(positionWorld.sub(cameraPosition))
-    const pos = rotateX(cameraPosition, u.diskTilt.negate()).toVar()
-    const dir = rotateX(rayDirW, u.diskTilt.negate()).toVar()
+// Resolve the gas, shadow and opaque scene in one front-to-back integral.
+// The color and depth belong to the same lensed geometry. A ray ends at
+// the first visible surface, even when that surface lies inside the gas.
+export function traceAccretion(
+  orbits: THREE.DataTexture,
+  volume: THREE.Data3DTexture,
+  wakes: THREE.Data3DTexture,
+  clock: Scalar,
+  samples: THREE.UniformNode<'int'>
+) {
+  const viewZ = perspectiveDepthToViewZ(
+    viewportDepthTexture(),
+    cameraNear,
+    cameraFar
+  )
+  const stop = viewZ.div(normalize(positionView).z)
+  const axis = normalize(vec3(...DISK_AXIS))
+  const tangent = normalize(cross(axis, vec3(0, 0, 1)))
+  const bitangent = cross(tangent, axis)
+  const { direction, distance, facing, transverse, r, phase, radial, lookup } =
+    geodesic(orbits)
+  const debug =
+    process.env.NODE_ENV === 'development' &&
+    typeof location !== 'undefined' &&
+    new URLSearchParams(location.search).get('lensDebug') === '1'
 
-    const rs = u.bhMass.mul(2)
-    const captureR = rs.mul(2.6)
-    const ringOuter = captureR.mul(1.18)
-
-    const originViewZ = min(
-      cameraViewMatrix.mul(vec4(0, 0, 0, 1)).z,
-      cameraNear.negate()
-    )
-    const originDepth = clamp(
-      viewZToPerspectiveDepth(originViewZ, cameraNear, cameraFar),
-      0,
-      1
-    )
-
-    const tCP = dot(pos, dir).negate()
-    const perpSq = dot(pos, pos).sub(tCP.mul(tCP))
-    const captured = tCP
-      .greaterThan(0)
-      .and(perpSq.lessThan(captureR.mul(captureR)))
-
-    const photonRing = vec3(0).toVar()
-    const ringAlpha = float(0).toVar()
+  return Fn(() => {
+    const px = clamp(fwidth(r), 0.001, 0.12).toVar()
+    const result = vec4(0).toVar()
+    const limit = stop.div(HORIZON).toVar()
+    const inbound = facing.greaterThan(0)
     If(
-      captured
-        .not()
-        .and(tCP.greaterThan(0))
-        .and(perpSq.lessThan(ringOuter.mul(ringOuter))),
+      r
+        .lessThan(LENS_OUTER)
+        .and(inbound.or(distance.lessThan((DISK_OUTER + 0.36) * HORIZON))),
       () => {
-        const r = sqrt(max(perpSq, 0))
-        const t = float(1).sub(smoothstep(captureR.mul(1.02), ringOuter, r))
-        photonRing.assign(
-          vec3(2.8, 1.5, 0.65).mul(t).mul(u.diskBrightness).mul(0.45)
-        )
-        ringAlpha.assign(t)
-      }
-    )
-
-    const discColorRGB = vec3(0).toVar()
-    const discAlpha = float(0).toVar()
-    const marchRadius = max(u.diskOuter.mul(3.5), 24)
-    const marchRadiusSq = marchRadius.mul(marchRadius)
-    const intersectsWell = tCP
-      .greaterThan(0)
-      .or(dot(pos, pos).lessThan(marchRadiusSq))
-      .and(perpSq.lessThan(marchRadiusSq))
-
-    If(captured.not().and(intersectsWell), () => {
-      const halfChord = sqrt(max(marchRadiusSq.sub(perpSq), 0))
-      const tEnter = max(0, tCP.sub(halfChord))
-      pos.addAssign(dir.mul(tEnter))
-
-      const stepLen = marchRadius.mul(2).div(float(bhSteps)).min(u.stepSize)
-      Loop(int(bhSteps), () => {
-        const r = length(pos)
-        If(
-          r
-            .lessThan(captureR)
-            .or(r.greaterThan(u.maxRayDistance))
-            .or(discAlpha.greaterThan(0.99)),
-          () => {
+        const momentum = dot(transverse, cross(direction, axis)).mul(r)
+        const shade = diskLight(volume, clock, momentum)
+        const turn = lookup(float(1)).g
+        const peak = lookup(turn.div(ANGLE_LIMIT)).r
+        const minimum = r
+          .greaterThan(1)
+          .select(float(1).div(max(peak, 0.001)), 1.5)
+        const chord = (radius: Scalar) =>
+          max(0, radius.mul(radius).sub(minimum.mul(minimum))).sqrt()
+        // s² = R² - Rmin² is regular at closest approach. Clip both sides
+        // before sampling so contact with a mesh cannot drop a whole layer.
+        const eye = chord(distance.div(HORIZON))
+        const inner = chord(float(DISK_INNER - 0.3))
+        const outer = chord(float(DISK_OUTER + 0.36))
+        const nearStart = eye.min(outer)
+        const nearEnd = max(inner, eye.sub(limit))
+        const farStart = inbound.select(inner, max(inner, eye))
+        const farEnd = outer.min(inbound.select(limit.sub(eye), eye.add(limit)))
+        const nearCount = inbound
+          .and(nearStart.greaterThan(nearEnd))
+          .select(samples, int(0))
+        const farCount = inbound
+          .not()
+          .or(r.greaterThan(1))
+          .and(farEnd.greaterThan(farStart))
+          .select(samples, int(0))
+        const sum = vec3(0).toVar()
+        const transmission = float(1).toVar()
+        const foreground = float(1).toVar()
+        Loop(nearCount.add(farCount), ({ i }) => {
+          // Stop once the ray carries less than a thousandth of the light.
+          If(transmission.lessThan(0.001), () => {
             Break()
-          }
-        )
-
-        const toC = pos.negate().div(max(r, 0.0001))
-        const bend = rs
-          .div(max(r.mul(r), 0.0001))
-          .mul(stepLen)
-          .mul(u.lensingStrength)
-        dir.assign(normalize(dir.add(toC.mul(bend))))
-
-        const prev = pos.toConst()
-        pos.addAssign(dir.mul(stepLen))
-
-        If(prev.y.mul(pos.y).lessThan(0), () => {
-          const hitT = prev.y.negate().div(pos.y.sub(prev.y))
-          const hit = prev.add(pos.sub(prev).mul(hitT))
-          const hr = length(hit.xz)
-          If(hr.greaterThan(u.diskInner).and(hr.lessThan(u.diskOuter)), () => {
-            const d = discColor(hit, dir, hr)
-            const rem = float(1).sub(discAlpha)
-            discColorRGB.addAssign(d.rgb.mul(d.a).mul(rem))
-            discAlpha.addAssign(rem.mul(d.a))
+          })
+          const far = i.greaterThanEqual(nearCount)
+          const index = far.select(i.sub(nearCount), i)
+          const t = float(index).add(0.5).div(float(samples))
+          const x = far.select(t, t.oneMinus())
+          const low = far.select(farStart, nearEnd)
+          const high = far.select(farEnd, nearStart)
+          const s = mix(low, high, x.mul(0.48).add(0.52).mul(x))
+          const segment = high
+            .sub(low)
+            .div(float(samples))
+            .mul(x.mul(0.96).add(0.52))
+          const radius = s.mul(s).add(minimum.mul(minimum)).sqrt()
+          const u = float(1).div(radius)
+          const alpha = asin(
+            clamp(
+              u.mul(u.oneMinus().sqrt()).mul(max(r, 1)).mul(CRITICAL_IMPACT),
+              0,
+              1
+            )
+          )
+          const incoming = lookup(alpha.mul(2 / Math.PI)).g
+          const angle = far.select(
+            inbound.select(
+              turn.mul(2).sub(phase).sub(incoming),
+              phase.sub(incoming)
+            ),
+            incoming.sub(phase)
+          )
+          const world = radial(angle).mul(radius)
+          const height = dot(world, axis)
+          If(abs(height).lessThan(radius.mul(0.25).add(0.82)), () => {
+            const point = vec3(
+              dot(world, tangent),
+              dot(world, bitangent),
+              height
+            )
+            const position = world.mul(HORIZON)
+            const range = length(position.sub(cameraPosition))
+            const angular = transverse
+              .mul(cos(angle))
+              .add(direction.mul(sin(angle)))
+            const climb = dot(angular, axis).mul(sin(alpha))
+            const drift = height.mul(u).mul(cos(alpha))
+            const span = abs(
+              far.select(climb.add(drift), climb.sub(drift))
+            ).mul(segment)
+            const wake = texture3D(
+              wakes,
+              position.div(vec3(...WAKE_EXTENT)).add(0.5)
+            )
+              .level(float(0))
+              .r.mul(255)
+              .sub(128)
+              .div(127)
+            const gas = shade(
+              point,
+              segment,
+              span,
+              smoothstep(1.35, 6, range),
+              wake
+            )
+            sum.addAssign(gas.rgb.mul(transmission).mul(gas.a))
+            transmission.mulAssign(gas.a.oneMinus())
+            If(far.not(), () => {
+              foreground.assign(transmission)
+            })
           })
         })
-      })
-    })
-
-    const dirWorld = rotateX(dir, u.diskTilt)
-    const stars = starField(dirWorld).toVar()
-
-    const b = sqrt(max(0, perpSq))
-    const lensingAnnulus = smoothstep(captureR.mul(1.03), captureR.mul(3), b)
-      .oneMinus()
-      .mul(step(0, tCP))
-      .mul(u.cubemapEnabled)
-    // Explicit LOD 0 emits textureSampleLevel in WGSL so cubemap sampling
-    // stays legal across every driver and matches generateMipmaps: false.
-    const sceneSample = cubeTexture(sceneCube, dirWorld, float(0)).rgb
-    stars.assign(mix(stars, sceneSample, lensingAnnulus))
-
-    const bhDir = normalize(cameraPosition.negate())
-    const bhAlign = max(0, dot(rayDirW, bhDir))
-    const starDim = float(1).sub(smoothstep(0.985, 1, bhAlign).mul(0.85))
-    stars.mulAssign(starDim)
-
-    const haloCore = pow(max(bhAlign, 0.0001), 55)
-    const haloWide = pow(max(bhAlign, 0.0001), 22)
-    const n1 = hash21(rayDirW.xy.mul(14).add(rayDirW.z))
-    const n2 = hash21(rayDirW.yz.mul(22).sub(rayDirW.x))
-    const cloud = mix(0.5, 1, n1.add(n2).mul(0.5))
-    const nebulaWarm = vec3(1, 0.3, 0.06)
-    const nebulaCool = vec3(0.14, 0.1, 0.32)
-    const nebulaColor = mix(
-      nebulaWarm,
-      nebulaCool,
-      smoothstep(0.55, 0.95, haloWide)
+        // Preserve foreground emission while terminating all background
+        // light at the shadow. A solid in front of the turning point also
+        // occludes the bright limb.
+        const behind = smoothstep(
+          -0.15,
+          0.15,
+          stop.sub(distance.mul(facing))
+        ).mul(smoothstep(0, 0.08, facing))
+        const offset = r.sub(1)
+        const width = px.mul(0.44).add(0.0038)
+        const distanceToRing = abs(offset)
+        const edgeHeat = clamp(momentum.mul(0.64).add(1), 0.35, 1.7)
+        const rim = exp(distanceToRing.div(width).negate())
+          .mul(float(0.015).div(width))
+          .mul(edgeHeat)
+        const outside = smoothstep(px.mul(-0.55), px.mul(0.55), offset)
+        const eddies = texture3D(
+          volume,
+          transverse.mul(r.mul(0.64).add(0.32)).add(axis.mul(clock.mul(-0.028)))
+        ).level(float(0)).r
+        const corona = exp(abs(r.sub(1.43)).mul(-3.1))
+          .mul(eddies.mul(eddies))
+          .mul(edgeHeat)
+          .mul(outside)
+        const haze = exp(distanceToRing.mul(-5.4))
+          .mul(0.043)
+          .add(exp(distanceToRing.mul(-25)).mul(0.22))
+          .mul(edgeHeat)
+          .mul(outside)
+        const limb = vec3(1, 0.4, 0.12)
+          .mul(rim)
+          .add(vec3(1, 0.18, 0.028).mul(haze))
+          .add(vec3(0.22, 0.036, 0.009).mul(corona))
+        const exposure = smoothstep(17, 69, distance).mul(0.64).add(0.55)
+        const light = sum.add(limb.mul(behind).mul(foreground)).mul(exposure)
+        // Keep the far planet dark out to the broad outer arc. The
+        // foreground stream and a passing ship retain their own radiance.
+        const opticalDepth = exp(r.sub(1.86).mul(-5)).mul(4.4)
+        const shadowTransmittance = mix(
+          float(1),
+          outside.mul(exp(opticalDepth.negate())),
+          behind
+        )
+        const opacity = shadowTransmittance.mul(transmission).oneMinus()
+        const extent = smoothstep(LENS_OUTER - 0.35, LENS_OUTER, r).oneMinus()
+        if (debug)
+          result.assign(
+            vec4(
+              foreground.oneMinus(),
+              shadowTransmittance,
+              foreground.sub(transmission),
+              1
+            )
+          )
+        else result.assign(vec4(light, opacity).mul(extent))
+      }
     )
-    const nebula = nebulaColor
-      .mul(haloCore.mul(0.16).add(haloWide.mul(0.022)))
-      .mul(cloud)
-
-    const shadedColor = discColorRGB
-      .add(stars.add(nebula).mul(float(1).sub(discAlpha)))
-      .add(photonRing)
-
-    const bhMask = max(max(discAlpha, ringAlpha), lensingAnnulus)
-    const finalColor = select(captured, vec3(0), shadedColor)
-    const finalDepth = select(
-      captured,
-      originDepth,
-      mix(1, originDepth, bhMask)
-    )
-
-    return vec4(finalColor, finalDepth)
-  })
-
-  const result = evaluateBlackHole()
-  const material = new THREE.MeshBasicNodeMaterial({
-    side: THREE.BackSide,
-    depthWrite: true,
-    depthTest: true,
-    fog: false,
-  })
-  material.colorNode = result.xyz
-  material.depthNode = result.w
-  return material
+    return result
+  })()
 }

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-21",
+  "purpose": "Responsive first frame of the homepage cockpit, including no-JS and reduced-motion views.",
+  "source": "/models/cockpit/astronaut.glb",
+  "pose": "components/cockpit/scene/player/home-drift.ts",
+  "sky": "components/cockpit/scene/three/home-aurora.ts",
+  "shaderReference": "https://github.com/gokayfem/glsl-studies/blob/main/volumes/animated/13_auroral_curtain.glsl",
+  "render": "Three.js WebGPURenderer, WebGL2 backend, high quality, standby time 0, ACES filmic, sRGB. Exported directly from the scene canvas as WebP quality 0.94 before HTML text and gradients.",
+  "dimensions": {
+    "aurora-phone.webp": [940, 2000],
+    "aurora-compact.webp": [700, 1280],
+    "aurora-portrait.webp": [1200, 1620],
+    "aurora-tablet.webp": [1318, 1331],
+    "aurora-wide.webp": [1910, 1040],
+    "aurora-cinema.webp": [2150, 860],
+    "aurora-landscape.webp": [1392, 643]
+  }
+}

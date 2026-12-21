@@ -1,55 +1,64 @@
-import { type CSSProperties, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import DockIcon from '@/components/cockpit/dock/dock-icon'
+import MessageBubble from '@/components/cockpit/dock/sections/comm-chat/message-bubble'
+import type { ChatMessage } from '@/components/cockpit/dock/sections/comm-chat/use-chat-stream'
 import { useT } from '@/lib/i18n'
-import MessageBubble from './message-bubble'
-import type { ChatMessage } from './use-chat-stream'
 
-type MessageListProps = {
-  messages: ChatMessage[]
-}
+type Props = { messages: ChatMessage[]; onSend(text: string): void }
 
-const LIST_STYLE: CSSProperties = {
-  flex: 1,
-  minHeight: 0,
-  overflowY: 'auto',
-  WebkitOverflowScrolling: 'touch',
-  overscrollBehavior: 'contain',
-  padding: 12,
-  background: 'var(--color-cockpit-bg)',
-  border: '1px solid var(--color-cockpit-border)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 10,
-  fontFamily: 'var(--font-body), sans-serif',
-  fontSize: 13,
-  lineHeight: 1.6,
-}
-
-const GREETING_STYLE: CSSProperties = {
-  color: 'var(--color-cockpit-text-dim)',
-  fontStyle: 'italic',
-  padding: '12px 14px',
-}
-
-/**
- * Scrolling chat transcript. Auto-scrolls to the bottom whenever the
- * messages array changes (including during streaming updates).
- */
-export default function MessageList({ messages }: MessageListProps) {
+export default function MessageList({ messages, onSend }: Props) {
   const t = useT()
-  const ref = useRef<HTMLDivElement | null>(null)
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: messages re-scroll
+  const ref = useRef<HTMLDivElement>(null)
+  const following = useRef(true)
+  const lastId = messages.at(-1)?.id
+  const previous = useRef<string | undefined>(undefined)
+  // Leave the reader in place if they scroll back during streaming.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: update as tokens arrive
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    el.scrollTop = el.scrollHeight
-  }, [messages])
-
+    if (previous.current !== lastId) following.current = true
+    if (following.current) el.scrollTop = el.scrollHeight
+    previous.current = lastId
+  }, [messages, lastId])
   return (
-    <div ref={ref} style={LIST_STYLE}>
-      {messages.length === 0 ? (
-        <div style={GREETING_STYLE}>{t('cockpit.comm.greeting')}</div>
-      ) : null}
+    <div
+      className="dock-messages"
+      ref={ref}
+      role="log"
+      aria-label={t('cockpit.sections.comm.title')}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users can scroll back through long replies
+      tabIndex={0}
+      onScroll={(e) => {
+        const el = e.currentTarget
+        following.current =
+          el.scrollHeight - el.scrollTop - el.clientHeight < 50
+      }}
+    >
+      {messages.length === 0 && (
+        <div className="dock-welcome">
+          <p className="dock-lead">{t('cockpit.comm.greeting')}</p>
+          {([1, 2, 3] as const).map((n) => {
+            const text = t(`cockpit.dock.prompt.${n}`)
+            return (
+              <button
+                type="button"
+                key={n}
+                onClick={(event) => {
+                  event.currentTarget
+                    .closest('.dock-radio')
+                    ?.querySelector('textarea')
+                    ?.focus({ preventScroll: true })
+                  onSend(text)
+                }}
+              >
+                {text}
+                <DockIcon name="arrow" />
+              </button>
+            )
+          })}
+        </div>
+      )}
       {messages.map((m) => (
         <MessageBubble key={m.id} message={m} />
       ))}

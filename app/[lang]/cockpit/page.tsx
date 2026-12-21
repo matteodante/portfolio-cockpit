@@ -39,7 +39,10 @@ export default async function Page({ params }: PageProps) {
   if (!isValidLocale(lang)) notFound()
   // Start the GLB fetch in parallel with the cockpit JS chunk instead of
   // after it arrives. Lives here (not the layout) so the landing skips it.
-  preload('/models/astronaut.glb', { as: 'fetch', crossOrigin: 'anonymous' })
+  preload('/models/cockpit/astronaut.glb', {
+    as: 'fetch',
+    crossOrigin: 'anonymous',
+  })
   const pageSchema = getCockpitPageSchema(lang as Locale)
   return (
     <div data-viewport-lock>

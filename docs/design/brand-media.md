@@ -9,10 +9,11 @@ depth layers; Work separately uses the temporary films documented in
 ## Astronaut
 
 `public/landing-v2/astronaut.webp` is an Image Gen reinterpretation of a
-reference render of the existing `public/models/astronaut.glb`. It preserves
+reference render of the original `public/models/astronaut.glb`. It preserves
 the toy character's octagonal helmet, opaque visor, ivory suit, chest
 controls, hoses and orange fittings, with smoother sculpted materials and
-warmer cinematic light. The runtime Three.js model is unchanged.
+warmer cinematic light. The live cockpit now uses the
+[rigged Blender model](../../public/models/cockpit/origin.json).
 
 The full figure has genuine alpha, 1122 × 1402, encoded WebP quality 92.
 It is retained as a source asset; the current hero uses the photographic

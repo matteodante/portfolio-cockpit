@@ -18,13 +18,17 @@ matteodante.it
 ```
 
 No CMS, no database. The freelance landing at `/` opens with `#play`
-(`HomeCockpitHero`), which renders a priority static astronaut poster on initial
-paint (zero Three.js/GLB initial payload) and defers loading `CockpitApp` in
+(`HomeCockpitHero`), which renders a responsive first frame from
+`public/landing-v2/play/` on initial paint (zero Three.js/GLB initial
+payload) and defers loading `CockpitApp` in
 embedded standby mode until after page load plus first human interaction while
 at the top of the page (or immediately on Play hover/focus/click), crossfading
 into live WebGPU without blocking native scroll to `#intro` (whose
 `HeroIdentity` WebGL also defers until `#intro` intersects the viewport) and the
-rest of the server-rendered showcase. Offscreen, paused, reduced-motion,
+rest of the server-rendered showcase. In standby a separate camera layer draws
+only the floating, spring-guided ragdoll and a procedural aurora. Play blends
+the suit into its flight pose over 0.96 seconds, yielding immediately to input
+or reduced motion. Offscreen, paused, reduced-motion,
 Save-Data and no-JS states stop RAF and fall back to static imagery and normal
 flow. A client shell (`LandingMotion`) adds Canvas 2D stars and GSAP
 ScrollTrigger depth transitions on desktop and mobile. The standalone `/cockpit`
@@ -65,12 +69,12 @@ Node 26 LTS (`.nvmrc`). Bilingual EN/IT.
 mounts the canvas div, and calls `buildWorld` once inside a single
 `useEffect`. All the Three.js lives below it:
 
-- `build-world.ts` (~450 lines) — the world build + the RAF loop
-- `three/*` — renderer, planets, asteroids, lights, god rays,
+- `build-world.ts` — the world build + the RAF loop
+- `three/*` — renderer, planets, asteroids, lights, instanced plasma,
   backdrop text, explosion, textures, dispose helpers
-- `player/*` — astronaut, thrusters, input controller, physics
-- `camera/*` — follow camera + constants
-- `blackhole/*` — simulation, shader, config
+- `player/*` — pilot and ship, suit rig, ragdoll solver, thrusters, input and physics
+- `camera/*` — follow and orbit camera, boarding prompt projection
+- `blackhole/*` — star field, volumetric accretion disk and vertex lens
 
 `buildWorld`:
 
@@ -93,15 +97,13 @@ loop(now):
                                         # explosion, backdrop
   3. player physics                     # dispatched on phase:
                                         # flying / landed /
-                                        # transitioning / dead
-  4. astronaut.setTransform(...)        # visual sync
+                                        # transitioning / stunned / dead
+  4. astronaut.update(...)              # pilot, rig and ship
   5. thrusters.update(dt, ...)          # particle emitters
   6. lights.setDiskGlow(glowPulse)      # disc/ring pulse
-  7. updateFollowCamera(...)            # lerps from intro pose
-  8. blackHole.update(dt)               # TSL shader time uniform
-  9. cubemap render (if enabled)        # for lensing
- 10. rendererBundle.render()            # RenderPipeline: bloom + god rays
- 11. FPS sampler                        # may downgrade quality
+  7. updateFollowCamera(...)            # track position and smooth heading
+  8. rendererBundle.render(dt)          # HDR scene and tone mapping
+  9. FPS sampler                        # may downgrade quality
 ```
 
 #### React bridge
@@ -111,23 +113,50 @@ Two channels:
 1. **Callbacks** — `onNearChange`, `onDockRequest`, `onUnavailable`. Used for
    transitions (rare).
 2. **Zustand `useHud`** — `speed`, `coords`, `gravity`, `landed`,
-   `phase`, `nearestId`, `orbitAngle` (quantized; the mini radar
+   `phase`, `vehicle`, `shipBearing`, `shipDistance`, `ejected`, `hitHull`, `canLand`,
+   `nearestId`, `orbitAngle` (quantized, the mini radar
    rotates the static blip positions by it so they track the orbiting
-   meshes). Used for per-frame gauges. Writes go through
-   `setHud`, which diffs before calling `setState`, so 60 Hz calls
-   produce React renders only on actual changes.
+   meshes). Used by the instruments. Writes go through
+   `setHud`, which diffs before calling `setState`, with 10 Hz telemetry and
+   immediate updates on phase or target changes.
 
 #### Player physics (`scene/player/`)
 
 Pure functions over a `PlayerState` value:
 
 - `stepFlight(state, input, dt, planets)` — thrust, BH gravity (1/d²
-  inside `BH_GRAV_RADIUS`), drag, terminal velocity, hard-collision
-  fallback to landing.
+  inside `BH_GRAV_RADIUS`), drag, terminal velocity and surface contact.
+- WASD, arrows and the two touch button pairs control drive and steering.
+  The canvas stick starts in neutral. Horizontal drag turns in place,
+  vertical drag applies proportional forward or reverse thrust. Releasing
+  the drive brakes to a full stop outside 80 world units. Inside this
+  radius the pilot or piloted ship coasts under a 420 / distance² pull.
+  Right-drag orbits the follow camera. A drive or steering command returns
+  it behind the pilot along an arc. Gravity alone keeps the chosen view.
+  A stunned pilot keeps the impact momentum until recovery. The landing
+  button and Space share the same range and approach-speed check.
+- Q or the prompt above the roof scanner boards a ship within `BOARD_RANGE`.
+  The scene projects the scanner each frame for mouse and touch. Q or the
+  exit button leaves via the side hatch. The parked ship keeps its own position and heading.
+  A planet carrying the ship after landing or sweeping it up translates
+  the ship by its orbital delta. The HUD points toward the ship when
+  it moves out of view or boarding range.
+- The suit collides with a capsule along the hull. The contact impulse
+  moves both bodies and turns the ship on off-center strikes. A hard
+  hit briefly stuns the astronaut. Parking to the side of the landing
+  site leaves the takeoff path open.
+- An asteroid impact or a ship hitting a planet above `CRASH_SPEED`
+  along the surface normal ejects the pilot through the canopy. A gentle
+  approach parks the ship. Suit impacts cause a shorter rebound.
+- `stepStunned` handles drift, deflection and recovery. The 120 Hz
+  ragdoll starts from the animated limb directions. The camera follows
+  the pilot's arc without inheriting the tumble. Only horizon capture
+  triggers respawn.
 - `stepLanded(state, input, dt, nearest)` — tracks the planet as a
   rigid body (rotates the local offset by planet self-spin, translates
   by orbital delta), then applies walk velocity and clamps to surface.
-- `stepTransition(state, now)` — ease-in-out-cubic lerp for land /
+  The rig and footstep cues share a stride phase driven by walking speed.
+- `stepTransition(state, dt)` — ease-in-out-cubic lerp for land /
   takeoff. Tracks the moving planet so the target stays aligned.
 - `tryLand` / `tryTakeoff` — gated on distance and radial velocity.
 - `updateNearestLocked(state, planets)` — nearest planet by center +
@@ -135,44 +164,103 @@ Pure functions over a `PlayerState` value:
 
 Tuning lives in `scene/player/player-constants.ts`.
 
+#### Procedural audio
+
+`useCockpitAudio` opens one Web Audio context after launch and the first
+ready scene frame. The existing `cockpit:music-muted` preference controls the
+entire mix. The context sleeps in hidden tabs and after the menu or section
+cue, and closes on mute, game exit or scene failure.
+
+`scene/audio/flight-sound.ts` reads physics edges each simulation step and
+updates continuous voices at up to 30 Hz, with immediate changes on thrust
+and phase transitions. The collision scan supplies the closest asteroid for
+stereo flybys. `cues.ts` holds the five planet voices, impacts and short
+signals. `synth.ts` generates the oscillators, noise and stereo reverb
+impulse locally. World and interface signals share a high-pass filter,
+high-frequency shelf and compressor before the final gain stage.
+The cockpit requests no recorded audio assets.
+
+#### Procedural worlds and gravitational lens
+
+`three/planet-noise.ts` builds a periodic 3D noise volume shared by the
+planets, asteroids, suit and ship. TSL materials sample local coordinates
+for terrain, weather and physically based shading. Coarse displacement
+changes rocky silhouettes. Height derivatives add fine relief aligned with
+craters and seams. Ice and water have separate clear coats. The Blender
+models sample the lattice in their rest pose and approximate reflection
+of the extended disk in glossy surfaces. The gas giant casts a shadow on
+its rings. The cockpit loads no planet photographs.
+
+One HDR scene pass shares depth across flight geometry and the two
+branches of the ray. `blackhole/gravity.ts` projects world vertices through a
+finite-distance thin lens before camera projection. A softened primary
+image keeps meshes connected at alignment. Planets and asteroids also
+use the negative root to draw a second, reversed image. Lensed bodies can
+contribute from outside the straight-view frustum. Their simulation
+coordinates remain unchanged. The effect tapers near the pilot to keep
+steering and close encounters readable. The jet trails and capture burst
+use pools of oriented, emissive 3D ellipsoids.
+
+The accretion disk uses a separate Schwarzschild ray model. At scene
+creation, `blackhole/orbits.ts` integrates null orbits with RK4 and stores
+inverse radius and the inbound orbital angle in one RG16F texture. The
+angle lookup uses local ray inclination to stay accurate at tangency.
+An observer inside the disk can also see gas along outgoing rays by
+traversing the same table in reverse. Sampling is denser at the critical
+impact parameter. Escaping rays sample the sky at their outgoing direction.
+A single front-to-back integral traces both incoming and outgoing
+branches, clipped to the first opaque surface using scene depth. The
+shadow terminates light from behind it. Foreground gas remains visible.
+A 3D texture stores plasma density and its gradient. A second, smaller
+volume stores the local compression and wakes of the ship, pilot and
+asteroids based on their speed relative to the rotating flow. The same
+disk envelope adds slight drag during flight. Steps are denser near the
+hot core and filter thin layers by their vertical span. Higher orders
+share a filtered thin rim. This approximates a non-rotating
+spacetime with a rotating disk. See [Bruneton (2020)](https://arxiv.org/abs/2010.08735)
+for the light-path equation and the precomputation approach.
+In development, `?lensDebug=1` shows direct emission in red, the folded
+image in blue and the escaping background in green. The visible shadow
+extends beyond the unchanged player capture radius.
+
 #### Adaptive quality (`lib/utils/scene-quality.ts`)
 
-Three presets: `low`, `mid`, `high`. Knobs: DPR cap, black hole
-ray-marching steps, bloom on/off, god-rays on/off, cubemap on/off and
-resolution.
+The `low`, `mid` and `high` presets control the pixel ratio cap and use
+13, 21 and 33 gas samples per branch respectively. The same
+light paths and depth tests run on every tier.
 
-The scene starts at the best preset and steps down when the rolling
-1-second FPS average drops below `FPS_THRESHOLD` (40). A 3s grace
-window absorbs warmup jitter and a 2s cooldown prevents oscillation.
+Desktop starts at `high`, touch phones and tablets at `mid`. Save-Data
+and devices reporting at most 3 GB of memory start at `low`. The presets
+target 0.95, 1.4 and 3 million pixels respectively from low to high, with
+a minimum scale of 0.75. Use `?quality=low|mid|high` to set the initial tier.
 
-Forceable via `?quality=low|mid|high`.
+After a three-second warmup, a one-second average below 50 FPS steps
+quality down with a two-second cooldown. Adding `benchmark=1` disables
+automatic changes for repeatable comparisons.
 
 ### 2. The chrome (`components/cockpit/chrome/`)
 
-Two kinds of panel:
-
-- **Read-only gauges** — top bar, left/right consoles, mini radar, the
-  cockpit frame bezel. They subscribe to `useHud` and re-render only
-  when their slice changes. They never write back.
-- **Interactive controls** — `bottom-console/*` (DOCK / COMM /
-  actions), `intro-overlay` (access code + start), `language-switcher`,
-  `music-toggle`, `mobile-actions`, `mobile-game-controls`,
-  `death-overlay`. They call back into `cockpit-app.tsx` or dispatch
-  player events; none of them mutate the Three.js world directly.
+The left console subscribes to the flight phase, speed and coordinates.
+The radar and coordinate readout unmount when hidden on compact screens.
+The top bar and menu provide site navigation, sound and language controls.
+The bottom console provides the target action, ship bearing and chat.
+Touch controls send player events through the same controller as keyboard
+and pointer input.
 
 ### 3. The dock (`components/cockpit/dock/`)
 
-`dock-overlay.tsx` is the full-screen modal shell shown when
-`docked !== null` (focus trap + focus return). It delegates the
-per-section switch to `dock-content.tsx`, which picks a body from
-`dock/sections/`:
+`dock-overlay.tsx` mounts a native modal dialog while `docked !== null`.
+The browser handles focus containment and return. The desktop navigation
+and compact section picker change the active section inside the dialog.
+`dock-cover.tsx` renders its media, title and optional CV download.
 
-- `about`, `experience`, `projects`, `skills`, `contact` — static
-  content driven by translations
-- `comm-chat/` — a directory, not a file: `index.tsx` (shell),
+- `dock-content.tsx` switches between the translated `about`, `experience`,
+  `projects`, `skills` and `contact` views in `dock/sections/`.
+- `dock/sections/comm-chat/` stays mounted across section changes so the
+  draft and messages survive until the dialog closes. It includes `index.tsx`,
   `use-chat-stream.ts` (POST + stream reader + history trimming),
   `message-list.tsx`, `message-bubble.tsx` (`react-markdown`),
-  `chat-header.tsx`, `chat-composer.tsx`
+  and `chat-composer.tsx`.
 
 `COMM_SECTION` is dock-only: not a 3D planet. It's reached via the
 COMM button in the bottom console.
@@ -184,7 +272,7 @@ COMM button in the bottom console.
 | `near` (PlanetSection \| null) | `cockpit-app.tsx` (React) | Drives banner/dock-button enabling |
 | `docked` (CockpitSection \| null) | `cockpit-app.tsx` (React) | Drives overlay mount |
 | `started` (boolean) | `cockpit-app.tsx` (React) | Camera framing + input gating |
-| HUD gauges | `lib/hooks/cockpit-store.ts` (Zustand) | Updated 60 Hz from the scene, read by chrome |
+| HUD gauges | `lib/hooks/cockpit-store.ts` (Zustand) | 10 Hz telemetry plus phase and target changes |
 | Player physics state | `build-world.ts` (closure inside the effect) | Mutated every frame, never crosses React |
 
 ## Routing & locale
@@ -329,8 +417,8 @@ never leaks via a cached private response.
 
 ### UI flow
 
-- `components/cockpit/chrome/intro-overlay.tsx` has an access-code
-  input that POSTs `/api/unlock`. On success it calls
+- `components/cockpit/chrome/cv-access.tsx` supplies the access-code form
+  in the intro and the Experience dock. It posts to `/api/unlock`, then calls
   `applyUnlock()` from the i18n provider.
 - `lib/i18n/index.tsx` provider fetches `/api/translations/[locale]`
   once, and only on `/cockpit` — every private override key is a
@@ -342,8 +430,9 @@ never leaks via a cached private response.
   `/api/cv/pdf/<locale>` when unlocked (Vercel decrypts on the fly)
   or falls back to the static skeletal `/resume/cv-<locale>.pdf`
   when not.
-- Consumers: `chrome/bottom-console/actions-panel.tsx` (Download CV
-  button), `chrome/intro-overlay.tsx`, `chrome/mobile-actions.tsx`.
+- The CV download is available from `dock/dock-cover.tsx`,
+  `chrome/top-bar.tsx`, `chrome/mobile-actions.tsx` and the fallback
+  in `cockpit-app.tsx`.
 
 ### Updating private content
 
@@ -413,12 +502,14 @@ private-src/cv-en.tex`) before encrypting.
 
 1. Add an entry to `SECTIONS` in `lib/data/cockpit-sections.ts`
    (position, radius, color, ring/earth flags, `i18nKey`)
-2. Add `cockpit.sections.<id>.{label,title,sub}` to both translation
-   files
+2. Add `cockpit.sections.<id>.{label,title,sub}` and `cockpit.dock.nav.<id>`
+   to both translation files
 3. Add a case to the switch in
    `components/cockpit/dock/dock-content.tsx` returning a section body
-
-The scene picks up the new entry automatically.
+4. Choose the surface treatment and atmospheric tint in
+   `components/cockpit/scene/three/planet-materials.ts`.
+5. Register the audio profile in `scene/audio/cues.ts` and the cover
+   in `dock/dock-cover.tsx` under `components/cockpit/`.
 
 ## Tests
 

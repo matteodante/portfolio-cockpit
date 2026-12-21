@@ -3,6 +3,17 @@
   "detector": {
     "designSystem": {
       "enabled": true
-    }
+    },
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "space",
+        "files": ["docs/design/cockpit-study/index.html"],
+        "createdAt": "2026-12-21T17:05:50.785Z",
+        "reason": "Codex verified the historical cockpit study uses Space as its local alias for space-grotesk.ttf, the body family listed in DESIGN.md."
+      }
+    ]
   }
 }

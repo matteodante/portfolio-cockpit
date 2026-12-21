@@ -324,18 +324,42 @@ export default function HomeCockpitHero({
       data-playing={playing ? 'true' : 'false'}
       data-scene-ready={showLiveScene ? 'true' : 'false'}
     >
-      <div className="play-hero-poster" aria-hidden="true">
+      <picture className="play-hero-poster">
+        <source
+          media="(aspect-ratio < 13/25), (aspect-ratio < 3/5) and (height >= 740px)"
+          srcSet="/landing-v2/play/aurora-phone.webp"
+        />
+        <source
+          media="(aspect-ratio < 9/10) and (height < 740px)"
+          srcSet="/landing-v2/play/aurora-compact.webp"
+        />
+        <source
+          media="(aspect-ratio < 9/10)"
+          srcSet="/landing-v2/play/aurora-portrait.webp"
+        />
+        <source
+          media="(height < 540px)"
+          srcSet="/landing-v2/play/aurora-landscape.webp"
+        />
+        <source
+          media="(aspect-ratio < 13/10)"
+          srcSet="/landing-v2/play/aurora-tablet.webp"
+        />
+        <source
+          media="(aspect-ratio >= 2/1)"
+          srcSet="/landing-v2/play/aurora-cinema.webp"
+        />
         <Image
-          src="/landing-v2/astronaut.webp"
+          src="/landing-v2/play/aurora-wide.webp"
           alt=""
-          width={480}
-          height={600}
-          priority
-          quality={90}
-          sizes="(max-width: 799px) 52vw, 340px"
+          width={1910}
+          height={1040}
+          unoptimized
+          loading="eager"
+          fetchPriority="high"
           className="play-hero-poster-image"
         />
-      </div>
+      </picture>
 
       {mountScene && !sceneUnavailable && (
         <div
