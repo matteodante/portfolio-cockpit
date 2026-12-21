@@ -130,17 +130,6 @@
   font-size: 17px;
   line-height: 1.6;
 }
-.blog-entry .blog-cover img {
-  transition: filter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@media (hover: hover) {
-  .blog-entry:hover h2 {
-    text-decoration-color: var(--landing-accent);
-  }
-  .blog-entry:hover .blog-cover img {
-    filter: brightness(1.08) saturate(1.06);
-  }
-}
 .blog-entry:focus-visible {
   outline-offset: 10px;
 }
@@ -165,21 +154,6 @@
 .article-back {
   margin-bottom: 56px;
   font-size: 15px;
-}
-.article-back a,
-.article-foot-links a,
-.blog-intro .blog-feed a {
-  color: var(--landing-muted);
-  text-decoration: underline 1px var(--landing-line);
-  transition:
-    color 0.2s ease-out,
-    text-decoration-color 0.2s ease-out;
-}
-.article-back a:hover,
-.article-foot-links a:hover,
-.blog-intro .blog-feed a:hover {
-  color: var(--landing-ink);
-  text-decoration-color: var(--landing-accent);
 }
 .article-head {
   grid-column: text-start / wide-end;
@@ -273,6 +247,14 @@
   color: var(--landing-ink);
   font-weight: 600;
 }
+.article-back a,
+.article-foot-links a {
+  color: var(--landing-muted);
+  text-decoration: underline 1px var(--landing-line);
+  transition:
+    color 0.2s ease-out,
+    text-decoration-color 0.2s ease-out;
+}
 .article-body a {
   color: var(--landing-ink);
   text-decoration: underline 1px var(--landing-accent);
@@ -281,6 +263,19 @@
 }
 .article-body a:hover {
   text-decoration-thickness: 2px;
+}
+.blog-intro .blog-feed a {
+  color: var(--landing-muted);
+  text-decoration: underline 1px var(--landing-line);
+  transition:
+    color 0.2s ease-out,
+    text-decoration-color 0.2s ease-out;
+}
+.article-back a:hover,
+.article-foot-links a:hover,
+.blog-intro .blog-feed a:hover {
+  color: var(--landing-ink);
+  text-decoration-color: var(--landing-accent);
 }
 .article-body :where(ul, ol) {
   padding-left: 1.3em;
@@ -305,9 +300,6 @@
   background: var(--blog-panel);
   color: var(--landing-ink);
   font-size: 18px;
-}
-.article-body blockquote p {
-  margin: 0;
 }
 .article-body hr {
   height: 1px;
@@ -448,6 +440,20 @@
   font-size: clamp(20px, 1.8vw, 24px);
   line-height: 1.3;
   text-wrap: balance;
+}
+.article-body blockquote p {
+  margin: 0;
+}
+.blog-entry .blog-cover img {
+  transition: filter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) {
+  .blog-entry:hover h2 {
+    text-decoration-color: var(--landing-accent);
+  }
+  .blog-entry:hover .blog-cover img {
+    filter: brightness(1.08) saturate(1.06);
+  }
 }
 
 /* ---- Narrow screens ---------------------------------------------------------------------------------------- */
