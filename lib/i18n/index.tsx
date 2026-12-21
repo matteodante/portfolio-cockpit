@@ -24,7 +24,7 @@ interface I18nContextValue {
   locale: Locale
   t: (key: TranslationKey) => string
   unlocked: boolean
-  unlock: (code?: string) => Promise<UnlockResult>
+  unlock: (code?: string, controller?: AbortController) => Promise<UnlockResult>
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null)
@@ -40,9 +40,13 @@ export function I18nProvider({
   // A launch without a code restores an existing HttpOnly session. Passive
   // homepage views never request private translations.
   const unlock = useCallback(
-    async (code?: string): Promise<UnlockResult> => {
+    async (
+      code?: string,
+      controller = new AbortController()
+    ): Promise<UnlockResult> => {
+      const { signal } = controller
+      const timeout = window.setTimeout(() => controller.abort(), 12_000)
       try {
-        const signal = AbortSignal.timeout(12000)
         if (code) {
           const response = await fetch('/api/unlock', {
             method: 'POST',
@@ -60,12 +64,19 @@ export function I18nProvider({
         })
         if (!res.ok) return 'error'
         const data = await res.json()
-        if (!data || typeof data !== 'object' || Array.isArray(data))
+        if (
+          signal.aborted ||
+          !data ||
+          typeof data !== 'object' ||
+          Array.isArray(data)
+        )
           return 'error'
         setOverrides(data)
         return 'success'
       } catch {
         return 'error'
+      } finally {
+        window.clearTimeout(timeout)
       }
     },
     [locale]

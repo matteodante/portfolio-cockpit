@@ -22,14 +22,30 @@ test('standby and play share one model request, including after it resolves', as
   }
 })
 
-test('a failed ship download can be retried after returning to the poster', async () => {
+test('a failed prefetch is retried even when the scene never mounted', async () => {
   const request = spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
     .mockResolvedValueOnce(new Response(new Uint8Array([1])))
   try {
     expect(await downloadModel('ship')).toBeNull()
-    resetDownloads()
     expect((await downloadModel('ship'))?.byteLength).toBe(1)
+    expect(request).toHaveBeenCalledTimes(2)
+  } finally {
+    request.mockRestore()
+  }
+})
+
+test('a stale network failure cannot evict a new request for the same model', async () => {
+  const request = spyOn(globalThis, 'fetch')
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(new Response(new Uint8Array([1])))
+  try {
+    const stale = downloadModel('astronaut')
+    resetDownloads()
+    const retry = downloadModel('astronaut')
+    expect(await stale).toBeNull()
+    expect(downloadModel('astronaut')).toBe(retry)
+    expect((await retry)?.byteLength).toBe(1)
     expect(request).toHaveBeenCalledTimes(2)
   } finally {
     request.mockRestore()

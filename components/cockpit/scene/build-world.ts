@@ -493,6 +493,15 @@ export function buildWorld(args: BuildWorldArgs): () => void {
     const loop = (now: number) => {
       raf = 0
       if (disposed || compilingWorld) return
+      try {
+        renderFrame(now)
+      } catch (err) {
+        console.error('cockpit: failed to render frame', err)
+        handleFatalLoss()
+      }
+    }
+
+    const renderFrame = (now: number) => {
       const isStarted = startedRef.current
       const startedEpoch = startedEpochRef?.current ?? 0
       const startedTransitioned =
@@ -559,14 +568,7 @@ export function buildWorld(args: BuildWorldArgs): () => void {
         return
       }
 
-      let activeWorld: GameplayWorld
-      try {
-        activeWorld = ensureGameplay()
-      } catch (err) {
-        console.error('cockpit: failed to initialize gameplay world', err)
-        handleFatalLoss()
-        return
-      }
+      const activeWorld = ensureGameplay()
       // Park the loop until both models exist. Each GLB completion wakes it.
       if (!astronaut.readyToBoard) return
       const { planets, thrusters, asteroids, explosion } = activeWorld

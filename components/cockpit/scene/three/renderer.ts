@@ -154,7 +154,9 @@ export async function createRenderer({
     ) {
       scenePass.renderTarget.depthTexture.type = THREE.FloatType
     }
-    compilePromise = scenePass.compileAsync(renderer)
+    compilePromise = scenePass.compileAsync(renderer).finally(() => {
+      compilePromise = null
+    })
     return compilePromise
   }
 

@@ -1,6 +1,5 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -19,9 +18,8 @@ import { cvPdfPath } from '@/lib/constants/site'
 import { type UnlockResult, useT, useUnlock } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n/config'
 
-const CockpitApp = dynamic(() => import('@/components/cockpit/cockpit-app'), {
-  ssr: false,
-})
+type CockpitComponent =
+  typeof import('@/components/cockpit/cockpit-app').default
 
 type HomeCockpitHeroProps = {
   locale: Locale
@@ -94,6 +92,7 @@ export default function HomeCockpitHero({
   const { unlocked, unlock } = useUnlock()
   const playRef = useRef<HTMLButtonElement>(null)
   const codeRef = useRef<HTMLInputElement>(null)
+  const verificationRef = useRef<AbortController | null>(null)
   const [verification, setVerification] = useState<
     UnlockResult | 'pending' | null
   >(null)
@@ -104,6 +103,7 @@ export default function HomeCockpitHero({
   const inViewRef = useRef(true)
   const motionPausedRef = useRef(false)
   const [mountScene, setMountScene] = useState(false)
+  const [CockpitApp, setCockpitApp] = useState<CockpitComponent | null>(null)
   const [flightReady, setFlightReady] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [inView, setInView] = useState(true)
@@ -112,6 +112,13 @@ export default function HomeCockpitHero({
   const [sceneUnavailable, setSceneUnavailable] = useState(false)
 
   const cancelRef = useRef<HTMLButtonElement>(null)
+
+  const cancelVerification = useCallback(() => {
+    if (!verificationRef.current) return
+    verificationRef.current.abort()
+    verificationRef.current = null
+    setVerification(null)
+  }, [])
 
   // Fetch in parallel with the Three.js chunk. The ship is only needed on Play.
   const mountPilot = useCallback(() => {
@@ -126,8 +133,10 @@ export default function HomeCockpitHero({
       (entries) => {
         const entry = entries[0]
         if (!entry) return
-        inViewRef.current = entry.isIntersecting
-        setInView(entry.isIntersecting)
+        const visible = entry.isIntersecting && entry.intersectionRatio >= 0.01
+        inViewRef.current = visible
+        setInView(visible)
+        if (!visible) cancelVerification()
       },
       { threshold: 0.01 }
     )
@@ -152,10 +161,12 @@ export default function HomeCockpitHero({
     }
 
     return () => {
+      verificationRef.current?.abort()
+      verificationRef.current = null
       io.disconnect()
       mo?.disconnect()
     }
-  }, [])
+  }, [cancelVerification])
 
   useEffect(() => {
     if (mountScene || sceneUnavailable) return
@@ -261,14 +272,16 @@ export default function HomeCockpitHero({
   }, [])
 
   useEffect(() => {
-    if (!playing || flightReady) return
-    cancelRef.current?.focus({ preventScroll: true })
+    if (!checking && (!playing || flightReady)) return
+    if (playing) cancelRef.current?.focus({ preventScroll: true })
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.repeat) handleExit()
+      if (event.key !== 'Escape' || event.repeat) return
+      if (checking) cancelVerification()
+      else handleExit()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [playing, flightReady, handleExit])
+  }, [checking, playing, flightReady, cancelVerification, handleExit])
 
   const handlePlayWarm = useCallback(() => {
     if (mountScene || sceneUnavailable) return
@@ -286,11 +299,18 @@ export default function HomeCockpitHero({
 
   async function handlePlay(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (checking) return
+    if (verificationRef.current) {
+      cancelVerification()
+      return
+    }
     const code = codeRef.current?.value
     if (!unlocked && code) {
+      const request = new AbortController()
+      verificationRef.current = request
       setVerification('pending')
-      const result = await unlock(code)
+      const result = await unlock(code, request)
+      if (verificationRef.current !== request) return
+      verificationRef.current = null
       setVerification(result)
       if (result !== 'success') {
         codeRef.current?.select()
@@ -316,6 +336,7 @@ export default function HomeCockpitHero({
     resetDownloads()
     const wasPlaying = playingRef.current
     playingRef.current = false
+    setMountScene(false)
     setSceneReady(false)
     setFlightReady(false)
     setSceneUnavailable(true)
@@ -327,6 +348,23 @@ export default function HomeCockpitHero({
     }
   }, [])
 
+  // Keep failed or stale chunk requests local to the optional 3D scene.
+  useEffect(() => {
+    if (!mountScene || CockpitApp) return
+    let active = true
+    void import('@/components/cockpit/cockpit-app').then(
+      (module) => {
+        if (active) setCockpitApp(() => module.default)
+      },
+      () => {
+        if (active) handleUnavailable()
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [mountScene, CockpitApp, handleUnavailable])
+
   useEffect(() => {
     if (!playing || flightReady) return
     const timeout = window.setTimeout(handleUnavailable, 45000)
@@ -334,6 +372,7 @@ export default function HomeCockpitHero({
   }, [playing, flightReady, handleUnavailable])
 
   const showLiveScene = sceneReady && !sceneUnavailable
+  const playLabel = sceneUnavailable ? t('home.playHero.retry') : copy.cta
   const lead = (() => {
     if (checking) return t('home.playHero.checking')
     if (error) return t(`cockpit.intro.unlock.${error}`)
@@ -397,16 +436,18 @@ export default function HomeCockpitHero({
               : 'play-hero-stage'
           }
         >
-          <CockpitApp
-            locale={locale}
-            playing={playing}
-            flightReady={flightReady}
-            inView={inView}
-            motionPaused={motionPaused}
-            onExit={handleExit}
-            onReady={handleReady}
-            onUnavailable={handleUnavailable}
-          />
+          {CockpitApp && (
+            <CockpitApp
+              locale={locale}
+              playing={playing}
+              flightReady={flightReady}
+              inView={inView}
+              motionPaused={motionPaused}
+              onExit={handleExit}
+              onReady={handleReady}
+              onUnavailable={handleUnavailable}
+            />
+          )}
           {playing && !flightReady && (
             <div className="play-hero-booting" data-viewport-lock>
               <div role="status" className="play-loading">
@@ -456,11 +497,10 @@ export default function HomeCockpitHero({
                   className="play-hero-cta"
                   onPointerEnter={handlePlayPointerEnter}
                   onFocus={handlePlayWarm}
-                  aria-disabled={checking}
                 >
-                  <PlayIcon />
+                  {!checking && <PlayIcon />}
                   <span>
-                    {sceneUnavailable ? t('home.playHero.retry') : copy.cta}
+                    {checking ? t('home.playHero.cancel') : playLabel}
                   </span>
                 </button>
                 {!unlocked && (

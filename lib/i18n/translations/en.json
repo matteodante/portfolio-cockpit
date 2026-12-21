@@ -340,6 +340,7 @@
   "home.playHero.lead": "Play now or enter your code for the full CV.",
   "home.playHero.loading": "Preparing for flight",
   "home.playHero.checking": "Checking code…",
+  "home.playHero.cancel": "Cancel",
   "home.playHero.retry": "Try again",
   "home.playHero.cta": "Play",
   "home.playHero.scroll": "Scroll to the site",

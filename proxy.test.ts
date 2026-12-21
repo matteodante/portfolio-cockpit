@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { NextRequest } from 'next/server'
-import { proxy } from './proxy'
+import { proxy } from '@/proxy'
 
 function visit(path: string, language = 'en') {
   return proxy(

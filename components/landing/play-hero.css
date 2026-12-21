@@ -423,12 +423,12 @@
 }
 @media (height < 540px) and (orientation: landscape) {
   .play-hero {
-    min-height: 350px;
+    min-height: 320px;
   }
   .play-hero-copy {
     width: 49vw;
     left: max(20px, 4vw, env(safe-area-inset-left));
-    bottom: max(68px, 17svh);
+    bottom: calc(env(safe-area-inset-bottom) + max(76px, 17svh));
   }
   .play-hero-title {
     font-size: clamp(22px, 3.9vw, 36px);
@@ -442,18 +442,21 @@
     line-height: 1.3;
   }
   .play-hero-scroll {
-    left: 75%;
+    flex-direction: row;
     width: auto;
   }
-  .play-hero-scroll-label {
-    display: block;
-  }
   .play-hero-actions {
+    width: auto;
     margin-top: 10px;
   }
   .play-hero-cta {
     min-height: 44px;
     padding-block: 10px;
+  }
+}
+@media (height < 540px) and (width >= 540px) {
+  .play-hero-scroll-label {
+    display: block;
   }
 }
 @media (prefers-reduced-motion: reduce) {
