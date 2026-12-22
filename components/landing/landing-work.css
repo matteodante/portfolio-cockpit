@@ -1,108 +1,45 @@
-.work-scene {
-  --scene-progress: 0;
-  --work-progress: 0.5;
+/* One 3D sky behind the projects and the contact section. */
+.flight-view {
+  display: none;
+}
+/* The flight ends here: solid ground for the brand wall and the footer. */
+.landing-end {
   position: relative;
+  background: var(--landing-bg);
 }
-.landing[data-cinema="true"] .work-scene {
-  height: 190svh;
-}
-.work-stage {
-  display: grid;
-  place-items: center;
-  perspective: 2000px;
-  isolation: isolate;
-}
-.work-film {
-  position: absolute;
-  overflow: clip;
-  background: #080a0e;
-  transform-origin: center;
-}
-.work-film-mission {
-  top: 16%;
-  left: 7%;
-  width: min(46vw, 1150px);
-  aspect-ratio: 16 / 9;
-  transform: rotate(-5deg);
-}
-.work-film-visor {
-  top: 32%;
-  right: 7%;
-  width: min(37vw, 900px);
-  aspect-ratio: 4 / 3;
-  transform: rotate(6deg);
-}
-.work-film-image {
-  position: absolute;
+.landing[data-flight] .flight-view {
+  position: fixed;
+  z-index: -1;
   inset: 0;
-}
-.work-film img,
-.work-film video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.work-film video {
+  display: block;
+  height: 100lvh;
+  pointer-events: none;
   opacity: 0;
 }
-.work-film video[data-ready] {
+.flight-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+.flight-view[data-ready] canvas {
   opacity: 1;
 }
-.work-shade {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, #05060abf, #05060a66 68%);
+.flight-opening {
+  --opening: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(110px, 18svh, 220px) 25px 0;
 }
-.work-stage h2 {
-  position: relative;
-  z-index: 2;
-  max-width: min(880px, 82%);
-  margin: 0;
+.flight-opening h2 {
   text-align: center;
   font-weight: 900;
   text-transform: uppercase;
-  font-size: clamp(48px, 6.7vw, 96px);
-  line-height: 1.13;
+  font-size: clamp(38px, 10vw, 168px);
+  line-height: 1.02;
   letter-spacing: -0.03em;
-  text-wrap: balance;
-  text-shadow: 0 5px 35px #05060acc;
 }
-:is(.work-stage, .contact-composition) :where(h2) > span {
-  display: block;
-  color: var(--landing-bg);
-  -webkit-text-stroke: 2px var(--landing-ink);
-  paint-order: stroke fill;
-}
-.work-stage h2 strong,
-.contact-composition h2 strong {
-  font-weight: inherit;
-}
-.landing[data-cinema="true"] .work-film-mission {
-  transform: translate3d(
-      calc((var(--work-progress) - 0.5) * 4vw),
-      calc((var(--work-progress) * 24 - 4) * 1svh),
-      calc(var(--work-progress) * (1 - var(--work-progress)) * 480px)
-    )
-    rotateY(calc((var(--work-progress) - 0.5) * -18deg))
-    rotateZ(calc(-3deg + (var(--work-progress) - 0.5) * 6deg));
-}
-.landing[data-cinema="true"] .work-film-visor {
-  transform: translate3d(
-      calc((var(--work-progress) - 0.5) * -4vw),
-      calc((8 - var(--work-progress) * 24) * 1svh),
-      calc(var(--work-progress) * (1 - var(--work-progress)) * 360px)
-    )
-    rotateY(calc((var(--work-progress) - 0.5) * 22deg))
-    rotateZ(calc(3deg - (var(--work-progress) - 0.5) * 6deg));
-}
-:where(.landing[data-cinema="true"]) .work-stage h2 {
-  transform: translateY(calc((0.5 - var(--work-progress)) * 12svh));
-}
-
 /* Shared proof & project components (also reused on marketing pages). */
 .website-proof {
   display: grid;
@@ -289,30 +226,6 @@
     grid-template-columns: 1fr;
     gap: 24px;
   }
-  .work-film-mission {
-    top: 15%;
-    left: 7%;
-    width: 84%;
-  }
-  .work-film-visor {
-    top: 46%;
-    right: 7%;
-    width: 76%;
-  }
-  .work-stage h2 {
-    max-width: calc(100% - 44px);
-    font-size: clamp(34px, 9.5vw, 64px);
-  }
-  .landing[data-cinema="true"] .work-film-mission {
-    transform: translate3d(0, calc(var(--work-progress) * 18svh), 0)
-      rotateY(calc((var(--work-progress) - 0.5) * -16deg))
-      rotateZ(calc(-3deg + (var(--work-progress) - 0.5) * 6deg));
-  }
-  .landing[data-cinema="true"] .work-film-visor {
-    transform: translate3d(0, calc((1 - var(--work-progress) * 2) * 9svh), 0)
-      rotateY(calc((var(--work-progress) - 0.5) * 16deg))
-      rotateZ(calc(3deg - (var(--work-progress) - 0.5) * 6deg));
-  }
   .project-pair {
     grid-template-columns: 1fr;
     gap: 65px;
@@ -336,17 +249,43 @@
     padding-inline: 20px;
   }
 }
-@media (max-height: 600px) {
-  .work-stage h2 {
-    max-width: min(650px, 82%);
-    font-size: clamp(32px, 5.4vw, 58px);
-  }
+
+:is(.flight-opening, .contact-composition) h2 > span {
+  display: block;
+  color: var(--landing-bg);
+  -webkit-text-stroke: 2px var(--landing-ink);
+  paint-order: stroke fill;
 }
-@media (height < 600px) and (width >= 800px) {
-  .work-film-mission {
-    width: min(42vw, 62svh);
-  }
-  .work-film-visor {
-    width: min(34vw, 55svh);
-  }
+:is(.flight-opening, .contact-composition) h2 strong {
+  display: block;
+  font-weight: inherit;
+}
+.landing[data-flight] .flight-opening {
+  height: 125svh;
+  place-items: start center;
+  padding-block: 0;
+  overflow-x: clip;
+}
+/* The sky reaches the top of the window instead of stopping at a bar. */
+.landing[data-flight][data-scrolled] .landing-header {
+  padding-bottom: 44px;
+  background: linear-gradient(#05060a 38%, #05060ac7 66%, transparent);
+  pointer-events: none;
+}
+.landing[data-flight] .landing-header > * {
+  pointer-events: auto;
+}
+/* The camera flies between the two lines of the title. */
+.landing[data-flight] .flight-opening h2 {
+  position: sticky;
+  top: calc(50svh - 1.02em);
+  opacity: calc(2.6 - var(--opening) * 3.4);
+}
+.landing[data-flight] .flight-opening h2 > span {
+  transform: translateY(calc(var(--opening) * var(--opening) * -34svh))
+    scale(calc(1 + var(--opening) * var(--opening) * 1.1));
+}
+.landing[data-flight] .flight-opening h2 strong {
+  transform: translateY(calc(var(--opening) * var(--opening) * 34svh))
+    scale(calc(1 + var(--opening) * var(--opening) * 1.1));
 }

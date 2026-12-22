@@ -1,6 +1,6 @@
 .brands-scene {
   position: relative;
-  padding: clamp(32px, 4.5svh, 60px) 0 80px;
+  padding: clamp(40px, 8svh, 90px) 0 clamp(64px, 9svh, 110px);
   scroll-margin-top: 68px;
   mix-blend-mode: screen;
 }

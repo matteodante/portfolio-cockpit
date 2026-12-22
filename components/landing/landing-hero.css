@@ -2,7 +2,7 @@
   --scene-progress: 0;
   position: relative;
 }
-/* Let the portrait leave with the page, keeping the brand wall in sight. */
+/* Let the portrait leave with the page, keeping the next title in sight. */
 .landing .hero-scene .hero-stage {
   position: relative;
   height: 80svh;

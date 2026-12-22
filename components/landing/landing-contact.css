@@ -61,6 +61,24 @@
   gap: 7%;
   align-items: center;
 }
+.landing-pad {
+  min-height: min(62svh, 640px);
+}
+.landing:not([data-flight]) .landing-pad {
+  display: none;
+}
+.landing[data-flight] .contact-landscape {
+  display: none;
+}
+.landing[data-flight] #contact::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #05060ab3, transparent 56%),
+    linear-gradient(transparent 58%, #05060a 94%);
+  mask-image: linear-gradient(transparent, #000 22%);
+}
 .contact-composition h2 {
   font-size: clamp(42px, 5.6vw, 96px);
   line-height: 1.08;
@@ -90,14 +108,20 @@
   text-decoration: underline;
 }
 .service-list {
-  border-bottom: 1px solid #f2ede34d;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: clamp(40px, 7svh, 90px);
 }
 .service-list a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid #f2ede34d;
-  padding-block: clamp(24px, 3.6svh, 52px);
+  gap: 16px;
+  border: 1px solid #f2ede34d;
+  border-radius: 2px;
+  background: #05060ab8;
+  padding: clamp(20px, 3svh, 36px) 24px;
   font:
     400 clamp(18px, 1.8vw, 32px) / 1.35 var(--font-display),
     sans-serif;
@@ -110,7 +134,8 @@
   color: var(--landing-accent);
 }
 .contact-footer {
-  margin-top: clamp(80px, 16svh, 200px);
+  width: min(1480px, calc(100% - 140px));
+  margin: 0 auto;
   justify-content: space-between;
   border-top: 1px solid var(--landing-line);
   padding-top: 20px;
@@ -137,13 +162,29 @@
 @media (width < 900px) {
   .contact-main {
     grid-template-columns: 1fr;
-    gap: 54px;
+    gap: 0;
+  }
+  .landing-pad {
+    min-height: 46svh;
+  }
+  .landing[data-flight] #contact::before {
+    background: linear-gradient(
+      #05060acc,
+      transparent 26% 48%,
+      #05060af2 66%,
+      #05060a
+    );
+    mask-image: linear-gradient(transparent, #000 14%);
+  }
+  .service-list {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
   .contact-composition h2 {
     font-size: clamp(36px, 10.6vw, 68px);
   }
   .contact-footer {
-    margin-top: 56px;
+    width: calc(100% - 50px);
     gap: 0;
     flex-direction: column;
     align-items: flex-start;
@@ -156,6 +197,6 @@
     gap: 12px 20px;
   }
   #contact .flight-panel {
-    padding-block: 100px 160px;
+    padding-block: 100px 90px;
   }
 }

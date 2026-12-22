@@ -23,14 +23,11 @@ export default function ProjectIndex({ locale }: { locale: Locale }) {
   const projects = featuredProjects(locale)
   return (
     <div className="project-index">
-      <div
-        className="project-log"
-        style={{ gridTemplateRows: `repeat(${projects.length}, auto)` }}
-      >
-        {projects.map((project, index) => {
+      <div className="project-log">
+        {projects.map((project) => {
           const { id, name, cover, article, href, action } = project
           return (
-            <article key={id} className="project-entry">
+            <article key={id} className="project-entry" data-project-id={id}>
               <div className="project-plate" aria-hidden="true">
                 <div className="project-window">
                   <Image
@@ -40,13 +37,6 @@ export default function ProjectIndex({ locale }: { locale: Locale }) {
                     sizes="(max-width: 899px) 90vw, (min-width: 1620px) 745px, 46vw"
                     quality={90}
                   />
-                </div>
-                <div className="project-readout">
-                  <span>{name}</span>
-                  <span>
-                    {String(index + 1).padStart(2, '0')} /{' '}
-                    {String(projects.length).padStart(2, '0')}
-                  </span>
                 </div>
               </div>
               <div className="project-info">

@@ -47,7 +47,7 @@ body:has([data-viewport-lock]) .landing-motion-toggle,
 body:has([data-viewport-lock]) .home-assistant,
 body:has([data-viewport-lock]) .analytics-panel,
 body:has([data-viewport-lock]) .analytics-controls,
-body:has([data-viewport-lock]) main > section:not(#play) {
+body:has([data-viewport-lock]) main > :not(#play) {
   visibility: hidden;
   pointer-events: none;
 }

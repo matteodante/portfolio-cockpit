@@ -154,7 +154,7 @@ application database.
 ## Routing
 
 - `app/[lang]/page.tsx` → server-rendered `LandingPage` with five
-  sections: play, intro, brands, personal projects and contact. The header
+  sections: play, intro, personal projects, contact and brands. The header
   shows Blog, also on phones. `HomeCockpitHero` dynamically imports
   `CockpitApp` and uses responsive WebP posters from `public/landing-v2/play/` on
   initial paint with zero Three.js/WebGPU/GLB initial payload, then defers
@@ -177,14 +177,20 @@ application database.
   Unbounded and Space Grotesk; `components/landing/landing.css` imports the shared layout and section
   styles. The homepage alone imports `play-hero.css`. `LandingMotion` progressively adds
   a subtle Canvas 2D star field and GSAP ScrollTrigger driving photographic
-  depth layers. The portrait scrolls in normal flow with subtle parallax. Work uses a
-  190svh sticky stage. Work has two opposing silent native-aspect film planes with
-  CSS perspective and an independent title; no internal crop counter-parallax. One GSAP progress
-  value with 0.45s scrub controls transforms and paused video playheads;
-  layout refresh explicitly restores progress and frames. Sources load only
-  near the stage through IntersectionObserver, with no idle/offscreen/hidden
-  seeking. Pause, reduced motion, no JavaScript and media errors retain
-  composed posters; the real app links follow in normal flow. The brands
+  depth layers. The portrait scrolls in normal flow with subtle parallax. Work and
+  contact share one WebGL flight (`components/landing/flight/`): a fixed canvas
+  behind native, sticky HTML. Scroll moves the camera past eight procedural
+  objects, one per featured project, visited by the cockpit's own astronaut
+  GLB, then lands on the Moon in the contact section. `flight-path.ts` maps
+  scroll to stops, `project-flight.ts` owns DOM measuring, lifecycle and
+  adaptive resolution, `flight-scene.ts` the camera and the astronaut, and
+  `exhibits/` one file per object. A new featured project needs an exhibit
+  there; the `builders` record fails to compile without it. Three.js, models
+  and screenshots load only near `#work`. `data-flight` on the landing root
+  selects the pinned layout. Pause, reduced motion, Save-Data, no JavaScript,
+  no WebGL2 and a lost context show the same content as a list with covers.
+  Rendering stops outside the section and in hidden tabs. See
+  `docs/design/project-flight.md`. The brands
   section is a compact wall in normal flow: three slow automatic CSS rows
   move right/left/right over 130/140/125s. Repeated runs make seamless loops;
   all 40 visual copies are aria-hidden and a canonical list exposes ten
@@ -198,7 +204,7 @@ application database.
   Brands is active. Pause, reduced motion and no JavaScript show the
   complete four-/two-column static grid. See `docs/design/brand-wall.md`; other
   sections stay in normal flow. The “It’s me” introduction leads to the
-  brand wall, then the personal project index. Service links now share the
+  project flight and contact. The brand wall closes the page, above the footer links. Service links now share the
   lunar “Work with me” contact section. Existing #services anchors still
   reach it. The website service page retains the PiùUDITO case, portfolio
   captures and team experience. Header, hero and contact booking links go
@@ -210,11 +216,10 @@ application database.
   real heading, focus and link hit areas. UI input initializes independently
   of WebGL/photos; pause/reduced motion resets it. Hero buttons are 52/48px,
   the mobile role is 11px, the header booking label is shortened, and the
-  header links to #work and #contact. Project illustrations follow scroll,
-  hover and keyboard focus on desktop. Mobile and static layouts keep
-  illustrations next to their descriptions. All links remain native.
-  `contact-film-motion.ts` loads the silent 7s original MiniMax H3 lunar
-  loop only when the contact scene is visible, pausing offscreen/hidden
+  header links to #work and #contact. The motion toggle lives in the section
+  menu. All links remain native.
+  Without the flight, `contact-film-motion.ts` loads the silent 7s original
+  MiniMax H3 lunar loop only when the contact scene is visible, pausing offscreen/hidden
   and on cleanup. Poster fallback covers no-JS, reduced/pause and failure.
   See `docs/design/depth-release.md` for current geometry and local QA.
   `HeroIdentity` progressively adds one native WebGL quad with two photographic
@@ -253,15 +258,10 @@ application database.
   uses the approved close-up. Localized project covers use the actual social
   renderer; the mobile gameplay screenshots show the current touch controls in both languages. The hero has a
   secondary localized link to the playable CV. Provenance is stored alongside each raster; source notes in
-  `docs/design/brand-media.md`. The earlier Oakley photos were replaced;
-  Work now uses original MiniMax H3 launch and Saturn films in
-  `public/landing-v2/work-video/` (about 5.5MiB together). Both are 6s,
-  silent H.264 with 30fps, per-frame keyframes and faststart; reversible
-  scroll playback remains, with framing updated in `depth-release.md`. They are decorative AI films,
-  not client work or real mission footage. The former Oakley clips/posters
-  are removed. JPEG posters have embedded prompts; video metadata,
-  `origin.json` and `assets/work-video/launch-orbit-h3.json` preserve
-  provenance. See `docs/design/original-work-video.md`.
+  `docs/design/brand-media.md`. The launch and Saturn films in
+  `public/landing-v2/work-video/` opened the Work section before the flight.
+  The homepage no longer loads them; the cockpit dock still uses their posters.
+  See `docs/design/original-work-video.md` for provenance.
   Booking links use `CAL_BOOKING_URL` in `lib/constants/contact.ts`;
   the owner confirmed `https://cal.com/matteo-dante`. Keep this exact URL.
 - `app/[lang]/[section]/[slug]/page.tsx` → `MarketingPageContent`:

@@ -6,7 +6,10 @@ import Link from 'next/link'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { observeBrandsWall } from '@/components/landing/brands-motion'
 import { observeContactFilm } from '@/components/landing/contact-film-motion'
-import { createWorkSequence } from '@/components/landing/work-sequence-motion'
+import {
+  canFly,
+  createProjectFlight,
+} from '@/components/landing/flight/project-flight'
 
 type LandingMotionProps = {
   children: ReactNode
@@ -79,6 +82,7 @@ export default function LandingMotion({
     let cinema = false
     let refreshTimer = 0
     let mounted = true
+    let grounded = !canFly()
     let lastScrolled: boolean | undefined
     let lastStarOffset = Number.NaN
 
@@ -194,6 +198,7 @@ export default function LandingMotion({
       setEligible(!reducedMotion.matches)
       if (cinema) root.setAttribute('data-cinema', 'true')
       else root.removeAttribute('data-cinema')
+      root.toggleAttribute('data-flight', cinema && !grounded)
       measure()
       // Only mode changes reposition the page, never mobile address-bar resizes.
       if (cinema !== previousMode && scroll > 0) {
@@ -245,26 +250,19 @@ export default function LandingMotion({
         }
         const brands = root.querySelector<HTMLElement>('.brands-scene')
         const stopWall = brands ? observeBrandsWall(brands) : undefined
-        const work = root.querySelector<HTMLElement>('[data-work-sequence]')
-        const sequence = work ? createWorkSequence(work) : undefined
-        if (sequence?.trigger) triggers.push(sequence.trigger)
-        const entries = root.querySelectorAll<HTMLElement>('.project-info')
-        entries.forEach((entry, index) => {
-          triggers.push(
-            ScrollTrigger.create({
-              trigger: entry,
-              start: index === 0 ? 'top bottom' : 'top center',
-              end:
-                index === entries.length - 1 ? 'bottom top' : 'bottom center',
-              toggleClass: 'is-current',
+        // Without the 3D flight the same content is a list with its covers.
+        const land = grounded
+          ? undefined
+          : createProjectFlight(root, () => {
+              grounded = true
+              configure()
             })
-          )
-        })
         const contact = root.querySelector<HTMLElement>('[data-contact-film]')
-        const stopContact = contact ? observeContactFilm(contact) : undefined
+        const stopContact =
+          grounded && contact ? observeContactFilm(contact) : undefined
         return () => {
           stopWall?.()
-          sequence?.destroy()
+          land?.()
           stopContact?.()
         }
       }, root)
@@ -317,6 +315,7 @@ export default function LandingMotion({
       configureRef.current = null
       root.removeAttribute('data-interactive')
       root.removeAttribute('data-cinema')
+      root.removeAttribute('data-flight')
       root.removeAttribute('data-scrolled')
     }
   }, [sections])
@@ -374,7 +373,7 @@ export default function LandingMotion({
           aria-controls={menuId}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <span>{labels.section}</span>
+          <span className="sr-only">{labels.section}</span>
           <span>{sections[current]?.label}</span>
           <svg
             width="12"
@@ -398,25 +397,27 @@ export default function LandingMotion({
               </Link>
             </li>
           ))}
+          {eligible && (
+            <li>
+              <button
+                className="landing-motion-toggle"
+                type="button"
+                onClick={() => {
+                  const next = !pausedRef.current
+                  pausedRef.current = next
+                  setPaused(next)
+                  configureRef.current?.()
+                }}
+              >
+                {paused ? labels.resume : labels.pause}
+              </button>
+            </li>
+          )}
         </ol>
       </nav>
       <div className="landing-progress" aria-hidden="true">
         <span ref={progressRef} />
       </div>
-      {eligible && (
-        <button
-          className="landing-motion-toggle"
-          type="button"
-          onClick={() => {
-            const next = !pausedRef.current
-            pausedRef.current = next
-            setPaused(next)
-            configureRef.current?.()
-          }}
-        >
-          {paused ? labels.resume : labels.pause}
-        </button>
-      )}
     </div>
   )
 }

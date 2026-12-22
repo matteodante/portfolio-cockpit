@@ -8,7 +8,6 @@ import { makeT } from '@/components/landing/i18n'
 import LandingMotion from '@/components/landing/landing-motion'
 import ProjectIndex from '@/components/landing/project-index'
 import ServicesSection from '@/components/landing/services-section'
-import WorkSequence from '@/components/landing/work-sequence'
 import BrandAvatar from '@/components/shared/brand-avatar'
 import LanguageSwitcher from '@/components/shared/language-switcher'
 import {
@@ -86,7 +85,7 @@ function NameLines() {
 
 export default function LandingPage({ locale }: { locale: Locale }) {
   const t = makeT(locale)
-  const sections = ['play', 'intro', 'brands', 'work', 'contact'].map((id) => ({
+  const sections = ['play', 'intro', 'work', 'contact', 'brands'].map((id) => ({
     id,
     label: t(`home.nav.${id}`),
   }))
@@ -208,17 +207,21 @@ export default function LandingPage({ locale }: { locale: Locale }) {
           </div>
         </section>
 
-        <BrandsSection locale={locale} />
-
+        <div className="flight-view" data-flight-view aria-hidden="true" />
         <section
           id="work"
           className="flight-stop"
           aria-labelledby="work-heading"
         >
-          <WorkSequence
-            first={t('home.work.first')}
-            title={t('home.work.title')}
-          />
+          <div className="flight-opening" data-flight-opening>
+            <h2 id="work-heading">
+              <span>{t('home.work.first')}</span>{' '}
+              <strong>
+                {t('home.work.title')}
+                <span className="name-period">.</span>
+              </strong>
+            </h2>
+          </div>
           <ProjectIndex locale={locale} />
         </section>
 
@@ -274,25 +277,30 @@ export default function LandingPage({ locale }: { locale: Locale }) {
                     </Link>
                   </div>
                 </div>
-                <ServicesSection locale={locale} />
+                <div className="landing-pad" data-landing-pad />
               </div>
-              <div className="contact-footer">
-                <div className="contact-socials">
-                  <Link href={LINKEDIN_URL}>LinkedIn</Link>
-                  <Link href={GITHUB_URL}>GitHub</Link>
-                  <Link href="/en/blog" hrefLang="en">
-                    {t('home.nav.blog')}
-                  </Link>
-                  <Link href={PRIVACY_PATHS[locale]}>Privacy</Link>
-                </div>
-                <Link className="cockpit-invitation" href="#play">
-                  <span>{t('home.cockpit')}</span>
-                  <Arrow />
-                </Link>
-              </div>
+              <ServicesSection locale={locale} />
             </div>
           </div>
         </section>
+
+        <div className="landing-end">
+          <BrandsSection locale={locale} />
+          <div className="contact-footer">
+            <div className="contact-socials">
+              <Link href={LINKEDIN_URL}>LinkedIn</Link>
+              <Link href={GITHUB_URL}>GitHub</Link>
+              <Link href="/en/blog" hrefLang="en">
+                {t('home.nav.blog')}
+              </Link>
+              <Link href={PRIVACY_PATHS[locale]}>Privacy</Link>
+            </div>
+            <Link className="cockpit-invitation" href="#play">
+              <span>{t('home.cockpit')}</span>
+              <Arrow />
+            </Link>
+          </div>
+        </div>
       </main>
     </LandingMotion>
   )

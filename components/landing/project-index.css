@@ -38,19 +38,6 @@
   background-size: 22px 2px;
   background-repeat: no-repeat;
 }
-.project-readout {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 16px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums;
-}
-.project-readout :where(span:last-child) {
-  color: var(--landing-accent);
-}
 .project-info {
   scroll-margin-block: 110px;
 }
@@ -133,53 +120,6 @@
   }
 }
 
-/* The illustrations share a single sightline only during desktop playback. */
-@media (width >= 900px) and (height >= 600px) {
-  .landing[data-cinema="true"] .project-log {
-    grid-template-columns: 1.15fr 1fr;
-    row-gap: 0;
-  }
-  .landing[data-cinema="true"] .project-entry {
-    display: contents;
-  }
-  .landing[data-cinema="true"] .project-plate {
-    grid-area: 1 / 1 / -1 / 2;
-    position: sticky;
-    top: max(100px, calc(50svh - min(15vw, 232px) - 16px));
-    align-self: start;
-    opacity: 0;
-    transition: opacity 0.32s ease-out;
-  }
-  .landing[data-cinema="true"] .project-window {
-    max-height: calc(100svh - 220px);
-    width: 100%;
-  }
-  .landing[data-cinema="true"] .project-readout {
-    display: flex;
-  }
-  .landing[data-cinema="true"] .project-info {
-    grid-column: 2;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding-block: clamp(36px, 6svh, 80px);
-    border-top: 1px solid var(--landing-line);
-  }
-  .landing[data-cinema="true"]
-    .project-log:not(:has(.project-info:hover, :focus-visible))
-    .project-entry:has(.is-current),
-  .landing[data-cinema="true"]
-    .project-log:not(:has(:focus-visible))
-    .project-entry:has(.project-info:hover),
-  .landing[data-cinema="true"] .project-entry:has(:focus-visible) {
-    .project-plate {
-      opacity: 1;
-    }
-    .project-info {
-      border-color: var(--landing-accent);
-    }
-  }
-}
 @media (width < 1100px) {
   .project-directory {
     grid-template-columns: 1fr;
@@ -216,5 +156,72 @@
   }
   .project-directory a span {
     grid-column: 1 / -1;
+  }
+}
+
+/* In flight every project owns a stretch of scroll. Its text is pinned while
+   the camera rests on the object, then it leaves with the page. */
+.landing[data-flight] .project-index {
+  margin-top: 0;
+}
+.landing[data-flight] .project-log {
+  display: block;
+}
+.landing[data-flight] .project-plate {
+  display: none;
+}
+.landing[data-flight] .project-entry {
+  display: block;
+  height: 92svh;
+  padding-bottom: 10svh;
+}
+.landing[data-flight] .project-info {
+  --away: 0;
+  position: sticky;
+  top: max(84px, calc(50svh - 130px));
+  width: min(430px, 36%);
+  opacity: calc(1 - var(--away));
+}
+.landing[data-flight] .project-info:focus-within {
+  opacity: 1;
+}
+.landing[data-flight] .project-entry:nth-child(even) .project-info {
+  margin-left: auto;
+}
+.landing[data-flight] .project-index h3 {
+  font-size: clamp(27px, 3.1vw, 48px);
+}
+.landing[data-flight] .project-info p,
+.landing[data-flight] .project-directory a span {
+  color: var(--landing-ink);
+}
+@media (width < 800px), (aspect-ratio < 9 / 10) {
+  /* The object flies above, the text rests below it. */
+  .flight-view::after {
+    content: "";
+    position: absolute;
+    inset: 46% 0 0;
+    background: linear-gradient(
+      0deg,
+      #05060af2 30%,
+      #05060ab3 62%,
+      transparent
+    );
+    transition: opacity 500ms ease-out;
+  }
+  .landing:is([data-section="contact"], [data-section="brands"])
+    .flight-view::after {
+    opacity: 0;
+  }
+  .landing[data-flight] .project-entry {
+    height: 86svh;
+    padding-bottom: 6svh;
+  }
+  .landing[data-flight] .project-info {
+    top: calc(100svh - 310px);
+    width: 100%;
+  }
+  .landing[data-flight] .project-entry:nth-child(even) .project-info {
+    margin-left: 0;
   }
 }

@@ -7,7 +7,7 @@
   position: fixed;
   z-index: 60;
   right: 24px;
-  bottom: 76px;
+  bottom: 22px;
   color: var(--assistant-ink);
   font-family: var(--font-body), sans-serif;
   font-size: 14px;
@@ -322,7 +322,7 @@
 @media (max-width: 799px) {
   .home-assistant {
     right: 16px;
-    bottom: calc(70px + env(safe-area-inset-bottom));
+    bottom: calc(13px + env(safe-area-inset-bottom));
   }
   .assistant-panel {
     width: min(400px, calc(100vw - 32px));

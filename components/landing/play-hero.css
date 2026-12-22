@@ -159,14 +159,14 @@
   display: block;
   font-weight: inherit;
 }
-.play-hero-role {
+.play-hero .play-hero-role {
   margin-top: 18px;
   color: var(--landing-ink);
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.play-hero-lead {
+.play-hero .play-hero-lead {
   margin-top: 12px;
   max-width: 52ch;
   font-size: clamp(18px, 1.7vw, 22px);
@@ -326,11 +326,11 @@
   .play-hero-title-outline {
     -webkit-text-stroke: 1.5px var(--landing-ink);
   }
-  .play-hero-role {
+  .play-hero .play-hero-role {
     margin-top: 12px;
     font-size: 11px;
   }
-  .play-hero-lead {
+  .play-hero .play-hero-lead {
     margin-top: 8px;
     font-size: 16px;
   }
@@ -364,7 +364,7 @@
   .play-hero-title {
     font-size: clamp(26px, 8vw, 35px);
   }
-  .play-hero-role {
+  .play-hero .play-hero-role {
     margin-top: 8px;
   }
   .play-hero-scroll {
@@ -409,11 +409,11 @@
   .play-hero-title {
     font-size: 36px;
   }
-  .play-hero-role {
+  .play-hero .play-hero-role {
     margin-top: 10px;
     font-size: 11px;
   }
-  .play-hero-lead {
+  .play-hero .play-hero-lead {
     margin-top: 8px;
     font-size: 16px;
   }
@@ -433,10 +433,10 @@
   .play-hero-title {
     font-size: clamp(22px, 3.9vw, 36px);
   }
-  .play-hero-role {
+  .play-hero .play-hero-role {
     margin-top: 6px;
   }
-  .play-hero-lead {
+  .play-hero .play-hero-lead {
     margin-top: 4px;
     font-size: 15px;
     line-height: 1.3;
