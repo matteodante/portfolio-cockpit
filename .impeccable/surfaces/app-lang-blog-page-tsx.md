@@ -8,16 +8,17 @@ moved from the public `matteodante/matteodante` repository on 2026-10-23). The b
 only (owner's decision): `/en/blog` and `/en/blog/<slug>`; the `/it` paths
 redirect there, and both homepages link to it as "Blog".
 
-Audience: the same visitors as the homepage, plus engineers arriving from the
-article links on GitHub. Primary job: read the article comfortably; secondary:
-reach Matteo (the booking CTA closes each article).
+Audience: curious readers, including people who have never written code.
+The story starts with a personal reason for making something. Keep project
+links available for readers who want the details. The byline, article index
+and feed close the page. The brand links back to the portfolio.
 
 ## Direction contract
 
-THESIS: A long technical article should be a pleasure to read in the site's own space.
+THESIS: A personal story should be a pleasure to read in the site's own space.
 OWN-WORLD: Deep space ground, warm ivory, Unbounded titles, Space Grotesk prose,
 thin frames, two-pixel corners, orange only for actions, link underlines and list markers.
-STORY: See what has been written, open one, read it, contact Matteo.
+STORY: See what has been written, open one, read it and follow a related story.
 FIRST VIEWPORT: Index: a large "Articles" title with a short lead, then each
 article as a framed 3:2 cover with date, reading time, title and subtitle
 bottom-aligned beside it (stacked on phones). Article: back link, a large

@@ -1,60 +1,48 @@
 ---
-title: "Miniform: a form inbox that never loses a message"
-subtitle: "I wanted the contact forms on the websites I build to land in an inbox I own, on a server I run. It turned into a small lesson about what reliability actually means."
+title: "I didn’t want a monthly bill for a contact form"
+subtitle: "Some of the small websites I build can sit quietly for weeks. The contact form still has to work on the one evening somebody decides to write."
 date: 2026-10-20
+updated: 2026-12-22
 cover: images/miniform.jpg
 coverAlt: Conceptual illustration of paper forms arriving in a dark metal inbox in space.
 draft: false
 ---
 
-A contact form is the smallest promise a website makes: write to us and someone will read it. Most small sites keep that promise by posting the form to a service somebody else runs, which then holds every message their customers ever sent.
+Name. Email. Message.
 
-I did not like that for the sites I build, so I wrote [Miniform](https://github.com/matteodante/miniform): a quiet, self-hosted inbox for form submissions. One small program, one database file, your server. Your website keeps its own form and its own look. Miniform receives the message, keeps it searchable, and sends the notifications you configured, by email or to another service.
+That’s the entire list of things I need to ask people on a lot of the small websites I build. Sometimes I can get it down to two.
 
-![Miniform's endpoint list, with separate Contact Form, Feedback Form and Newsletter Signup endpoints.](images/miniform-endpoints.jpg)
+Everything else on the site can be a few pages of text and pictures. Then I add a Send button and suddenly I’ve got a decision to make about what I’ll be running, maintaining and paying for next year.
 
-The demo workspace: a contact form, a feedback form and a newsletter signup, each with its own address and settings.
+## What happens the other 29 days?
 
-## Save the message first, send the email second
+Imagine a little site that gets one enquiry a month. I don’t know whether it’ll arrive on a Tuesday afternoon or at eleven on a Sunday night. Whichever it is, **the form spends almost its entire life waiting**.
 
-The decision at the centre of Miniform is an order of operations. When a submission arrives, it is saved before anything else happens. Only then does the email go out. If the mail server is down, the message is already safe in the inbox and the failed delivery has its own record, with the error and a button to try again.
+I could pay someone a subscription to do the waiting. I already have a server, though, and I’m quite happy to look after a small program myself. I wanted something light enough to leave running alongside my other sites, using very little memory while it sat there.
 
-That sounds obvious until you imagine the alternative, which is how many form backends work: the email is the message, and if it does not arrive, nothing did. I have been on the receiving end of that silence.
+That’s why I wrote Miniform. It’s free, I run it myself, and I can use the same copy again the next time I make a small site.
 
-I wanted the person running the site to see "the message arrived, the notification did not" instead of nothing at all. So every notification is its own entry, with its own history. Two recipients, one mail server down: one delivery succeeds, the other waits for a retry, and the inbox tells you exactly that.
+![Three forms listed separately in the Miniform demo, including a contact form and a feedback form.](images/miniform-endpoints.jpg)
 
-![Miniform's Starter HTML Preview tab displaying a sample form.](images/miniform-starter-html.jpg)
+*Each row is a different form. The websites can look completely different and still send their messages to the same place.*
 
-The starter form you can paste into a website, with the spam trap already in it.
+## The one thing I’d miss about a paid service
 
-## Two retries that must not be confused
+Suppose somebody phones on Friday to ask if I saw the message they sent on Monday.
 
-Writing the retry logic taught me that "try again" means two different things depending on who is trying.
+I search my email. Nothing. I check spam. Still nothing.
 
-When Miniform retries a notification, it is retrying behind a message that already exists, so repeating is safe. When a visitor's browser retries the original form request, because the connection dropped before the confirmation arrived, the first copy may already be in the inbox.
+Now I’d quite like to be able to answer a very simple question. **Did the website get the message?**
 
-The [integration guide](https://github.com/matteodante/miniform/blob/main/docs/submitting-forms.md) therefore tells custom clients to send once and leave an ambiguous failure to the person at the keyboard. It was a good reminder that reliability is a property of a whole path, not of one component.
-
-## Small on purpose
-
-Miniform is deliberately one process with one database file. That keeps an installation tiny and makes its limits explicit: it is built for a single server, not a fleet.
-
-Attachments are off until you turn them on for a form, then checked and counted against a quota, and kept outside the database, which means a backup has to include them.
-
-The quiet part is a choice too. No dashboards, no exclamation marks, success messages that just say what happened. The interface is meant to feel like a well-kept notebook, and the brand guide in the repository says "every form response, in your own quiet inbox", which is still the best one-line description I have.
+That’s the part of a form service I wanted to keep. Miniform saves a copy of the message before it tries to email me. I can open the inbox and look for Monday’s enquiry while I’m still on the phone.
 
 ## What I learned
 
-Boring reliability is the feature. Nobody will ever praise a form backend; they will only notice the day a message goes missing.
+I’m comfortable with this arrangement because I already look after the server. I still have to keep it running and back up the messages. If this were the only reason I needed a server, I’d do the maths again.
 
-Say what the system will not do. Writing down that Miniform is for one server, and that backups are the operator's job, made the design simpler and the documentation more honest.
-
-Small projects deserve the same care as big ones. Miniform has had three maintenance releases this month alone, mostly hardening how it parses requests. It is [MIT licensed](https://github.com/matteodante/miniform), with a container image and a demo you can run in a minute.
-
-If you run your own websites and want their forms to land somewhere you control, give it a try. If you have built this kind of plumbing yourself, I would like to hear what you got wrong first.
+For my next little website, though, the interesting decision is back to whether I really need to ask for a name.
 
 ## Links
 
-- [Miniform on GitHub](https://github.com/matteodante/miniform): source, releases and documentation, MIT.
-- [Submitting forms](https://github.com/matteodante/miniform/blob/main/docs/submitting-forms.md): how a website sends its form to Miniform.
-- [Installation](https://github.com/matteodante/miniform/blob/main/docs/installation.md): the container image, storage and backups.
+- [Miniform on GitHub](https://github.com/matteodante/miniform) and [what it takes to run a copy](https://github.com/matteodante/miniform/blob/main/docs/installation.md).
+- [An example of a plain contact form](https://github.com/matteodante/miniform/blob/main/docs/submitting-forms.md).

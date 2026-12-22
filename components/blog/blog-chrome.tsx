@@ -2,7 +2,6 @@ import type { Route } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { makeT } from '@/components/landing/i18n'
-import { BookingLink } from '@/components/landing/landing-page'
 import BrandAvatar from '@/components/shared/brand-avatar'
 import type { ArticleSummary } from '@/lib/blog/source'
 import { NAME } from '@/lib/constants/contact'
@@ -16,17 +15,15 @@ export const FEED_PATH = '/feed.xml'
 
 export const BLOG_COPY = {
   title: 'Articles',
-  lead: 'Long-form notes on software I have built: how it works, what broke along the way and what I measured.',
+  lead: 'I went looking for a free video editor, took my first app to the gym and put a black hole on my CV. Here’s how that happened.',
   metaTitle: `Articles · ${NAME}`,
   metaDescription:
-    'Long-form articles by Matteo Dante on building software: how it works, what broke along the way and what was measured.',
+    'Personal stories by Matteo Dante about flying drones, revisiting a childhood game and writing the apps he wanted to use.',
   empty: 'No articles yet.',
   back: 'All articles',
-  source: 'Read the source on GitHub',
+  source: 'Article on GitHub',
   feed: 'RSS feed',
   byline: 'Written by Matteo Dante',
-  role: 'Senior software engineer in Switzerland: websites, apps and AI in production.',
-  cta: 'Want to talk about a project?',
   backNav: 'Articles navigation',
   minutes: (n: number) => `${n}-minute read`,
 } as const
@@ -55,19 +52,10 @@ export function BlogHeader() {
           >
             {t('home.nav.blog')}
           </Link>
-          <BookingLink
-            label={t('home.book')}
-            shortLabel={t('home.book.short')}
-            compact
-          />
         </nav>
       </header>
     </>
   )
-}
-
-export function BookCall() {
-  return <BookingLink label={t('home.book')} />
 }
 
 const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
@@ -121,10 +109,7 @@ export function ArticleByline() {
         height={56}
         sizes="56px"
       />
-      <div>
-        <p className="blog-byline-name">{BLOG_COPY.byline}</p>
-        <p className="blog-byline-role">{BLOG_COPY.role}</p>
-      </div>
+      <p className="blog-byline-name">{BLOG_COPY.byline}</p>
     </div>
   )
 }

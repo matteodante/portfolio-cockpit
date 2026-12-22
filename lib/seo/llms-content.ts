@@ -56,19 +56,26 @@ ${pageLinks}
 - [Maestro: Learn Anything](${MAESTRO_APP_STORE_URL}): personal iOS learning app with AI-assisted lessons, quizzes and tutor chat.
 - [GymTree: Workout & AI Coach](${GYMTREE_APP_STORE_URL}): personal fitness app with coaching and AI features.
 - [claude-local-docs](${CLAUDE_LOCAL_DOCS_REPO_URL}): open-source documentation search tooling using local indexing and retrieval.
+- [Filo](${GITHUB_URL}/filo): experimental local AI journal with encrypted memory for adult self-reflection.
+- [Miniform](${GITHUB_URL}/miniform): self-hosted inbox for website forms.
+- [mz-cli](${GITHUB_URL}/mz-cli): read Macchina Zero from a terminal or an AI assistant.
+- [Skills](${GITHUB_URL}/skills): reusable skills for Codex and Claude Code.
+- [Experiments](${GITHUB_URL}/experiments): compiler, CPU and machine learning benchmarks.
+- [Moto Stupid GP](${GITHUB_URL}/moto-stupid-gp): multiplayer motorcycle racing in the browser.
 - [Portico demo](${BASE_URL}/portico-demo/index.html): Microsoft's Direct3D 9 tutorials running unchanged in the browser on [Portico](https://github.com/matteodante/portico), an open-source library under MPL-2.0.
 
 ## Articles
 
-- [Articles](${BASE_URL}/en/blog): long-form notes, in English, on software Matteo has built.
-- [Why I built an app that erases a drone's own shadow](${BASE_URL}/en/blog/droneclean-shadow-removal): how a narrow cloud shadow remover grew into a native Rust 10-bit video editor for macOS and Windows ([DroneClean Studio](${DRONECLEAN_URL}) and [video-editor](${VIDEO_EDITOR_REPO_URL})).
-- [Miniform: a form inbox that never loses a message](${BASE_URL}/en/blog/miniform-self-hosted-form-inbox): a self-hosted inbox for website forms that saves the message before sending any notification.
-- [GymTree: building for the ninety seconds between sets](${BASE_URL}/en/blog/gymtree-workout-and-coaching): designing a fitness app for the moment between sets, and for the coach on the other side of it.
-- [Maestro: turning "I want to take better photos" into a course](${BASE_URL}/en/blog/maestro-learning-goals-and-practice): an iPhone tutor that writes a course from a goal and calls it finished only when the goal is mastered.
-- [Why my CV is a spaceship](${BASE_URL}/en/blog/portfolio-cockpit-playable-cv): the playable CV on this site, and the rule that keeps it from blocking anyone.
-- [Filo: an AI that remembers you, and learns to forget](${BASE_URL}/en/blog/filo-memory): a self-hosted agent for adult self-reflection, its memory and the study that made it simpler. Filo, formerly Therapist, is experimental software, not therapy.
-- [Portico: old Direct3D programs, unchanged, in a browser tab](${BASE_URL}/en/blog/portico-direct3d9-webgl2): the open-source MPL-2.0 library extracted from a larger browser port, and how its output is checked against real Direct3D 9.
-- [Porting a 400,000-line Windows MMORPG to the browser, multiplayer included](${BASE_URL}/en/blog/porting-a-windows-mmo-client-to-the-browser): a 2000s C++ game client compiled to WebAssembly over an API layer, played against a private test server; the game is not named and nothing of it is distributed.
+- [Articles](${BASE_URL}/en/blog): personal stories, in English, about how Matteo’s projects started.
+- [I built a video editor to avoid paying for After Effects](${BASE_URL}/en/blog/building-a-video-editor): why Matteo went from trying free alternatives to writing his own desktop editor.
+- [I wanted to edit a whole drone flight in one place](${BASE_URL}/en/blog/droneclean-shadow-removal): how flying a DJI Avata 2 shaped an editor for drone footage.
+- [What happens when an old Windows game asks a browser to draw?](${BASE_URL}/en/blog/portico-direct3d9-webgl2): how Portico translates DirectX 9 drawing instructions for a browser.
+- [I brought a game from my childhood back to life in a browser](${BASE_URL}/en/blog/porting-a-windows-mmo-client-to-the-browser): returning to a childhood online game on a private test server. The game is unnamed and nothing from it is distributed.
+- [I wanted to keep my most personal AI conversations in one place](${BASE_URL}/en/blog/filo-memory): keeping an encrypted journal locally, choosing a model and correcting what it remembers. Filo is experimental software for self-reflection.
+- [I didn’t want a monthly bill for a contact form](${BASE_URL}/en/blog/miniform-self-hosted-form-inbox): why a small contact form on an existing server made sense for Matteo’s sites.
+- [I wanted Matt Pocock’s teaching idea on my iPhone](${BASE_URL}/en/blog/maestro-learning-goals-and-practice): turning the idea behind Matt Pocock’s Teach skill into an iPhone app.
+- [The first app I ever made was for the gym](${BASE_URL}/en/blog/gymtree-workout-and-coaching): how a love of training led to a first app and an AI-assisted workout plan.
+- [Somewhere along the way, my CV became a game](${BASE_URL}/en/blog/portfolio-cockpit-playable-cv): how a portfolio grew into a space game with five planets and a playable CV.
 
 ## Contact
 

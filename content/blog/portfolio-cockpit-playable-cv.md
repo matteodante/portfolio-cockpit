@@ -1,54 +1,53 @@
 ---
-title: "Why my CV is a spaceship"
-subtitle: "My website has a normal homepage and a small space game where you fly between planets to read my CV. Here is why I built the game, and the rule that kept it from becoming a gimmick."
+title: "Somewhere along the way, my CV became a game"
+subtitle: "I set out to build a portfolio. Now there’s a little astronaut, a ship you can climb out of and a black hole that can ruin an otherwise promising flight."
 date: 2026-10-20
+updated: 2026-12-22
 cover: images/portfolio-cockpit.jpg
 coverAlt: Conceptual illustration of a white toy astronaut navigating between four small planets in space.
 draft: false
 ---
 
-The astronaut has landed on Earth. The instrument panel reads zero speed, and "Get in touch" is the section within reach. Press dock, and my contact details open.
+There’s a black hole on my CV. If you get close enough, it’ll pull you in even with the engines off.
 
-That is [Portfolio Cockpit](https://www.matteodante.it/en/cockpit), the playable version of my CV. A toy astronaut, four small planets, each one a section: who I am, what I have built, where I have worked, how to reach me. It sits inside my website next to a perfectly ordinary homepage with project links and a booking button.
+I’m aware that this is an unusual way to present a list of previous jobs.
 
-![The live Portfolio Cockpit in a desktop browser, with the astronaut landed on Earth and the docking and navigation controls visible.](images/portfolio-cockpit-desktop.jpg)
+I started Portfolio Cockpit because I wanted a place to put my CV and show the things I’d made. Somewhere along the way the question changed from “How do I get someone to read this?” to **“What happens if they get out of the spaceship?”**
 
-The cockpit in a desktop browser, landed on Earth. The cover of this article is separate concept art.
+## A very long way to get my email address
 
-## Why a game
+Press Play on the homepage and you’re a little astronaut. Follow the arrow to the ship, get on board and pick a destination.
 
-A CV is the most skimmed document in the world. I wanted the person reading mine to spend a few minutes with it, and to come away with one accurate impression: this is someone who builds things, carefully, and enjoys it.
+There are five planets. The one with the rings is where I keep my work history. The reddish one has my projects. Two more tell you a bit about me and what I know how to do.
 
-Space was already my visual identity, with the toy astronaut as an alter ego. Turning the CV into a short flight felt like the honest version of that identity, and not a decoration on top of it. And building a small 3D world in the browser, with real physics for landing and taking off, was exactly the kind of weekend I like.
+I put my contact details on Earth.
 
-## The rule: fun must never block anyone
+![An earlier version of the game with the astronaut standing on Earth and a prompt to open the contact section.](images/portfolio-cockpit-desktop.jpg)
 
-The game had one rule from the first sketch. Nobody should ever need the game to get the information. If you cannot fly, or will not, or you are on a phone with your thumb, the CV is still there.
+*An earlier version of the cockpit. This is roughly how far I was prepared to go to make an email link interesting.*
 
-So there is a plain menu that jumps to any section. Touch screens get movement buttons and a single contextual action. If the 3D scene cannot start at all, the page simply shows links to the CV, my email and the homepage. The keyboard works everywhere, and when a section opens, the keys stop steering the astronaut and start moving through text, then hand control back when you close it.
+You can land, take off again or leave the ship and move around on your own. There’s a radar to help you find your way and a black hole called Gargantua to give you a reason to pay attention to it.
 
-Most of the engineering went into that handoff. A game that keeps running underneath a document you are trying to read is a nuisance; a document that locks the game is a dead end. Getting the boundary right, between the world that moves sixty times a second and the panel you need to read, is the part of the project I would show another engineer first.
+At this point you can spend quite a while on my CV **without reading a single word of it**. I’m fine with that. The game is one of the projects I wanted you to see.
 
-## Small things that had to be true
+## What’s on the other side of Play
 
-The instrument panel reads a few times a second, not every frame, so the interface stays calm while the world moves. A docking action that just became available shows up at once, because that one cannot wait.
+You can also scroll straight past the astronaut.
 
-Pausing must not move you. If you open the menu mid-landing and come back a minute later, the astronaut is exactly where you left it. I wrote tests for that, and for the camera settling the same way on a slow laptop and a fast gaming monitor. They are small tests, and they caught real bugs.
+That’s where you’ll find me in a black polo, the teams I’ve worked with and the projects I spend my time on. Pick a project and you can see the thing itself or read how it started. The blog you’re reading is part of that route.
 
-There is also a co-pilot: a chat that answers questions about my work from my public profile, and from a fuller one if a recruiter has the access code I share. It cannot change anything on the site. It is a guide, not a hand on the controls.
+Further down I’ve put the work I do for other people, from websites and apps to automating everyday tasks with AI. There’s an ordinary email link there too.
+
+If you’re already flying, the menu takes you straight to any section. You can download a copy of my CV or ask the onboard AI about my work. The public version works without a code. I share a more detailed one separately.
 
 ## What I learned
 
-Playful and accessible are not opposites. The accessibility work made the game better, because every shortcut I added for people who did not want to fly was also a shortcut for people who did.
+I used to think about the game as a way to get around my portfolio. Now I like the idea that somebody might come back just to fly.
 
-Build the ordinary path first. The homepage with the booking button is where clients actually land; the cockpit is where I get to be myself.
-
-Tests can be tiny and still matter. "A pause does not teleport the player" is one line of intent and it protected me more than once.
-
-[Take off](https://www.matteodante.it/en/cockpit), in English or Italian, and dock somewhere. If you would rather skip the flight, the menu is right there, and so is my email.
+If that’s you, try leaving the ship. It took me a while to get from writing a CV to being able to say that.
 
 ## Links
 
-- [Portfolio Cockpit](https://www.matteodante.it/en/cockpit): the playable CV, in English and Italian.
-- [matteodante.it](https://www.matteodante.it/en): the homepage, with project links and a booking button.
-- [The code on GitHub](https://github.com/matteodante/portfolio-cockpit): the whole site, including the cockpit and the chat, MIT. Start with the [architecture notes](https://github.com/matteodante/portfolio-cockpit/blob/main/ARCHITECTURE.md).
+- [The game](https://www.matteodante.it/en#play) and [the projects below it](https://www.matteodante.it/en#work).
+- [The source for the site and the game](https://github.com/matteodante/portfolio-cockpit).
+- [The game I grew up playing](porting-a-windows-mmo-client-to-the-browser.md).

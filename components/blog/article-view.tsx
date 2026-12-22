@@ -6,7 +6,6 @@ import {
   BLOG_COPY,
   BLOG_PATH,
   BlogHeader,
-  BookCall,
   FEED_PATH,
 } from '@/components/blog/blog-chrome'
 import MermaidDiagrams from '@/components/blog/mermaid-diagrams'
@@ -45,10 +44,6 @@ export default function ArticleView({ article }: { article: Article }) {
             <a href={article.sourceUrl}>{BLOG_COPY.source}</a>
             <a href={FEED_PATH}>{BLOG_COPY.feed}</a>
           </p>
-          <div className="article-foot-cta">
-            <p>{BLOG_COPY.cta}</p>
-            <BookCall />
-          </div>
         </footer>
       </main>
     </div>
