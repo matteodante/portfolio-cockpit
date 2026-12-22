@@ -32,6 +32,15 @@ drag. Vertical swipes scroll the page and pinch zoom remains available.
   <img src="./preview/mobile.png" alt="Mobile view" width="20%" />
 </p>
 
+## The film
+
+[![Sixteen pictures from the trailer.](./preview/film.jpg)](./film/README.md)
+
+A 36-second trailer recorded from the real game and homepage, assembled and
+exported with [Video Editor](https://github.com/matteodante/video-editor),
+my open source desktop editor. The scripts, the commands and what we learned
+are in [`film/`](./film/README.md).
+
 ## Stack
 
 Next.js 16 · React 19.3 + Compiler · TypeScript 7 strict · Three.js 0.187
@@ -115,6 +124,7 @@ on macOS/Linux. See the workflow guide for first-time installation.
 - `app/api/translations/[locale]/route.ts` — gated full translations
 - `app/llms.txt/route.ts` — public summary only (`force-static`, prerendered at build; `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`)
 - `lib/auth/` — cookie HMAC, AES-GCM secret box, encrypted-paths
+- `film/` — scripts of the trailer, outside the site build
 - `lib/i18n/translations/{en,it}.json` — flat dotted keys (public),
   parity enforced by tests. `.private.json.enc` blobs alongside.
 

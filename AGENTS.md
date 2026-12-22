@@ -496,6 +496,19 @@ requests do not fetch GitHub. Never publish private repositories or drafts.
 - Merging to `main` deploys production: blog-related site changes go through
   a draft PR for Matteo.
 
+## Film
+
+- `film/` holds the scripts of the 36-second trailer (16:9 and 4:5): frozen-clock
+  recordings of the game and the homepage, Blender looks of the ship, the cut on
+  the beats of the track, the sound, and the edit made with Video Editor. Read
+  `film/README.md` before changing it. It is excluded from Biome, `tsc` and the
+  Docker image. Python is formatted with `ruff format --line-length 110`.
+- `film/hooks.patch` applies to the commit named in the README, in a separate
+  worktree. Never apply it to this checkout: it must not reach production.
+- Pictures, clips, music and finished films stay in the ignored `film/out/`.
+  Never commit the track. Wherever the film is posted, credit the music with the
+  line in the README.
+
 ## SEO
 
 - `lib/seo/page-metadata.ts` owns shared page metadata construction and

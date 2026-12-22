@@ -1,0 +1,6 @@
+out
+node_modules/
+.venv/
+__pycache__/
+package-lock.json
+bun.lock

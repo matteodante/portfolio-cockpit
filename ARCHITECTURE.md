@@ -558,6 +558,14 @@ private-src/cv-en.tex`) before encrypting.
 5. Register the audio profile in `scene/audio/cues.ts` and the cover
    in `dock/dock-cover.tsx` under `components/cockpit/`.
 
+## The film (`film/`)
+
+The scripts of the site's trailer. They run by hand against a patched copy of
+the site in another worktree, and nothing in the app imports them. Biome, `tsc`
+and the Docker image leave the folder out. How the recordings, the cut, the
+sound and the Video Editor project fit together is in
+[`film/README.md`](film/README.md).
+
 ## Tests
 
 `bun test`. No Jest or Vitest layer — Bun runs `.test.ts` files

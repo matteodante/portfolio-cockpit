@@ -1,0 +1,62 @@
+diff --git a/components/cockpit/scene/build-world.ts b/components/cockpit/scene/build-world.ts
+index 4357e6d..62b1b84 100644
+--- a/components/cockpit/scene/build-world.ts
++++ b/components/cockpit/scene/build-world.ts
+@@ -361,6 +361,19 @@ function mountWorld(
+     let wakesVisible = false
+     let snapCamera = true
+     let deathElapsed = 0
++    const film = ((window as any).__film ??= {})
++    film.THREE = THREE
++    film.scene = scene
++    film.camera = camera
++    film.astronaut = astronaut
++    film.quality = (q: any) => rendererBundle.setQuality(q, getWidth(), getHeight())
++    film.player = () => player
++    film.world = () => world
++    film.lights = lights
++    film.snap = () => {
++      snapCamera = true
++    }
++    film.backdrop = backdropText
+     const orbit = createOrbitCamera()
+     const inputCtrl = createInputController({
+       onLook: (dx, dy) => {
+@@ -446,8 +459,7 @@ function mountWorld(
+     let lastHudAt = 0
+     let lastHudPhase = player.phase
+     let lastHudNearestId: CockpitSectionId | null = null
+-    const benchmark =
+-      new URLSearchParams(window.location.search).get('benchmark') === '1'
++    const benchmark = true
+     mount.dataset.quality = currentQuality.preset
+     mount.dataset.backend = rendererBundle.backend
+ 
+@@ -698,6 +710,7 @@ function mountWorld(
+         return
+       }
+ 
++      film.before?.(dt, player)
+       planets.update(dt)
+       updateParkedShip(player, planets.planets, dt)
+       asteroids.update(dt)
+@@ -742,6 +755,7 @@ function mountWorld(
+         ejection: player.ejected ? player.stunElapsed : undefined,
+       })
+       snapCamera = false
++      film.shoot?.(dt, camera, player)
+ 
+       camera.updateMatrixWorld()
+       projScreen.multiplyMatrices(
+diff --git a/components/cockpit/scene/three/asteroids.ts b/components/cockpit/scene/three/asteroids.ts
+index a23fa08..37f4b17 100644
+--- a/components/cockpit/scene/three/asteroids.ts
++++ b/components/cockpit/scene/three/asteroids.ts
+@@ -178,6 +178,7 @@ export function createAsteroids(
+   states.forEach(writeMatrix)
+   mesh.instanceMatrix.needsUpdate = true
+ 
++  ;((window as any).__film ??= {}).rocks = states
+   const velocity = new THREE.Vector3()
+   return {
+     mesh,

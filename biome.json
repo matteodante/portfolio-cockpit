@@ -15,6 +15,7 @@
       "!**/.next",
       "!**/dist",
       "!**/public",
+      "!film",
       "!.github",
       "!.vercel",
       "!.impeccable/hook.cache.json",

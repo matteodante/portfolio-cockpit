@@ -53,6 +53,10 @@ Flusso: previz 480p → approvazione → finale 720p/1080p → encode ffmpeg
 
 ## UX / features landing
 
+- [ ] Volo dei progetti: quando la qualità scende su un dispositivo lento,
+      `tune()` in `components/landing/flight/project-flight.ts` chiama
+      `resize()` dopo il render e il canvas resta vuoto per un frame.
+      Ridimensionare prima di disegnare.
 - [ ] Language switcher sulla landing (ora si cambia lingua solo via
       URL o dal cockpit).
 - [ ] Evento analytics sul click PLAY (Vercel Analytics custom event)
