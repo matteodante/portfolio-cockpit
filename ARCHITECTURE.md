@@ -18,13 +18,16 @@ matteodante.it
 
 No CMS, no database. The freelance landing at `/` opens with `#play`
 (`HomeCockpitHero`), which renders a responsive first frame from
-`public/landing-v2/play/` on initial paint (zero Three.js/GLB initial
-payload) and defers loading `CockpitApp` in
-standby mode until after page load plus first human interaction while
-at the top of the page (or immediately on Play hover/focus/click), crossfading
-into live WebGPU without blocking native scroll to `#intro` (whose
-`HeroIdentity` WebGL also defers until `#intro` intersects the viewport) and the
-rest of the server-rendered showcase. In standby a separate camera layer draws
+`public/landing-v2/play/` on initial paint. On supported visits,
+`HomeLoader` covers the page while LandingMotion prepares the project
+flight and the hero mounts CockpitApp in standby. The shared Zustand
+store in components/landing/home-loading.ts tracks both scenes. A fragment
+link or restored scroll position can bypass the wait for the hero.
+Once the loader closes, scrolling is native. The intro portrait loads
+when it enters the viewport. See [project flight](docs/design/project-flight.md)
+for progress, timeouts and the static fallback.
+
+In standby a separate camera layer draws
 only the floating, spring-guided ragdoll and a procedural aurora. Play blends
 the suit into its flight pose over 0.96 seconds, yielding immediately to input
 or reduced motion. Offscreen, paused, reduced-motion,
@@ -40,8 +43,9 @@ model load or frame draw restores the poster with a retry action and a
 direct CV download. Without JavaScript, the hero offers the public PDF
 and the portfolio remains navigable.
 
-Play starts downloading the two Blender models alongside the Three.js chunk.
-Standby only requests the astronaut. Both models use Meshopt compression
+The project flight requests both GLBs alongside the Three.js chunk.
+Standby uses the astronaut. Play reuses the shared downloads and requests
+any missing models when the opening flight was skipped. Both models use Meshopt compression
 with the decoder bundled in Three.js. The [delivery manifest](public/models/cockpit/origin.json)
 records the packing options. Preserve the material slots, animation names,
 named joints and sockets when re-exporting. The shader uses floating-point

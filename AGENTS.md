@@ -157,12 +157,9 @@ application database.
   sections: play, intro, personal projects, contact and brands. The header
   shows Blog, also on phones. `HomeCockpitHero` dynamically imports
   `CockpitApp` and uses responsive WebP posters from `public/landing-v2/play/` on
-  initial paint with zero Three.js/WebGPU/GLB initial payload, then defers
-  mounting the live WebGPU 3D standby scene until after `load` and first human
-  interaction while `#play` is at the top of the viewport (or immediately on
-  non-touch hover/focus of **Gioca / Play**, respecting `prefers-reduced-motion`,
-  `Save-Data`, and motion pause) with an opacity crossfade and no scroll
-  interception. Offscreen or paused states stop RAF cleanly; reduced-motion,
+  initial paint. On motion-enabled visits, HomeLoader waits for the live
+  hero and project flight before releasing native scroll. Reduced motion
+  and Save-Data keep the poster. Offscreen or paused states stop RAF cleanly; reduced-motion,
   no-JS and WebGPU/WebGL failure retain the static poster. **Gioca / Play**
   accepts an optional CV code. Cancel, Escape or leaving the hero aborts
   pending code verification. Escape also cancels loading. Flight requires
@@ -186,7 +183,7 @@ application database.
   adaptive resolution, `flight-scene.ts` the camera and the astronaut, and
   `exhibits/` one file per object. A new featured project needs an exhibit
   there; the `builders` record fails to compile without it. Three.js, models
-  and screenshots load only near `#work`. `data-flight` on the landing root
+  and screenshots load during the opening screen. `data-flight` on the landing root
   selects the pinned layout. Pause, reduced motion, Save-Data, no JavaScript,
   no WebGL2 and a lost context show the same content as a list with covers.
   Rendering stops outside the section and in hidden tabs. See

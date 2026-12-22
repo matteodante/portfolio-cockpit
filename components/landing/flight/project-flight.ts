@@ -1,4 +1,5 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { downloadModel } from '@/components/cockpit/scene/player/model-download'
 import {
   DWELL,
   type FlightKey,
@@ -22,7 +23,11 @@ const clamp = (value: number) => Math.max(0, Math.min(1, value))
  * One 3D flight behind the projects and the contact section. The page keeps
  * its native scroll and its text; this only reads where they are.
  */
-export function createProjectFlight(root: HTMLElement, onFail: () => void) {
+export function createProjectFlight(
+  root: HTMLElement,
+  onProgress: (loaded: number) => void,
+  onFail: () => void
+) {
   const view = root.querySelector<HTMLElement>('[data-flight-view]')
   const work = root.querySelector<HTMLElement>('#work')
   const opening = root.querySelector<HTMLElement>('[data-flight-opening]')
@@ -202,6 +207,9 @@ export function createProjectFlight(root: HTMLElement, onFail: () => void) {
     canvas = document.createElement('canvas')
     canvas.addEventListener('webglcontextlost', fail)
     view.prepend(canvas)
+    void downloadModel('astronaut')
+    void downloadModel('ship')
+    onProgress(0.08)
     try {
       const { createFlightScene: create } = await import(
         '@/components/landing/flight/flight-scene'
@@ -210,13 +218,17 @@ export function createProjectFlight(root: HTMLElement, onFail: () => void) {
         (entry) => entry.dataset.projectId
       ) as unknown as ProjectIds
       if (disposed) return
-      const ready = await create(canvas, ids, compact)
+      onProgress(0.25)
+      const ready = await create(canvas, ids, compact, (loaded) => {
+        if (!disposed) onProgress(0.25 + loaded * 0.7)
+      })
       if (disposed) return ready.dispose()
       scene = ready
       ratio = Math.min(window.devicePixelRatio || 1, compact ? 1.7 : 1.6)
       measure()
       stop = stopAt(keys, window.scrollY)
       view.setAttribute('data-ready', '')
+      onProgress(1)
       wake()
     } catch (error) {
       if (disposed) return
@@ -230,20 +242,9 @@ export function createProjectFlight(root: HTMLElement, onFail: () => void) {
     onFail()
   }
 
-  const approach = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry?.isIntersecting) return
-      approach.disconnect()
-      void start()
-    },
-    // Under the height of the intro, so nothing loads before the first scroll.
-    { rootMargin: '60% 0px' }
-  )
-
   function destroy() {
     disposed = true
     cancelAnimationFrame(frame)
-    approach.disconnect()
     ScrollTrigger.removeEventListener('refresh', measure)
     window.removeEventListener('scroll', wake)
     window.removeEventListener('pointermove', onPointer)
@@ -260,10 +261,10 @@ export function createProjectFlight(root: HTMLElement, onFail: () => void) {
 
   measure()
   syncText(window.scrollY)
-  approach.observe(work)
   ScrollTrigger.addEventListener('refresh', measure)
   window.addEventListener('scroll', wake, { passive: true })
   window.addEventListener('pointermove', onPointer, { passive: true })
   document.addEventListener('visibilitychange', onVisibility)
+  void start()
   return destroy
 }

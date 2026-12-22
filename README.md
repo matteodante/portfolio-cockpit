@@ -10,7 +10,12 @@ and a password-gated full CV (AES-256-GCM encrypted at rest). EN/IT.
 
 [Open the Italian homepage](https://www.matteodante.it/it#play) or
 [open the English homepage](https://www.matteodante.it/en#play). Choose
-**Play** to fly, or scroll straight to the portfolio. A code is optional.
+**Play** to fly, or scroll through the projects. A code is optional.
+
+On supported devices, **Decollo / Takeoff** prepares the 3D flight before
+scrolling begins. After five seconds you can enter without 3D. Reduced
+motion and data saving skip the flight automatically. See the
+[project flight guide](./docs/design/project-flight.md).
 
 ## Featured App Store products
 
@@ -94,7 +99,7 @@ on macOS/Linux. See the workflow guide for first-time installation.
 
 ## Layout
 
-- `app/[lang]/page.tsx` → landing hero, services, projects, contact
+- `app/[lang]/page.tsx` → play, intro, projects, contact and brands
 - `components/landing/home-cockpit-hero.tsx` → dynamic `CockpitApp` from `#play`
 - The old localized `/cockpit` URLs redirect to the matching homepage.
 - `proxy.ts` — Next 16 middleware. Locale detect + redirect.

@@ -15,6 +15,8 @@ import {
   downloadModel,
   resetDownloads,
 } from '@/components/cockpit/scene/player/model-download'
+import { canFly } from '@/components/landing/flight/project-flight'
+import { useHomeLoading } from '@/components/landing/home-loading'
 import { cvPdfPath } from '@/lib/constants/site'
 import { type UnlockResult, useT, useUnlock } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n/config'
@@ -124,7 +126,7 @@ export default function HomeCockpitHero({
     setVerification(null)
   }, [])
 
-  // Fetch in parallel with the Three.js chunk. The ship is only needed on Play.
+  // Fetch in parallel with the Three.js chunk. The project flight shares these bytes.
   const mountPilot = useCallback(() => {
     void downloadModel('astronaut')
     setMountScene(true)
@@ -171,6 +173,26 @@ export default function HomeCockpitHero({
       mo?.disconnect()
     }
   }, [cancelVerification])
+
+  // The opening screen also waits for the live astronaut, when it is in view.
+  useEffect(() => {
+    if (useHomeLoading.getState().finished) return
+    if (
+      window.location.hash ||
+      window.scrollY >= 48 ||
+      !canFly() ||
+      !isAutoMountAllowed(false)
+    ) {
+      useHomeLoading.setState({ heroDone: true })
+      return
+    }
+    mountPilot()
+  }, [mountPilot])
+
+  useEffect(() => {
+    if (sceneReady || sceneUnavailable)
+      useHomeLoading.setState({ heroDone: true })
+  }, [sceneReady, sceneUnavailable])
 
   useEffect(() => {
     if (mountScene || sceneUnavailable) return

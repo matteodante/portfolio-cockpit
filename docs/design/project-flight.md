@@ -24,7 +24,14 @@ for each featured project) and lands on the Moon next to "Work with me".
 
 ## Rules
 
-- Scroll is never intercepted. Text, links and focus order are plain HTML.
+- HomeLoader locks scroll and keyboard access to the page during initial
+  setup. Progress tracks model loading, textures, shader compilation and
+  rendering each stop. The hero also signals readiness when in view.
+  The percentage reflects setup stages, not bytes transferred. Screenshots
+  have an eight-second budget and can appear later on their displays.
+  After five seconds visitors can choose the static page. After 45 seconds
+  it opens automatically if setup has stalled. Native scrolling resumes
+  when the loader closes. Text, links and focus order are plain HTML.
 - The page works without the scene: pause, reduced motion, Save-Data, missing
   WebGL2, a failed download and a lost context all fall back to the list of
   projects with covers and the lunar film.

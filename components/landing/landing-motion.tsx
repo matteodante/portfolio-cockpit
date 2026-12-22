@@ -10,6 +10,7 @@ import {
   canFly,
   createProjectFlight,
 } from '@/components/landing/flight/project-flight'
+import { useHomeLoading } from '@/components/landing/home-loading'
 
 type LandingMotionProps = {
   children: ReactNode
@@ -199,6 +200,12 @@ export default function LandingMotion({
       if (cinema) root.setAttribute('data-cinema', 'true')
       else root.removeAttribute('data-cinema')
       root.toggleAttribute('data-flight', cinema && !grounded)
+      if (!cinema || grounded)
+        useHomeLoading.setState({
+          flightDone: true,
+          heroDone: true,
+          finished: true,
+        })
       measure()
       // Only mode changes reposition the page, never mobile address-bar resizes.
       if (cinema !== previousMode && scroll > 0) {
@@ -253,10 +260,18 @@ export default function LandingMotion({
         // Without the 3D flight the same content is a list with its covers.
         const land = grounded
           ? undefined
-          : createProjectFlight(root, () => {
-              grounded = true
-              configure()
-            })
+          : createProjectFlight(
+              root,
+              (loaded) =>
+                useHomeLoading.setState({
+                  flight: loaded,
+                  flightDone: loaded === 1,
+                }),
+              () => {
+                grounded = true
+                configure()
+              }
+            )
         const contact = root.querySelector<HTMLElement>('[data-contact-film]')
         const stopContact =
           grounded && contact ? observeContactFilm(contact) : undefined
@@ -283,6 +298,13 @@ export default function LandingMotion({
 
     configure()
     configureRef.current = configure
+    // Entering without 3D is the same choice as reducing motion in the menu.
+    const stopLoading = useHomeLoading.subscribe((now, before) => {
+      if (!now.skipped || before.skipped) return
+      pausedRef.current = true
+      setPaused(true)
+      configure()
+    })
     root.setAttribute('data-interactive', 'true')
     let observedSize = ''
     const observer = new ResizeObserver(([entry]) => {
@@ -304,6 +326,7 @@ export default function LandingMotion({
 
     return () => {
       mounted = false
+      stopLoading()
       window.clearTimeout(refreshTimer)
       observer.disconnect()
       context?.revert()

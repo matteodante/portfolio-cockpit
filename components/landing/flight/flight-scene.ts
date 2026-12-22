@@ -93,7 +93,8 @@ async function loadModel(name: FlightModel) {
 export async function createFlightScene(
   canvas: HTMLCanvasElement,
   projects: readonly ProjectId[],
-  compact: boolean
+  compact: boolean,
+  onProgress: (loaded: number) => void
 ) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -168,6 +169,7 @@ export async function createFlightScene(
       loadModel('astronaut'),
       loadModel('ship'),
     ])
+    onProgress(0.35)
     const builders: Record<ProjectId, () => Exhibit> = {
       droneclean: () => droneExhibit(workshop),
       video_editor: () => editorExhibit(workshop),
@@ -484,13 +486,22 @@ export async function createFlightScene(
       renderer.render(scene, camera)
     }
 
-    // Screenshots usually arrive first. A slow one appears on its screen later
-    // instead of holding back the whole flight.
+    // Wait for the screenshots, but not forever: a very slow one appears on
+    // its screen later instead of holding back the whole flight.
     await new Promise<void>((resolve) => {
-      manager.onLoad = () => resolve()
-      setTimeout(resolve, 1200)
+      manager.onProgress = (_url, loaded, total) =>
+        onProgress(0.35 + (0.3 * loaded) / total)
+      const timeout = setTimeout(resolve, 8000)
+      manager.onLoad = () => {
+        clearTimeout(timeout)
+        resolve()
+      }
     })
+    manager.onProgress = () => {
+      // Ignore late textures once compilation begins.
+    }
     await renderer.compileAsync(scene, camera)
+    onProgress(0.75)
     // Upload each stop's buffers and images now, one per task, not mid-scroll.
     resize(64, 64, 1)
     for (let stop = 0; stop <= last + 1; stop++) {
@@ -502,6 +513,7 @@ export async function createFlightScene(
         pointer: { x: 0, y: 0 },
         pad: { x: 32, y: 32, height: 30 },
       })
+      onProgress(0.75 + (0.25 * (stop + 1)) / (last + 2))
     }
     return {
       resize,

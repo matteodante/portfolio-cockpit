@@ -382,5 +382,8 @@
   "home.projects.play": "Play",
   "home.projects.code": "GitHub",
   "home.projects.store": "App Store",
-  "home.projects.article": "Read article"
+  "home.projects.article": "Read article",
+  "home.loader.word": "Takeoff",
+  "home.loader.label": "Loading the 3D models",
+  "home.loader.skip": "Enter without 3D"
 }

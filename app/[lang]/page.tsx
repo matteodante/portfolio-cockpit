@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import HomeAssistant from '@/components/landing/home-assistant'
+import HomeLoader from '@/components/landing/home-loader'
+import { makeT } from '@/components/landing/i18n'
 import LandingPage from '@/components/landing/landing-page'
 import { BASE_URL, CV_MARKDOWN_PATHS } from '@/lib/constants/site'
 import { isValidLocale } from '@/lib/i18n/config'
@@ -35,6 +37,7 @@ export async function generateMetadata({
 export default async function Page({ params }: PageProps) {
   const { lang } = await params
   if (!isValidLocale(lang)) notFound()
+  const t = makeT(lang)
 
   return (
     <>
@@ -47,6 +50,11 @@ export default async function Page({ params }: PageProps) {
             '\\u003c'
           ),
         }}
+      />
+      <HomeLoader
+        word={t('home.loader.word')}
+        label={t('home.loader.label')}
+        skip={t('home.loader.skip')}
       />
       <LandingPage locale={lang} />
       <HomeAssistant key={lang} locale={lang} />

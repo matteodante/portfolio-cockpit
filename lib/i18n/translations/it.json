@@ -382,5 +382,8 @@
   "home.projects.play": "Gioca",
   "home.projects.code": "GitHub",
   "home.projects.store": "App Store",
-  "home.projects.article": "Articolo (EN)"
+  "home.projects.article": "Articolo (EN)",
+  "home.loader.word": "Decollo",
+  "home.loader.label": "Carico i modelli 3D",
+  "home.loader.skip": "Entra senza 3D"
 }
