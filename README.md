@@ -17,6 +17,10 @@ scrolling begins. After five seconds you can enter without 3D. Reduced
 motion and data saving skip the flight automatically. See the
 [project flight guide](./docs/design/project-flight.md).
 
+Before pressing **Play**, move the pointer near the astronaut, tap the
+helmet or drag a glove or boot. On touchscreens, start with a sideways
+drag. Vertical swipes scroll the page and pinch zoom remains available.
+
 ## Featured App Store products
 
 - **[Maestro: Learn Anything](https://apps.apple.com/us/app/maestro-learn-anything/id6780267046?uo=4)** — native iOS AI tutor with source-grounded lessons, quizzes, review, and tutor chat.

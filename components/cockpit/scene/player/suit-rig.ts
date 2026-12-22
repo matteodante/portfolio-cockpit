@@ -77,7 +77,8 @@ export function rigBody(model: Group) {
     for (const { bone, i, j, bind, aim, last } of bones) {
       if (doll) {
         bone.parent!.getWorldQuaternion(rot).invert()
-        dir.subVectors(doll.points[j]!, doll.points[i]!).normalize()
+        const points = drift?.points ?? doll.points
+        dir.subVectors(points[j]!, points[i]!).normalize()
         if (drift) dir.applyQuaternion(drift.frame)
         dir.applyQuaternion(rot)
         aimRotation.setFromUnitVectors(aim, dir).multiply(bind)
@@ -180,6 +181,10 @@ export function pilotModel(gltf: GLTF) {
         }
       }
       rig(home?.doll ?? doll, blend, home)
+      if (home) {
+        head.rotateY(home.local.x * 0.36 * home.weight)
+        head.rotateX(-home.local.y * 0.24 * home.weight)
+      }
     },
     dispose() {
       mixer.stopAllAction()

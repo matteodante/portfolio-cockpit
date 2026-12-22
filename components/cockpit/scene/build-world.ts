@@ -15,6 +15,7 @@ import {
   createHomeDrift,
   HOME_LAYER,
 } from '@/components/cockpit/scene/player/home-drift'
+import { bindHomeGesture } from '@/components/cockpit/scene/player/home-gesture'
 import {
   BH_DEATH_RADIUS,
   DEATH_DURATION,
@@ -278,6 +279,18 @@ function mountWorld(
       },
       aurora.visor
     )
+    const hero = mount.closest?.<HTMLElement>('#play')
+    const toy =
+      hero && !astronaut.reducedMotion
+        ? bindHomeGesture(
+            hero,
+            drift,
+            () =>
+              !(startedRef.current || suspendedRef.current) &&
+              astronaut.pilotReady
+          )
+        : undefined
+    if (toy) cleanups.push(toy.dispose)
     refs.astronaut.current = astronaut
     cleanups.push(() => {
       astronaut.dispose()
@@ -554,6 +567,7 @@ function mountWorld(
       if (startedTransitioned) {
         renderedFlight = undefined
         if (isStarted) loadShip()
+        toy?.clear()
         syncTouchAction(isStarted)
         // Standby and shader compilation must not lower flight quality.
         startedAt = now
@@ -592,6 +606,7 @@ function mountWorld(
         lastStartedEpoch = startedEpoch
       }
       if (suspendedRef.current) {
+        toy?.clear()
         inputCtrl.reset()
         if (forceSingleRender) {
           if (!isStarted) renderStandby(0)

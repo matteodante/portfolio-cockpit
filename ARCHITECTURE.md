@@ -119,6 +119,20 @@ offscreen in standby and behind menus or docks. The visible
 disk updates asteroid wakes at up to 30 Hz and responds to nearby player
 motion each frame. Clearing the density texture touches its dirty region.
 
+#### Standby astronaut
+
+`home-gesture.ts` listens for primary pointer events on the hero. A press
+selects the nearest projected joint within reach. Touch drags start sideways
+and reuse the hero bounds from the press. Vertical pan and pinch stay native.
+Pointer cancellation, blur, suspension and game launch release the grip.
+
+`home-drift.ts` uses the same Verlet ragdoll and joint limits as flight
+impacts. A spring pulls one joint while a tap spreads its impulse over six
+physics ticks. The rest of the suit follows the constraints. The solver runs
+at 60 Hz and the renderer interpolates the torso and limbs together between
+ticks. No additional animation loop is needed. The poster and reduced-motion
+paths keep the page usable without the interaction.
+
 #### Per-frame work
 
 ```

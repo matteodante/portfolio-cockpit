@@ -297,6 +297,10 @@ application database.
 The homepage hero owns `playing` and `flightReady`. `CockpitApp` owns
 `near`, `docked` and `menuOpen`. Standby renders the animated pilot and
 aurora. The ship, planets and lensing pipeline are built for flight.
+In standby, `home-gesture.ts` handles pointer input and `home-drift.ts`
+interpolates the flight ragdoll for display. Keep vertical scrolling and
+pinch zoom native on touchscreens. Test both a sideways drag and a vertical
+swipe starting on the astronaut, then launch and exit the game.
 Loading, offscreen standby, hidden tabs and open menus or docks can
 suspend RAF. GLB callbacks, resize and resume wake the loop. Failed
 initialization returns to the hero with a download link and retry.

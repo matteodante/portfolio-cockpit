@@ -397,8 +397,7 @@ export class Ragdoll {
     }
   }
 
-  orientation(out: Quaternion) {
-    const p = this.points
+  orientation(out: Quaternion, p: readonly V[] = this.points) {
     const right = this.right.subVectors(p[6]!, p[3]!).normalize()
     const up = this.up.subVectors(p[1]!, p[0]!).normalize()
     // +Z is visor/chest (front), -Z is jetpack (back, particle 15).

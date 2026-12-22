@@ -343,7 +343,6 @@ export function createAstronaut(
           : 0
         if (home) {
           body.slerp(home.rotation, home.weight)
-          home.doll.orientation(home.frame)
           home.frame.invert().premultiply(body)
         }
         suit.quaternion.copy(body)

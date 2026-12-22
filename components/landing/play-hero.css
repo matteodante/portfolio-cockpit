@@ -6,6 +6,16 @@
   overflow: clip;
   background: transparent;
 }
+.play-hero[data-playing="false"][data-scene-ready="true"] {
+  touch-action: pan-y pinch-zoom;
+}
+.play-hero[data-pilot="near"] {
+  cursor: grab;
+}
+.play-hero[data-pilot="held"] {
+  cursor: grabbing;
+  user-select: none;
+}
 .play-hero-poster {
   position: absolute;
   inset: 0;
