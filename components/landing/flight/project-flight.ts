@@ -236,7 +236,8 @@ export function createProjectFlight(root: HTMLElement, onFail: () => void) {
       approach.disconnect()
       void start()
     },
-    { rootMargin: '120% 0px' }
+    // Under the height of the intro, so nothing loads before the first scroll.
+    { rootMargin: '60% 0px' }
   )
 
   function destroy() {

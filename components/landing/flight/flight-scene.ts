@@ -484,10 +484,11 @@ export async function createFlightScene(
       renderer.render(scene, camera)
     }
 
-    // Decode images and compile every program before the first real frame.
-    await new Promise<void>((resolve, reject) => {
+    // Screenshots usually arrive first. A slow one appears on its screen later
+    // instead of holding back the whole flight.
+    await new Promise<void>((resolve) => {
       manager.onLoad = () => resolve()
-      manager.onError = (url) => reject(new Error(`Could not load ${url}`))
+      setTimeout(resolve, 1200)
     })
     await renderer.compileAsync(scene, camera)
     // Upload each stop's buffers and images now, one per task, not mid-scroll.
