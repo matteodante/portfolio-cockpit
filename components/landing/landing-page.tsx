@@ -6,26 +6,20 @@ import HeroIdentity from '@/components/landing/hero-identity'
 import HomeCockpitHero from '@/components/landing/home-cockpit-hero'
 import { makeT } from '@/components/landing/i18n'
 import LandingMotion from '@/components/landing/landing-motion'
+import ProjectIndex from '@/components/landing/project-index'
 import ServicesSection from '@/components/landing/services-section'
 import WorkSequence from '@/components/landing/work-sequence'
-import PortfolioEvidence from '@/components/marketing/portfolio-evidence'
-import TeamExperience from '@/components/marketing/team-experience'
 import BrandAvatar from '@/components/shared/brand-avatar'
 import LanguageSwitcher from '@/components/shared/language-switcher'
 import {
   CAL_BOOKING_URL,
   EMAIL_HREF,
   GITHUB_URL,
-  GYMTREE_APP_STORE_URL,
-  GYMTREE_APP_STORE_URL_IT,
   LINKEDIN_URL,
-  MAESTRO_APP_STORE_URL,
-  MAESTRO_APP_STORE_URL_IT,
   NAME,
 } from '@/lib/constants/contact'
 import { PRIVACY_PATHS } from '@/lib/constants/site'
 import type { Locale } from '@/lib/i18n/config'
-import { MARKETING_PAGES } from '@/lib/seo/marketing-pages'
 
 function Arrow() {
   return (
@@ -82,39 +76,17 @@ export function BookingLink({
 function NameLines() {
   return (
     <>
-      <span className="hero-name-outline">Matteo</span>
+      <span className="hero-name-outline">It’s</span>{' '}
       <strong>
-        Dante<span className="name-period">.</span>
+        Me<span className="name-period">.</span>
       </strong>
     </>
   )
 }
 
-const PROJECTS = [
-  {
-    id: 'maestro',
-    name: 'Maestro',
-    en: MAESTRO_APP_STORE_URL,
-    it: MAESTRO_APP_STORE_URL_IT,
-  },
-  {
-    id: 'gymtree',
-    name: 'GymTree',
-    en: GYMTREE_APP_STORE_URL,
-    it: GYMTREE_APP_STORE_URL_IT,
-  },
-] as const
-
 export default function LandingPage({ locale }: { locale: Locale }) {
   const t = makeT(locale)
-  const sections = [
-    'play',
-    'intro',
-    'services',
-    'brands',
-    'work',
-    'contact',
-  ].map((id) => ({
+  const sections = ['play', 'intro', 'brands', 'work', 'contact'].map((id) => ({
     id,
     label: t(`home.nav.${id}`),
   }))
@@ -142,11 +114,11 @@ export default function LandingPage({ locale }: { locale: Locale }) {
           className="landing-header-links"
           aria-label={t('home.header.label')}
         >
-          <Link className="landing-work-link" href="#services">
-            {t('home.nav.services')}
-          </Link>
           <Link className="landing-work-link" href="#work">
             {t('home.nav.work')}
+          </Link>
+          <Link className="landing-work-link" href="#contact">
+            {t('home.nav.contact')}
           </Link>
           <Link
             className="landing-work-link landing-blog-link"
@@ -191,7 +163,7 @@ export default function LandingPage({ locale }: { locale: Locale }) {
             <div className="hero-shade" aria-hidden="true" />
             <div className="hero-composition">
               <div className="hero-copy">
-                <div className="hero-title" data-hero-glitch="title">
+                <div lang="en" className="hero-title" data-hero-glitch="title">
                   <h2 id="intro-heading" className="hero-name">
                     <NameLines />
                   </h2>
@@ -210,11 +182,6 @@ export default function LandingPage({ locale }: { locale: Locale }) {
                 </div>
                 <p className="hero-role" data-hero-glitch="copy">
                   {t('home.hero.role')}
-                </p>
-                <p className="hero-offer" data-hero-glitch="copy">
-                  {t('home.hero.line1')}
-                  <br />
-                  {t('home.hero.line2')}
                 </p>
                 <div className="hero-actions">
                   <BookingLink label={t('home.book')} />
@@ -241,8 +208,6 @@ export default function LandingPage({ locale }: { locale: Locale }) {
           </div>
         </section>
 
-        <ServicesSection locale={locale} />
-
         <BrandsSection locale={locale} />
 
         <section
@@ -250,85 +215,11 @@ export default function LandingPage({ locale }: { locale: Locale }) {
           className="flight-stop"
           aria-labelledby="work-heading"
         >
-          <WorkSequence title={t('home.work.title')} />
-          <div className="flight-panel projects-panel">
-            <section
-              className="work-composition"
-              aria-labelledby="projects-heading"
-            >
-              <div className="projects-intro">
-                <h2 id="projects-heading">{t('home.projects.title')}</h2>
-                <p>{t('home.projects.body')}</p>
-              </div>
-              <PortfolioEvidence locale={locale} placement="home_work" />
-              <Link
-                href={MARKETING_PAGES.piuudito.paths[locale]}
-                className="website-proof"
-                data-track="case_study_opened"
-                data-project="piuudito"
-                data-placement="home_work"
-                data-project-depth
-              >
-                <Image
-                  src="/landing-v2/piuudito/desktop.jpg"
-                  width={1440}
-                  height={1000}
-                  alt={t('home.work.piuudito.alt')}
-                  sizes="(max-width: 799px) 90vw, (min-width: 1800px) 880px, 52vw"
-                  quality={90}
-                />
-                <div>
-                  <h3>PiùUDITO</h3>
-                  <p>{t('home.work.piuudito.body')}</p>
-                  <span>
-                    {t('home.work.piuudito.open')}
-                    <Arrow />
-                  </span>
-                </div>
-              </Link>
-              <div className="project-pair">
-                {PROJECTS.map((project) => (
-                  <Link
-                    key={project.id}
-                    href={project[locale]}
-                    className={`project-proof project-proof-${project.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${project.name} — ${t('home.work.open')}`}
-                    data-track="project_opened"
-                    data-placement="home_work"
-                    data-project={project.id}
-                    data-project-depth
-                  >
-                    <div className="project-screens">
-                      {[1, 2].map((index) => (
-                        <Image
-                          key={index}
-                          src={`/landing-v2/${project.id}${locale === 'en' ? '-en' : ''}-${index}.jpg`}
-                          alt={t(`home.work.${project.id}.alt${index}`)}
-                          width={221}
-                          height={480}
-                          quality={90}
-                          sizes="(max-width: 799px) 36vw, (min-width: 1800px) 240px, 18vw"
-                        />
-                      ))}
-                      <span className="project-open">
-                        <Arrow />
-                      </span>
-                    </div>
-                    <div className="project-title-row">
-                      <h3>{project.name}</h3>
-                      <span>
-                        App Store <Arrow />
-                      </span>
-                    </div>
-                    <p>{t(`home.work.${project.id}.body`)}</p>
-                  </Link>
-                ))}
-              </div>
-              <TeamExperience locale={locale} />
-            </section>
-          </div>
+          <WorkSequence
+            first={t('home.work.first')}
+            title={t('home.work.title')}
+          />
+          <ProjectIndex locale={locale} />
         </section>
 
         <section
@@ -336,6 +227,7 @@ export default function LandingPage({ locale }: { locale: Locale }) {
           className="flight-stop"
           aria-labelledby="contact-heading"
         >
+          <span id="services" aria-hidden="true" />
           <div
             className="contact-landscape"
             data-contact-film
@@ -360,33 +252,44 @@ export default function LandingPage({ locale }: { locale: Locale }) {
           </div>
           <div className="flight-panel">
             <div className="contact-composition">
-              <h2 id="contact-heading">
-                {t('home.contact.line1')}
-                <br />
-                <span>{t('home.contact.line2')}</span>
-              </h2>
-              <p className="section-lead">{t('home.contact.body')}</p>
-              <BookingLink label={t('home.book')} />
-              <Link
-                className="contact-email"
-                href={EMAIL_HREF}
-                data-track="contact_clicked"
-                data-placement="home_contact"
-              >
-                {t('home.contact.email')}
-              </Link>
-              <div className="contact-socials">
-                <Link href={LINKEDIN_URL}>LinkedIn</Link>
-                <Link href={GITHUB_URL}>GitHub</Link>
-                <Link href="/en/blog" hrefLang="en">
-                  {t('home.nav.blog')}
-                </Link>
-                <Link href={PRIVACY_PATHS[locale]}>Privacy</Link>
+              <div className="contact-main">
+                <div>
+                  <h2 id="contact-heading">
+                    <span>{t('home.contact.line1')}</span>{' '}
+                    <strong>
+                      {t('home.contact.line2')}
+                      <span className="name-period">.</span>
+                    </strong>
+                  </h2>
+                  <p className="section-lead">{t('home.contact.body')}</p>
+                  <div className="contact-actions">
+                    <BookingLink label={t('home.book')} />
+                    <Link
+                      className="contact-email"
+                      href={EMAIL_HREF}
+                      data-track="contact_clicked"
+                      data-placement="home_contact"
+                    >
+                      {t('home.contact.email')}
+                    </Link>
+                  </div>
+                </div>
+                <ServicesSection locale={locale} />
               </div>
-              <Link className="cockpit-invitation" href="#play">
-                <span>{t('home.cockpit')}</span>
-                <Arrow />
-              </Link>
+              <div className="contact-footer">
+                <div className="contact-socials">
+                  <Link href={LINKEDIN_URL}>LinkedIn</Link>
+                  <Link href={GITHUB_URL}>GitHub</Link>
+                  <Link href="/en/blog" hrefLang="en">
+                    {t('home.nav.blog')}
+                  </Link>
+                  <Link href={PRIVACY_PATHS[locale]}>Privacy</Link>
+                </div>
+                <Link className="cockpit-invitation" href="#play">
+                  <span>{t('home.cockpit')}</span>
+                  <Arrow />
+                </Link>
+              </div>
             </div>
           </div>
         </section>

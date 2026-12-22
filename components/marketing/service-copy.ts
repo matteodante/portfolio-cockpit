@@ -1,21 +1,21 @@
 export const APP_COPY = {
   it: {
     websites: 'App e software',
-    hero: 'La tua idea. Un’app da usare davvero.',
+    hero: 'App e software su misura.',
     intro:
-      'App mobile, applicazioni web e software su misura per startup e imprese. Lavori direttamente con me, dalle prime funzionalità al rilascio.',
+      'Che cosa deve riuscire a fare una persona al primo utilizzo? Partiamo da lì. Progetto l’interfaccia, sviluppo l’app e la collego ai sistemi che usi già.',
     book: 'Parliamo della tua app',
     price: 'Preventivo su richiesta',
     priceNote:
-      'Funzionalità, piattaforme e integrazioni definiscono il progetto.',
-    proof: 'Due prodotti, già nelle mani degli utenti.',
+      'Il costo dipende dalle funzioni, dalle piattaforme e dai servizi da collegare.',
+    proof: 'Quanto tempo ha chi usa l’app?',
     proofBody:
-      'Maestro e GymTree sono prodotti personali che ho progettato e sviluppato. Puoi provarli sull’App Store: sono esempi concreti del lavoro che posso seguire, dall’interfaccia al backend.',
-    scopeTitle: 'Il software che serve al tuo progetto.',
+      'Ho progettato Maestro per chi ha tempo di fermarsi su una risposta sbagliata. In GymTree, tra due serie, voglio che bastino pochi tocchi per registrare il peso e ripartire.',
+    scopeTitle: 'Telefono, browser o entrambi?',
     scopes: [
       [
         'App mobile',
-        'Un prodotto da portare sul telefono dei tuoi utenti, con un’esperienza pensata per ciò che devono fare.',
+        'Un’app può usare la fotocamera, inviare notifiche o salvare i progressi anche senza rete.',
       ],
       [
         'Applicazioni web',
@@ -26,11 +26,11 @@ export const APP_COPY = {
         'API, pagamenti e collegamenti con i sistemi già presenti nella tua attività.',
       ],
     ],
-    processTitle: 'Dall’idea alla prima versione utile.',
+    processTitle: 'La prima versione',
     process: [
       [
         'Scegliamo cosa costruire',
-        'Utenti, attività principali e vincoli. Definiamo le funzionalità della prima versione e quelle che possono aspettare.',
+        'Scegliamo una prima attività da provare con gli utenti e decidiamo quali funzioni possono aspettare.',
       ],
       [
         'Progettiamo e sviluppiamo',
@@ -44,7 +44,7 @@ export const APP_COPY = {
     faqs: [
       [
         'Quanto costa sviluppare un’app?',
-        'Dipende dalle funzionalità, dalle piattaforme e dai sistemi da integrare. Il preventivo arriva dopo aver definito un perimetro concreto.',
+        'Dipende dalle funzionalità, dalle piattaforme e dai sistemi da integrare. Ti preparo un preventivo quando abbiamo scelto cosa includere nella prima versione.',
       ],
       [
         'Possiamo partire da una prima versione piccola?',
@@ -59,26 +59,27 @@ export const APP_COPY = {
         'Possiamo includere il rilascio web o la preparazione per gli store. Account, requisiti e gestione successiva vengono definiti nel progetto.',
       ],
     ],
-    contactTitle: 'Cosa deve fare la tua app?',
+    contactTitle: 'Chi userà la tua app?',
     contactBody:
-      'Raccontami cosa devono poter fare, da dove parti e quali vincoli hai. Definiamo la prima versione insieme.',
+      'Descrivimi una cosa che oggi richiede troppi passaggi. Se hai già uno schizzo o un prototipo, possiamo partire da quello.',
   },
   en: {
     websites: 'Apps & software',
-    hero: 'Your idea. An app people can use.',
+    hero: 'Custom apps and software.',
     intro:
-      'Mobile apps, web applications and custom software for startups and businesses. Work directly with me, from the first features to release.',
+      'What should someone be able to do the first time they open your app? We start there. I design the interface, build the app and connect it to the systems you already use.',
     book: 'Let’s discuss your app',
     price: 'Quote on request',
-    priceNote: 'Features, platforms and integrations define the project.',
-    proof: 'Two products people can already use.',
+    priceNote:
+      'Cost depends on features, platforms and the services you need to connect.',
+    proof: 'How much time does a user have?',
     proofBody:
-      'Maestro and GymTree are personal products I designed and developed. Try them on the App Store to explore work I can handle from interface to backend.',
-    scopeTitle: 'Software that fits your project.',
+      'In Maestro, a wrong answer is a reason to pause and practise. In GymTree, between sets, I want logging a weight to take just a few taps. I designed both apps around those moments.',
+    scopeTitle: 'Phone, browser or both?',
     scopes: [
       [
         'Mobile apps',
-        'A product on your users’ phones, with an experience built around what they need to do.',
+        'A mobile app can use the camera, send reminders or save progress offline.',
       ],
       [
         'Web applications',
@@ -89,11 +90,11 @@ export const APP_COPY = {
         'APIs, payments and connections to the systems your business already uses.',
       ],
     ],
-    processTitle: 'From an idea to a useful first version.',
+    processTitle: 'The first release',
     process: [
       [
         'Choose what to build',
-        'Users, core tasks and constraints. We define the first version’s features and what can wait.',
+        'We pick one task to test with early users and decide which features can wait.',
       ],
       [
         'Design and develop',
@@ -107,7 +108,7 @@ export const APP_COPY = {
     faqs: [
       [
         'How much does an app cost?',
-        'It depends on features, platforms and integrations. A quote follows once we have defined a concrete scope.',
+        'It depends on features, platforms and integrations. I can quote once we agree on what the first release should include.',
       ],
       [
         'Can we start with a small first version?',
@@ -122,25 +123,26 @@ export const APP_COPY = {
         'We can include web deployment or store preparation. Accounts, requirements and ongoing management are defined in the project.',
       ],
     ],
-    contactTitle: 'What should your app help people do?',
+    contactTitle: 'Who will use your app?',
     contactBody:
-      'Tell me what your users need, where you are starting from and your constraints. We will define the first version together.',
+      'Tell me about a task that takes too many steps today. If you have a sketch or a prototype, we can start there.',
   },
 } as const
 
 export const AI_COPY = {
   it: {
     websites: 'Automazioni AI',
-    hero: 'Meno lavoro ripetitivo. Più spazio al tuo.',
+    hero: 'Quale attività ripeti ogni giorno?',
     intro:
-      'Automazioni e assistenti AI per professionisti e aziende. Partiamo da un’attività concreta e valutiamo come semplificarla, con il controllo dove serve.',
+      'Se per rispondere a una richiesta devi cercare in più documenti e ricopiare gli stessi dati, posso costruire un assistente AI che prepari la bozza. Tu la controlli prima dell’invio.',
     book: 'Parliamo del tuo processo',
     price: 'Preventivo su richiesta',
-    priceNote: 'Si parte da obiettivi, strumenti e dati disponibili.',
-    proof: 'AI dentro prodotti che puoi provare.',
+    priceNote:
+      'Stimo a parte i costi di utilizzo dei modelli e dei servizi collegati.',
+    proof: 'Come uso l’AI nelle mie app',
     proofBody:
-      'In Maestro, l’AI accompagna l’apprendimento con lezioni, quiz e chat tutor. In GymTree, alimenta il coach e i programmi personalizzati. Sono miei prodotti personali: esempi di integrazioni già utilizzabili.',
-    scopeTitle: 'Da un’attività concreta a uno strumento utile.',
+      'Maestro trasforma un obiettivo di studio in lezioni e quiz. In GymTree, il coach AI aiuta a preparare un programma di allenamento. Puoi provare entrambe le app su iPhone.',
+    scopeTitle: 'Cosa puoi automatizzare?',
     scopes: [
       [
         'Automazioni operative',
@@ -155,7 +157,7 @@ export const AI_COPY = {
         'Integrare chat, ricerca e funzioni generative dentro un’app o un software esistente.',
       ],
     ],
-    processTitle: 'Prima il processo. Poi l’AI.',
+    processTitle: 'Come verifichiamo le risposte',
     process: [
       [
         'Individuiamo il lavoro da semplificare',
@@ -163,7 +165,7 @@ export const AI_COPY = {
       ],
       [
         'Verifichiamo con casi reali',
-        'Definiamo dati, limiti e criteri di qualità. Una prima prova serve a capire se la soluzione è utile al tuo caso.',
+        'Confrontiamo le risposte con esempi che conosci. Proviamo anche richieste ambigue e domande a cui i documenti non rispondono.',
       ],
       [
         'Integriamo e manteniamo il controllo',
@@ -188,22 +190,22 @@ export const AI_COPY = {
         'Possono esserci costi per modelli AI, hosting e servizi collegati. Li valutiamo in base all’utilizzo previsto e li distinguiamo dal lavoro di sviluppo.',
       ],
     ],
-    contactTitle: 'Quale attività ti porta via tempo?',
+    contactTitle: 'Partiamo da un esempio.',
     contactBody:
-      'Descrivimi come la svolgi oggi. Capiamo insieme se un’automazione può essere utile e da dove iniziare.',
+      'Raccontami una richiesta tipica, senza dati riservati. Mi interessa capire dove cerchi le informazioni e come riconosci una risposta corretta.',
   },
   en: {
     websites: 'AI automation',
-    hero: 'Less repetitive work. More room for yours.',
+    hero: 'Which task do you repeat every day?',
     intro:
-      'Automation and AI assistants for professionals and businesses. We start with a real task and explore how to simplify it, keeping control where it matters.',
+      'If each reply means searching several documents and copying the same details, I can build an AI assistant to draft it. You review the answer before it goes out.',
     book: 'Let’s discuss your workflow',
     price: 'Quote on request',
-    priceNote: 'We start with your goals, tools and available data.',
-    proof: 'AI in products you can try.',
+    priceNote: 'I estimate ongoing model and service costs separately.',
+    proof: 'How I use AI in my apps',
     proofBody:
-      'In Maestro, AI supports learning through lessons, quizzes and tutor chat. In GymTree, it powers the coach and personalised programmes. These are my personal products, with integrations you can use today.',
-    scopeTitle: 'From a real task to a useful tool.',
+      'Maestro turns a learning goal into lessons and quizzes. In GymTree, the AI coach helps put together a training plan. You can try both apps on iPhone.',
+    scopeTitle: 'What can you automate?',
     scopes: [
       [
         'Operational automation',
@@ -218,7 +220,7 @@ export const AI_COPY = {
         'Integrate chat, search and generative features into an app or existing software.',
       ],
     ],
-    processTitle: 'The workflow comes first.',
+    processTitle: 'How we check the answers',
     process: [
       [
         'Identify the work to simplify',
@@ -226,7 +228,7 @@ export const AI_COPY = {
       ],
       [
         'Check against real cases',
-        'We define data, limits and quality criteria. An initial trial helps establish whether the solution is useful for your case.',
+        'We compare answers against examples you know. We also try ambiguous requests and questions the documents cannot answer.',
       ],
       [
         'Integrate and keep control',
@@ -251,8 +253,8 @@ export const AI_COPY = {
         'AI models, hosting and connected services may have ongoing costs. We assess them against expected usage and distinguish them from development work.',
       ],
     ],
-    contactTitle: 'Which task takes up your time?',
+    contactTitle: 'Start with one example.',
     contactBody:
-      'Tell me how you do it today. We will work out whether automation could help and where to start.',
+      'Walk me through a typical request, leaving out confidential details. Where do you look for information? How do you know the answer is right?',
   },
 } as const

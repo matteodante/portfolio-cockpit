@@ -92,3 +92,10 @@ keyboard links stay native; cockpit prefetch stays off. Current source and
 HTTP verification live in `docs/design/portfolio-evidence.md`. Browser
 validation remains pending while the owner's Mac is locked; existing
 captures document the projects and do not validate this new section layout.
+
+## Service examples and reading order
+
+The website page leads with matteodante.it and its playable CV, followed
+by PiùUDITO as a single client with three sites. Keep service sections
+separated by whitespace. FAQ controls retain their disclosure markers.
+Homepage service links live in the closing contact section.

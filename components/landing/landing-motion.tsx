@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { observeBrandsWall } from '@/components/landing/brands-motion'
 import { observeContactFilm } from '@/components/landing/contact-film-motion'
-import { createSectionDepth } from '@/components/landing/section-depth'
 import { createWorkSequence } from '@/components/landing/work-sequence-motion'
 
 type LandingMotionProps = {
@@ -138,7 +137,7 @@ export default function LandingMotion({
       const scroll = window.scrollY
       let next = 0
       for (const stop of stops) {
-        if (scroll + 100 >= stop.top) next = stop.index
+        if (scroll + Math.max(100, height * 0.32) >= stop.top) next = stop.index
       }
       if (next !== active) {
         active = next
@@ -222,17 +221,13 @@ export default function LandingMotion({
           '[data-cinema-scene], [data-parallax]'
         )) {
           const scene = element.hasAttribute('data-cinema-scene')
-          const stage = element.querySelector<HTMLElement>('.cinema-stage')
           const property = scene ? '--scene-progress' : '--parallax-progress'
           const timeline = gsap
             .timeline({
               scrollTrigger: {
                 trigger: element,
                 start: scene ? 'top top' : 'top bottom',
-                end: scene
-                  ? () =>
-                      `+=${Math.max(1, element.offsetHeight - (stage?.offsetHeight ?? height))}`
-                  : 'bottom top',
+                end: 'bottom top',
                 scrub: 0.3,
                 invalidateOnRefresh: true,
               },
@@ -241,7 +236,7 @@ export default function LandingMotion({
               element,
               { [property]: 0 },
               {
-                [property]: 1,
+                [property]: scene ? 0.25 : 1,
                 duration: 1,
                 ease: 'none',
               }
@@ -253,7 +248,18 @@ export default function LandingMotion({
         const work = root.querySelector<HTMLElement>('[data-work-sequence]')
         const sequence = work ? createWorkSequence(work) : undefined
         if (sequence?.trigger) triggers.push(sequence.trigger)
-        triggers.push(...createSectionDepth(root))
+        const entries = root.querySelectorAll<HTMLElement>('.project-info')
+        entries.forEach((entry, index) => {
+          triggers.push(
+            ScrollTrigger.create({
+              trigger: entry,
+              start: index === 0 ? 'top bottom' : 'top center',
+              end:
+                index === entries.length - 1 ? 'bottom top' : 'bottom center',
+              toggleClass: 'is-current',
+            })
+          )
+        })
         const contact = root.querySelector<HTMLElement>('[data-contact-film]')
         const stopContact = contact ? observeContactFilm(contact) : undefined
         return () => {

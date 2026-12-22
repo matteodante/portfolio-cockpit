@@ -153,8 +153,8 @@ application database.
 
 ## Routing
 
-- `app/[lang]/page.tsx` → server-rendered `LandingPage` with six
-  sections: play, intro, services, brands, shipped work and contact. The header
+- `app/[lang]/page.tsx` → server-rendered `LandingPage` with five
+  sections: play, intro, brands, personal projects and contact. The header
   shows Blog, also on phones. `HomeCockpitHero` dynamically imports
   `CockpitApp` and uses responsive WebP posters from `public/landing-v2/play/` on
   initial paint with zero Three.js/WebGPU/GLB initial payload, then defers
@@ -177,8 +177,8 @@ application database.
   Unbounded and Space Grotesk; `components/landing/landing.css` imports the shared layout and section
   styles. The homepage alone imports `play-hero.css`. `LandingMotion` progressively adds
   a subtle Canvas 2D star field and GSAP ScrollTrigger driving photographic
-  depth layers. Hero/work scenes use native CSS sticky stages (160/280svh)
-  on desktop and mobile. Work has two opposing silent native-aspect film planes with
+  depth layers. The portrait scrolls in normal flow with subtle parallax. Work uses a
+  190svh sticky stage. Work has two opposing silent native-aspect film planes with
   CSS perspective and an independent title; no internal crop counter-parallax. One GSAP progress
   value with 0.45s scrub controls transforms and paused video playheads;
   layout refresh explicitly restores progress and frames. Sources load only
@@ -197,28 +197,22 @@ application database.
   It has no horizontal bar; the global progress indicator hides while
   Brands is active. Pause, reduced motion and no JavaScript show the
   complete four-/two-column static grid. See `docs/design/brand-wall.md`; other
-  sections stay in normal flow. Services are three cards: websites, apps
-  and AI, all on request. Each dark card link opens its specific localized
-  service page. Header, hero and contact booking links remain direct Cal.com links.
-  Work introduces “Progetti da esplorare” / “Projects to explore”.
-  `PortfolioEvidence` presents this site/cockpit first, then a PiùUDITO case
-  link with its actual website capture and the Maestro/GymTree pair; `TeamExperience` adds public Pilatus/DonTouch role summaries
-  after the apps. Both are also used by website development. Project
-  captures live in `public/landing-v2/portfolio/`; cockpit links disable
-  prefetch. See `docs/design/portfolio-evidence.md` for evidence boundaries.
+  sections stay in normal flow. The “It’s me” introduction leads to the
+  brand wall, then the personal project index. Service links now share the
+  lunar “Work with me” contact section. Existing #services anchors still
+  reach it. The website service page retains the PiùUDITO case, portfolio
+  captures and team experience. Header, hero and contact booking links go
+  directly to Cal.com.
   The intro landscape and portrait are deferred until scroll, with static
   markup inside `noscript`. Hero input and lifecycle live in `hero-interaction.ts`: one pointer model
   and frame clock drive the photo plus decorative DOM layers in `hero-ui.ts`.
   Title slices, a short period echo and CTA border/arrow scans preserve the
   real heading, focus and link hit areas. UI input initializes independently
   of WebGL/photos; pause/reduced motion resets it. Hero buttons are 52/48px,
-  the mobile role is 11px, the header booking label is shortened, and both
-  the header Services link and scroll hint use `#services`. See
-  `docs/design/hero-ui-glitch.md` for validation and its limits.
-  `section-depth.ts` adds 0.65s GSAP progress for the Services upward
-  perspective entrance and each of the four project media presentations.
-  Services/project composition caps at 1480px; brands and the transition
-  into projects have larger vertical margins. Text and links stay native.
+  the mobile role is 11px, the header booking label is shortened, and the
+  header links to #work and #contact. Project illustrations follow scroll,
+  hover and keyboard focus on desktop. Mobile and static layouts keep
+  illustrations next to their descriptions. All links remain native.
   `contact-film-motion.ts` loads the silent 7s original MiniMax H3 lunar
   loop only when the contact scene is visible, pausing offscreen/hidden
   and on cleanup. Poster fallback covers no-JS, reduced/pause and failure.
@@ -229,9 +223,7 @@ application database.
   the right in the owner's sunset family photo. Its crop excludes shorts.
   Hero and Person schema share `PERSON_IMAGE_PATH`. The existing folded-arm
   `identity/astronaut.webp` remains unchanged. Both plates are 960×1200 with
-  near-black backgrounds; their poses differ. Services uses the approved
-  `matteo-services-hero-closeup-v1.webp` (560×640), derived from the same hero
-  with glasses, polo and natural color, in the existing 220px/150px frame.
+  near-black backgrounds; their poses differ. The previous service close-up is retained as a source asset.
   The owner rejected the suit portrait. Asset replacement preserves the
   renderer, timing and pointer behavior; exact source prompts are in
   `assets/portrait-options/polo-preview.json` and adjacent origin manifests.
@@ -463,6 +455,18 @@ skeletal) for the Download CV button.
 
 To update private content: edit files in `private-src/`, run
 `bun run encrypt:private`, commit the new `.enc` blobs.
+
+## Homepage project updates
+
+When launching a public project, check the profile README in
+matteodante/matteodante and the homepage together. Run
+`bun run projects:check` to compare public original repositories and
+the profile's Selected work links with `lib/data/home-projects.ts`.
+Update the index, both home.projects translations, analytics allowlist,
+public assistant context and llms.txt as applicable. Keep app links localized.
+Keep new work out of public surfaces until it is approved for release.
+The check is manual and uses public GitHub data only. Builds and visitor
+requests do not fetch GitHub. Never publish private repositories or drafts.
 
 ## Blog
 

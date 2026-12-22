@@ -3,6 +3,7 @@
 @import "./landing-services.css";
 @import "./landing-brands.css";
 @import "./landing-work.css";
+@import "./project-index.css";
 @import "./landing-contact.css";
 
 @media (prefers-reduced-motion: reduce) {

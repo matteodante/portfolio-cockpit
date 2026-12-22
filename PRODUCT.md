@@ -66,8 +66,8 @@ demo" resta un supporto veritiero già presente nel copy.)
   `https://cal.com/matteo-dante`, ora collegato ai pulsanti di prenotazione.
 - Terminologia ricorrente: decollo/takeoff, PLAY, cockpit, COMM, DOCK.
 - Prezzi su richiesta per siti web, app e software, AI su misura;
-  importi da concordare per progetto. Tre card con pulsanti che aprono le rispettive pagine servizio
-  (correzione del titolare, 2026-09-09). Nelle pagine servizio la CTA finale
+  importi da concordare per progetto. La sezione “Lavora con me” riunisce i
+  tre link alle pagine servizio. Nelle pagine servizio la CTA finale
   apre Cal.com in un popup, con link diretto come fallback.
 
 ## Brand Commitments

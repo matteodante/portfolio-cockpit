@@ -22,6 +22,7 @@
     "analyze": "ANALYZE=true bun run build",
     "test": "bun test",
     "setup:styles": "bun ./lib/styles/scripts/setup-styles.ts",
+    "projects:check": "bun scripts/check-home-projects.ts",
     "design:update": "npx --yes impeccable@latest update --global --yes",
     "design:context": "\"$HOME/.agents/skills/impeccable/scripts/impeccable\" context --target 'app/[lang]/page.tsx'",
     "design:doctor": "\"$HOME/.agents/skills/impeccable/scripts/impeccable\" doctor --json",

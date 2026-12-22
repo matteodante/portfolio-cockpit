@@ -1,11 +1,17 @@
 .brands-scene {
   position: relative;
-  padding: 120px 0 clamp(180px, 16svh, 260px);
+  padding: clamp(32px, 4.5svh, 60px) 0 80px;
+  scroll-margin-top: 68px;
   mix-blend-mode: screen;
 }
 .brands-heading {
   width: min(1480px, calc(100% - 140px));
   margin: 0 auto 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 32px;
 }
 .brands-heading h2 {
   font-size: clamp(32px, 3.5vw, 48px);
@@ -15,7 +21,7 @@
   text-wrap: balance;
 }
 .brands-heading p {
-  margin-top: 18px;
+  margin-top: 0;
   color: var(--landing-muted);
   font-size: 16px;
 }
@@ -140,7 +146,7 @@
 
 @media (max-width: 799px) {
   .brands-scene {
-    padding: 90px 0 150px;
+    padding: 28px 0 54px;
   }
   .brands-heading {
     width: calc(100% - 50px);
@@ -151,7 +157,7 @@
   }
   .brands-heading p {
     font-size: 15px;
-    margin-top: 16px;
+    margin-top: 0;
   }
   .brands-static {
     width: calc(100% - 50px);

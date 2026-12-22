@@ -1,7 +1,13 @@
 import Image from 'next/image'
 
 /** Decorative film plates. Content and project links never depend on playback. */
-export default function WorkSequence({ title }: { title: string }) {
+export default function WorkSequence({
+  first,
+  title,
+}: {
+  first: string
+  title: string
+}) {
   return (
     <div className="work-scene" data-work-sequence>
       <div className="cinema-stage work-stage">
@@ -28,7 +34,7 @@ export default function WorkSequence({ title }: { title: string }) {
                 alt=""
                 fill
                 sizes={sizes}
-                quality={85}
+                quality={90}
               />
               <video
                 data-src={`/landing-v2/work-video/${film}.mp4`}
@@ -41,7 +47,13 @@ export default function WorkSequence({ title }: { title: string }) {
           </div>
         ))}
         <div className="work-shade" aria-hidden />
-        <h2 id="work-heading">{title}</h2>
+        <h2 id="work-heading">
+          <span>{first}</span>{' '}
+          <strong>
+            {title}
+            <span className="name-period">.</span>
+          </strong>
+        </h2>
       </div>
     </div>
   )

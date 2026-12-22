@@ -60,9 +60,11 @@ export default function MarketingPageContent({
             className="booking-link booking-link-compact"
             href={CAL_BOOKING_URL}
             data-track="booking_opened"
+            aria-label={t.calendar}
             data-placement="header"
           >
-            {t.calendar}
+            <span className="booking-label-full">{t.calendar}</span>
+            <span className="booking-label-short">{t.shortCalendar}</span>
           </Link>
         </nav>
       </header>
@@ -106,9 +108,9 @@ export default function MarketingPageContent({
             )}
           </div>
         </section>
-        {page === 'apps' || page === 'ai' ? (
-          <AppEvidence locale={locale} />
-        ) : (
+        {website && <PortfolioEvidence locale={locale} />}
+        {(page === 'apps' || page === 'ai') && <AppEvidence locale={locale} />}
+        {!service && (
           <figure className="marketing-showcase">
             <Image
               src="/landing-v2/piuudito/desktop.jpg"
@@ -122,12 +124,12 @@ export default function MarketingPageContent({
             <figcaption>
               <span>PiùUDITO</span>
               <Link
-                href={service ? casePath : 'https://www.piuudito.it/'}
-                data-track={service ? 'case_study_opened' : 'project_opened'}
+                href="https://www.piuudito.it/"
+                data-track="project_opened"
                 data-placement="showcase"
                 data-project="piuudito"
               >
-                {service ? t.caseLink : t.live}
+                {t.live}
               </Link>
             </figcaption>
           </figure>
@@ -135,9 +137,23 @@ export default function MarketingPageContent({
         {service ? (
           <>
             <section
-              className="marketing-section marketing-split"
+              className={
+                website
+                  ? 'marketing-section marketing-case'
+                  : 'marketing-section marketing-split'
+              }
               aria-labelledby="marketing-proof"
             >
+              {website && (
+                <Image
+                  src="/landing-v2/piuudito/desktop.jpg"
+                  width={1440}
+                  height={1000}
+                  alt={t.desktopAlt}
+                  sizes="(max-width: 799px) 100vw, 600px"
+                  quality={90}
+                />
+              )}
               <h2 id="marketing-proof">{t.proof}</h2>
               <div className="marketing-prose">
                 <p>{t.proofBody}</p>
@@ -169,12 +185,7 @@ export default function MarketingPageContent({
                 )}
               </div>
             </section>
-            {website && (
-              <div className="marketing-extra-proof">
-                <PortfolioEvidence locale={locale} placement="service_proof" />
-                <TeamExperience locale={locale} />
-              </div>
-            )}
+            {website && <TeamExperience locale={locale} />}
             <section
               className="marketing-section marketing-split"
               aria-labelledby="marketing-scope"
@@ -228,7 +239,7 @@ export default function MarketingPageContent({
           <h2 id="marketing-contact">
             {service ? t.contactTitle : t.caseContact}
           </h2>
-          <p>{t.contactBody}</p>
+          <p>{service ? t.contactBody : t.caseContactBody}</p>
           <div className="marketing-contact-actions">
             <BookingPopup
               id={serviceId}

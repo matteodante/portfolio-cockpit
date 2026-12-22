@@ -8,21 +8,22 @@ export const MARKETING_COPY = {
     book: 'Parliamo del tuo sito',
     close: 'Chiudi',
     calendar: 'Prenota una call',
+    shortCalendar: 'Prenota',
     fallback: 'Apri il calendario su Cal.com',
-    hero: 'Siti web, fatti per la tua attività.',
+    hero: 'Un sito che spiega cosa fai.',
     intro:
-      'Per professionisti, startup e piccole imprese in Italia e Ticino. Un interlocutore diretto per dare forma a ciò che offri e rendere semplice contattarti.',
+      'Progetto e sviluppo siti per professionisti e imprese in Italia e in Ticino. Partiamo dalle domande dei tuoi clienti e rendiamo semplice il passo successivo, dalla prenotazione alla richiesta di un preventivo.',
     price: 'Preventivo su richiesta',
     priceNote:
-      'Pagine, contenuti e funzionalità si definiscono nel preventivo.',
-    proof: 'Progetti da esplorare.',
+      'Nel preventivo separo il costo del sito dalle spese di gestione.',
+    proof: 'PiùUDITO',
     proofBody:
-      'Per PiùUDITO ho realizzato tre siti: quello del centro, PiùUDITO Group e il sito di Fabio Tomassetti. Il caso studio raccoglie il lavoro pubblicato.',
-    caseLink: 'Guarda il progetto PiùUDITO',
+      'Ho realizzato tre siti per PiùUDITO. Su quello del centro acustico puoi scegliere una sede, controllare gli orari e scrivere su WhatsApp.',
+    caseLink: 'Esplora i tre siti',
     desktopAlt:
       'Il sito PiùUDITO realizzato da Matteo Dante, nella versione desktop',
     mobileAlt: 'La homepage PiùUDITO nella versione mobile',
-    scopeTitle: 'Partiamo da quello che ti serve.',
+    scopeTitle: 'Che sito ti serve?',
     scopes: [
       [
         'Il tuo primo sito',
@@ -30,18 +31,18 @@ export const MARKETING_COPY = {
       ],
       [
         'Un sito da ripensare',
-        'Una struttura e una presentazione più adatte all’attività che hai oggi.',
+        'Riorganizzo le pagine e aggiorno i contenuti per far trovare subito i servizi che offri oggi.',
       ],
       [
         'Una pagina per un’offerta',
         'Uno spazio dedicato a un servizio, un progetto o una campagna.',
       ],
     ],
-    processTitle: 'Dal primo confronto alla pubblicazione.',
+    processTitle: 'Come arriviamo online',
     process: [
       [
         'Mettiamo a fuoco il progetto',
-        'Obiettivi, pubblico, materiali disponibili e budget: da qui definiamo il perimetro.',
+        'Scegliamo a chi parlare e quali pagine servono. Esaminiamo i testi e le immagini che hai già.',
       ],
       [
         'Diamo forma alle pagine',
@@ -75,9 +76,9 @@ export const MARKETING_COPY = {
         'Possiamo valutare anche applicazioni, software su misura e integrazioni AI. Definiamo ciò che serve al progetto e lo includiamo nel preventivo.',
       ],
     ],
-    contactTitle: 'Raccontami la tua attività.',
+    contactTitle: 'Hai già un sito?',
     contactBody:
-      'Cosa offri, a chi ti rivolgi, da dove parti. Il prossimo passo lo definiamo insieme.',
+      'Se esiste già, mandami il link e dimmi cosa cambieresti. Se parti da zero, raccontami cosa cercherà un cliente sulla prima pagina.',
     email: 'Preferisci scrivermi?',
     caseHero: 'PiùUDITO. Tre siti per la stessa azienda.',
     caseIntro:
@@ -94,6 +95,8 @@ export const MARKETING_COPY = {
     storyNote:
       'Qui puoi vedere il lavoro pubblicato: contenuti, pagine e percorsi di contatto del sito.',
     caseContact: 'Un sito per la tua attività?',
+    caseContactBody:
+      'Raccontami cosa offri e come vorresti che i clienti ti contattassero.',
     backService: 'Esplora il servizio siti web',
   },
   en: {
@@ -105,38 +108,40 @@ export const MARKETING_COPY = {
     book: 'Let’s discuss your website',
     close: 'Close',
     calendar: 'Book a call',
+    shortCalendar: 'Book a call',
     fallback: 'Open the calendar on Cal.com',
-    hero: 'Websites, made for your business.',
+    hero: 'A website that explains what you do.',
     intro:
-      'For professionals, startups and small businesses in Italy, Ticino and beyond. Work directly with me to present what you offer and make it easy to get in touch.',
+      'I design and build websites for professionals and small businesses in Italy, Ticino and beyond. We start with the questions your customers ask and make it easy to book a visit or request a quote.',
     price: 'Quote on request',
-    priceNote: 'Pages, content and functionality are defined in your quote.',
-    proof: 'Work you can explore.',
+    priceNote:
+      'Your quote separates the cost of building the site from ongoing expenses.',
+    proof: 'PiùUDITO',
     proofBody:
-      'I built three websites for PiùUDITO: the centre’s website, PiùUDITO Group and Fabio Tomassetti’s website. The case study brings together the published work.',
-    caseLink: 'Explore the PiùUDITO project',
+      'I built three sites for one hearing care company. On the clinic site, visitors can compare opening hours, get directions and contact the clinic.',
+    caseLink: 'Explore all three sites',
     desktopAlt: 'The PiùUDITO website built by Matteo Dante, on desktop',
     mobileAlt: 'The PiùUDITO homepage on mobile',
-    scopeTitle: 'Start with what you need.',
+    scopeTitle: 'What kind of site do you need?',
     scopes: [
       [
         'Your first website',
         'An online presence that explains what you do, who you help and how to reach you.',
       ],
       [
-        'A website to rethink',
-        'A structure and presentation that fit the business you run today.',
+        'Redesigning an existing site',
+        'I reorganise pages and update copy so visitors can find the services you offer today.',
       ],
       [
         'A page for an offer',
         'A dedicated space for a service, a project or a campaign.',
       ],
     ],
-    processTitle: 'From our first conversation to publication.',
+    processTitle: 'How we get your site online',
     process: [
       [
         'Define the project',
-        'Goals, audience, available materials and budget: these shape the scope.',
+        'We decide who the site is for, map out the pages and review the copy and images you already have.',
       ],
       [
         'Shape the pages',
@@ -170,9 +175,9 @@ export const MARKETING_COPY = {
         'We can also explore apps, custom software and AI integrations. We define what your project needs and include it in the quote.',
       ],
     ],
-    contactTitle: 'Tell me about your business.',
+    contactTitle: 'Already have a website?',
     contactBody:
-      'What you offer, who you serve and where you are starting from. We will work out the next step together.',
+      'Send me the link and tell me what you would change. Starting from scratch? Tell me what a customer should find on the first page.',
     email: 'Prefer to write?',
     caseHero: 'PiùUDITO. Three websites for one business.',
     caseIntro:
@@ -189,6 +194,8 @@ export const MARKETING_COPY = {
     storyNote:
       'Explore the published work: the website’s content, pages and contact paths.',
     caseContact: 'A website for your business?',
+    caseContactBody:
+      'Tell me what you offer and how you want customers to reach you.',
     backService: 'Explore website development',
   },
 } as const

@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { makeT } from '@/components/landing/i18n'
 import type { Locale } from '@/lib/i18n/config'
@@ -29,64 +28,19 @@ function Arrow() {
 export default function ServicesSection({ locale }: { locale: Locale }) {
   const t = makeT(locale)
   return (
-    <section
-      id="services"
-      className="flight-stop"
-      aria-labelledby="services-heading"
-    >
-      <div className="flight-panel">
-        <div className="services-composition">
-          <div className="services-intro">
-            <figure className="hero-portrait">
-              <div className="portrait-image">
-                <Image
-                  src="/landing-v2/matteo-services-hero-closeup-v1.webp"
-                  alt={t('home.portrait.alt')}
-                  width={560}
-                  height={640}
-                  quality={90}
-                  sizes="(max-width: 799px) 180px, 300px"
-                />
-              </div>
-              <figcaption>{t('home.portrait.caption')}</figcaption>
-            </figure>
-            <div className="services-intro-copy">
-              <h2 id="services-heading">
-                {t('home.services.line1')}
-                <br />
-                <span>{t('home.services.line2')}</span>
-              </h2>
-              <p className="section-lead">{t('home.services.body')}</p>
-            </div>
-          </div>
-          <div className="service-list">
-            {(['web', 'app', 'ai'] as const).map((id) => (
-              <div className="service-item" key={id}>
-                <h3>{t(`home.services.${id}.title`)}</h3>
-                <p>{t(`home.services.${id}.body`)}</p>
-                <div className="service-price">
-                  <strong>{t('home.services.onRequest')}</strong>
-                </div>
-
-                <Link
-                  className="service-booking"
-                  href={MARKETING_PAGES[SERVICE_PAGE[id]].paths[locale]}
-                  data-track="service_opened"
-                  data-placement="services"
-                  data-service={id}
-                >
-                  {t(`home.services.${id}.details`)}
-                  <Arrow />
-                </Link>
-              </div>
-            ))}
-          </div>
-          <Link className="text-link" href="#work">
-            {t('home.services.proof')}
-            <Arrow />
-          </Link>
-        </div>
-      </div>
-    </section>
+    <nav className="service-list" aria-label={t('home.nav.services')}>
+      {(['web', 'app', 'ai'] as const).map((id) => (
+        <Link
+          key={id}
+          href={MARKETING_PAGES[SERVICE_PAGE[id]].paths[locale]}
+          data-track="service_opened"
+          data-placement="services"
+          data-service={id}
+        >
+          {t(`home.services.${id}.title`)}
+          <Arrow />
+        </Link>
+      ))}
+    </nav>
   )
 }

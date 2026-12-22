@@ -4,49 +4,37 @@ import type { Locale } from '@/lib/i18n/config'
 
 const COPY = {
   it: {
-    body: 'Progetto personale. Ho progettato e sviluppato questo sito: una landing bilingue, animazioni su misura e un CV 3D da giocare. Puoi esplorare entrambe le esperienze.',
+    body: 'Ho costruito questo sito in italiano e inglese. Puoi esplorare i progetti scorrendo la pagina oppure salire a bordo e leggere il mio CV volando da un pianeta all’altro.',
     home: 'Esplora la homepage',
     play: 'Prova il cockpit 3D',
     landingAlt:
-      'Copertina di matteodante.it con il ritratto approvato di Matteo e i suoi servizi',
+      'Copertina di matteodante.it con il ritratto di Matteo e i suoi servizi',
     cockpitAlt:
       'Il cockpit di Matteo su mobile: astronauta, pianeti e controlli di gioco',
   },
   en: {
-    body: 'Personal project. I designed and built this website: a bilingual landing page, custom animation and a playable 3D CV. You can explore both experiences.',
+    body: 'I built this site in English and Italian. Scroll through my projects or fly from planet to planet to read my CV.',
     home: 'Explore the homepage',
     play: 'Try the 3D cockpit',
     landingAlt:
-      'The matteodante.it cover featuring Matteo’s approved portrait and services',
+      'The matteodante.it cover featuring Matteo’s portrait and services',
     cockpitAlt:
       'Matteo’s cockpit on mobile: astronaut, planets and game controls',
   },
 } as const
 
-export default function PortfolioEvidence({
-  locale,
-  placement,
-}: {
-  locale: Locale
-  placement: 'home_work' | 'service_proof'
-}) {
+export default function PortfolioEvidence({ locale }: { locale: Locale }) {
   const t = COPY[locale]
   return (
-    <article
-      className="website-proof portfolio-proof"
-      data-project-depth={placement === 'home_work' ? '' : undefined}
-    >
+    <article className="website-proof portfolio-proof">
       <div className="portfolio-proof-views">
         <Image
           src={`/landing-v2/portfolio/website-${locale}-v5.webp`}
           alt={t.landingAlt}
+          priority
           width={1200}
           height={630}
-          sizes={
-            placement === 'home_work'
-              ? '(max-width: 799px) 72vw, (min-width: 1800px) 740px, 44vw'
-              : '(max-width: 799px) 72vw, 460px'
-          }
+          sizes="(max-width: 799px) 72vw, 460px"
           quality={90}
         />
         <Image
@@ -54,16 +42,12 @@ export default function PortfolioEvidence({
           alt={t.cockpitAlt}
           width={390}
           height={844}
-          sizes={
-            placement === 'home_work'
-              ? '(max-width: 799px) 22vw, (min-width: 1800px) 220px, 14vw'
-              : '(max-width: 799px) 22vw, 140px'
-          }
+          sizes="(max-width: 799px) 22vw, 140px"
           quality={90}
         />
       </div>
       <div>
-        <h3>matteodante.it + Cockpit</h3>
+        <h2>matteodante.it</h2>
         <p>{t.body}</p>
         <div className="portfolio-proof-actions">
           <Link
@@ -71,23 +55,21 @@ export default function PortfolioEvidence({
             href={`/${locale}#play`}
             prefetch={false}
             data-track="project_opened"
-            data-placement={placement}
+            data-placement="service_proof"
             data-project="portfolio_cockpit"
           >
             {t.play}
           </Link>
-          {placement === 'service_proof' && (
-            <Link
-              className="text-link"
-              href={`/${locale}`}
-              prefetch={false}
-              data-track="project_opened"
-              data-placement={placement}
-              data-project="portfolio_website"
-            >
-              {t.home}
-            </Link>
-          )}
+          <Link
+            className="text-link"
+            href={`/${locale}`}
+            prefetch={false}
+            data-track="project_opened"
+            data-placement="service_proof"
+            data-project="portfolio_website"
+          >
+            {t.home}
+          </Link>
         </div>
       </div>
     </article>

@@ -2,8 +2,20 @@
   --scene-progress: 0;
   position: relative;
 }
-.landing[data-cinema="true"] .hero-scene {
-  height: 160svh;
+/* Let the portrait leave with the page, keeping the brand wall in sight. */
+.landing .hero-scene .hero-stage {
+  position: relative;
+  height: 80svh;
+}
+@media (width < 800px) {
+  .landing .hero-scene .hero-stage {
+    height: 82svh;
+  }
+}
+@media (height < 720px) {
+  .landing .hero-scene .hero-stage {
+    height: 100svh;
+  }
 }
 .hero-landscape {
   position: absolute;
@@ -26,8 +38,8 @@
 .hero-identity {
   position: absolute;
   top: 8%;
-  right: -1%;
-  height: 108%;
+  right: max(-1%, calc(50% - 780px));
+  height: 114%;
   aspect-ratio: 4 / 5;
   transform-origin: 50% 45%;
   mask-image:
@@ -69,7 +81,7 @@
 }
 .hero-composition {
   position: relative;
-  width: min(1160px, 100%);
+  width: min(1280px, 100%);
   height: 100%;
   margin-inline: auto;
   display: flex;
@@ -98,7 +110,7 @@
 .hero-name {
   font-family: var(--font-display), sans-serif;
   font-weight: 900;
-  font-size: clamp(62px, 7.2vw, 96px);
+  font-size: clamp(72px, 8.5vw, 96px);
   line-height: 1.1;
   letter-spacing: 0.005em;
   text-transform: uppercase;
@@ -123,13 +135,8 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.hero-offer {
-  font-size: clamp(22px, 2.2vw, 29px);
-  line-height: 1.45;
-  margin: 25px 0 28px;
-  letter-spacing: -0.02em;
-}
 .hero-actions {
+  margin-top: clamp(18px, 3svh, 32px);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -254,14 +261,14 @@
 }
 @media (width < 800px) {
   .hero-composition {
-    padding: 100px 25px calc(126px + env(safe-area-inset-bottom));
+    padding: 100px 25px calc(64px + env(safe-area-inset-bottom));
     align-items: flex-end;
   }
   .hero-copy {
     width: 100%;
   }
   .hero-name {
-    font-size: clamp(38px, 12vw, 65px);
+    font-size: clamp(50px, 16vw, 72px);
   }
   .hero-role {
     font-size: 11px;
@@ -269,15 +276,11 @@
     margin-top: 18px;
     max-width: 320px;
   }
-  .hero-offer {
-    font-size: 21px;
-    margin: 18px 0 22px;
-  }
   .hero-identity {
-    width: 116%;
+    width: 110%;
     height: auto;
     top: 9%;
-    right: -26%;
+    right: -23%;
     transform-origin: 50% 35%;
   }
   .hero-landscape {
@@ -299,28 +302,26 @@
     gap: 10px 12px;
   }
   .hero-actions .booking-link {
-    padding-inline: 18px;
+    padding-inline: 12px;
+    gap: 12px;
   }
   .hero-play {
     font-size: 12px;
     gap: 7px;
     min-height: 46px;
-    padding-inline: 14px;
+    padding-inline: 10px;
   }
   .hero-actions > a {
     min-height: 48px;
     padding-block: 12px;
   }
 }
-@media (width < 360px) {
+@media (width < 375px) {
   .hero-composition {
     padding-inline: 22px;
   }
   .hero-name {
     font-size: 38px;
-  }
-  .hero-offer {
-    font-size: 19px;
   }
   .hero-actions {
     gap: 8px;
@@ -347,10 +348,6 @@
   .hero-role {
     font-size: 11px;
     margin-top: 10px;
-  }
-  .hero-offer {
-    font-size: 18px;
-    margin: 12px 0;
   }
   .hero-copy .booking-link {
     min-height: 48px;

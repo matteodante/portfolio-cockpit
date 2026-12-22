@@ -237,6 +237,15 @@ export function trackMarketing(
       'claude_local_docs',
       'portfolio_website',
       'portfolio_cockpit',
+      'droneclean',
+      'portico',
+      'miniform',
+      'filo',
+      'video_editor',
+      'mz_cli',
+      'skills',
+      'experiments',
+      'moto_stupid_gp',
     ].includes(details.project ?? '')
       ? { project: details.project }
       : {}),

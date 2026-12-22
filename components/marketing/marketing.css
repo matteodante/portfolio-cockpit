@@ -84,6 +84,9 @@
   font-size: 14px;
 }
 .marketing-section {
+  padding: clamp(36px, 5vw, 72px) 0;
+}
+.marketing-section.marketing-story {
   padding: 104px 0;
   border-bottom: 1px solid var(--landing-line);
 }
@@ -267,15 +270,28 @@
   gap: 32px;
   margin-top: 72px;
 }
-.marketing-extra-proof {
-  padding: 72px 0;
-  border-bottom: 1px solid var(--landing-line);
-}
-.marketing-extra-proof .portfolio-proof {
+.marketing-main > .portfolio-proof {
   margin-bottom: 0;
 }
-.marketing-extra-proof .team-proof {
-  margin-top: 48px;
+.marketing-main > .team-proof {
+  margin-top: 0;
+  padding: 0 0 36px;
+  border: 0;
+}
+.marketing-case {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px 48px;
+  align-items: end;
+}
+.marketing-case img {
+  grid-row: 1 / 3;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.marketing-case .marketing-prose {
+  align-self: start;
 }
 .marketing-app-evidence .project-proof {
   transform: none;
@@ -324,7 +340,7 @@
   .marketing-showcase figcaption > span {
     font-size: 18px;
   }
-  .marketing-section {
+  .marketing-section.marketing-story {
     padding: 64px 0;
   }
   .marketing-split {
@@ -376,7 +392,10 @@
     gap: 24px;
     margin-top: 48px;
   }
-  .marketing-extra-proof {
-    padding: 48px 0;
+  .marketing-case {
+    grid-template-columns: 1fr;
+  }
+  .marketing-case img {
+    grid-row: auto;
   }
 }

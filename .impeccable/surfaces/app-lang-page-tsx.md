@@ -441,3 +441,16 @@ STORY: Land in deep space facing the floating toy astronaut against an aurora; p
 FIRST VIEWPORT: 100svh live WebGPU 3D stage behind a quiet directional bottom-left scrim; top bar keeps the landing header; lower-left holds the two-line outlined+solid uppercase Unbounded display heading with orange period, tracked role line, one-line Space Grotesk statement, and solid thruster-orange Play CTA beside an optional CV code field. A short loading state covers preparation of both models and the first frame. The lower edge holds one unmistakable scroll-to-site cue pointing to `#intro`. Standby never intercepts wheel or touch scroll and stops RAF when scrolled out of view; reduced-motion and no-JS render a composed static fallback over the site starfield. Active play HUD and floating 3D planet labels share the same Unbounded display, tracked uppercase telemetry, and `#14161c`/`#f2ede333` flat controls.
 FORM: Local surface extension inside the established Portfolio Cockpit world, code-led. seed: none (pinned) "portare nella hero del sito nella home il Gioco, scorrendo poi si va all attuale home, usare frontend design skill e rimanere coerente".
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Homepage project index and collaboration
+
+The live sequence is Play, “It’s me”, relationships, personal work and
+“Work with me”. Keep the game and portrait transition intact. The portrait moves with
+the page, with light parallax and no pinned wait before the brand wall. The launch
+and Saturn films introduce one localized project title. In the index,
+scroll, hover and keyboard focus select a shared illustration on desktop.
+Phones, paused motion and static pages show each illustration inline.
+Use the published article covers and direct product, demo and source links.
+Keep employer summaries and the PiùUDITO case on the relevant service
+page. Keep relationship captions on the logo wall. Service links share
+the final lunar scene with direct Cal.com and email actions.
