@@ -1,7 +1,7 @@
 {
-  "preparedAt": "2026-09-09",
-  "type": "Current localized website covers and authentic historical cockpit screenshot",
-  "processing": "Covers encoded as WebP from actual updated social renderer; cockpit screenshot unchanged.",
+  "preparedAt": "2026-12-22",
+  "type": "Localized website covers and public gameplay captures",
+  "processing": "WebP covers from the site’s social renderer. Mobile screenshots captured in Chrome at 390 × 844 during free flight.",
   "files": [
     {
       "file": "website-it-v5.webp",
@@ -23,9 +23,15 @@
     },
     {
       "file": "cockpit-mobile.jpg",
-      "capture": ".impeccable/review/controls/mobile-hud.png",
-      "description": "Actual public mobile cockpit gameplay, with astronaut, planets and controls; captured in prior local browser validation. No access code or private CV content is shown.",
-      "sourceSha256": "9cbfb97437bc199787669fcfe83d664172a347ca9efa86b3f09a5233b499d9f0"
+      "source": "/en#play",
+      "description": "Public gameplay at the starting position with touch controls, before boarding the ship.",
+      "sha256": "bea932a35df7e438f1430e9be392ee9c88bf1c622ccec8baa326b988fc539e3c"
+    },
+    {
+      "file": "cockpit-mobile-it.jpg",
+      "source": "/it#play",
+      "description": "Public gameplay at the starting position with touch controls, before boarding the ship.",
+      "sha256": "6fc15610726ad1d75224a877c755968afb26c004068111d8108a13cfbe199d1d"
     }
   ]
 }

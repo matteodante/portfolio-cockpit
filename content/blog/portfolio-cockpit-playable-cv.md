@@ -22,9 +22,9 @@ There are five planets. The one with the rings is where I keep my work history. 
 
 I put my contact details on Earth.
 
-![An earlier version of the game with the astronaut standing on Earth and a prompt to open the contact section.](images/portfolio-cockpit-desktop.jpg)
+![The astronaut beside the ship, with the ringed Experience planet on the left and a black hole straight ahead.](images/portfolio-cockpit-desktop.jpg)
 
-*An earlier version of the cockpit. This is roughly how far I was prepared to go to make an email link interesting.*
+*The view when you start the game. That blue sliver behind the black hole is Earth. There are easier ways to get my email address.*
 
 You can land, take off again or leave the ship and move around on your own. There’s a radar to help you find your way and a black hole called Gargantua to give you a reason to pay attention to it.
 

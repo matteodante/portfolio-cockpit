@@ -38,7 +38,7 @@ export default function PortfolioEvidence({ locale }: { locale: Locale }) {
           quality={90}
         />
         <Image
-          src="/landing-v2/portfolio/cockpit-mobile.jpg"
+          src={`/landing-v2/portfolio/cockpit-mobile${locale === 'it' ? '-it' : ''}.jpg`}
           alt={t.cockpitAlt}
           width={390}
           height={844}

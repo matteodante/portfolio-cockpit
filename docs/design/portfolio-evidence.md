@@ -2,15 +2,13 @@
 
 The owner approved using matteodante.it and its playable cockpit as proof
 alongside the PiùUDITO client project, and using Pilatus/DonTouch experience
-where appropriate. The additions appear on the homepage and website
-service page in both languages.
+where appropriate. The website service page shows these examples in both languages.
 
 ## Content and placement
 
-- Homepage: PiùUDITO, then the personal website/cockpit proof row, the
-  existing Maestro/GymTree pair, and a compact company-team summary.
-- Website development: the original PiùUDITO showcase and explanation,
-  followed by the personal project and company-team summary.
+- The homepage features personal projects and their articles.
+- Website development opens with the website and playable CV, followed by
+  the PiùUDITO case and company-team summary.
 - App/software, AI and the PiùUDITO case retain their existing evidence.
 
 `PortfolioEvidence` describes the site as Matteo’s personal project:
@@ -37,9 +35,8 @@ hero. They replace the outdated homepage screenshot. Alt text identifies
 these as covers, and the image keeps its 1200×630 aspect ratio. The latest
 cover uses the approved natural black-polo hero; it is not a UI screenshot.
 
-`cockpit-mobile.jpg` remains the authentic historical public mobile gameplay
-capture. It contains no access code or private CV content. Its pixels and
-provenance are unchanged. The two-image composition keeps the existing
+`cockpit-mobile.jpg` and `cockpit-mobile-it.jpg` show the public game
+in English and Italian, captured before boarding the ship. The two-image composition keeps the existing
 fluid primary column and 24% companion, with intrinsic dimensions and lazy
 loading. Image quality uses the configured 90 value. Sources, hashes and
 original capture information live alongside the images in `origin.json`.

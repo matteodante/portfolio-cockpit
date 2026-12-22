@@ -34,7 +34,7 @@ const projects = [
     href: PORTFOLIO_REPO_URL,
     art: 'portfolio-cockpit-desktop',
   },
-  { id: 'videoEditor', href: VIDEO_EDITOR_REPO_URL },
+  { id: 'videoEditor', href: VIDEO_EDITOR_REPO_URL, art: 'video-editor' },
   { id: 'portico', href: PORTICO_REPO_URL, art: 'portico-direct3d9-webgl2' },
   { id: 'filo', href: FILO_REPO_URL, art: 'filo-memory' },
   { id: 'claudeLocalDocs', href: CLAUDE_LOCAL_DOCS_REPO_URL },

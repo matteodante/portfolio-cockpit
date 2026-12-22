@@ -18,7 +18,7 @@ predate the removal of its standalone route.
 `matteo-services-hero-closeup-v1.webp`. Square CSS framing preserves the hair
 and face; no new image generation is used for these derivatives. The original
 CV photo and PDFs remain unchanged. Current project covers are direct social
-renderer outputs, labeled as covers, alongside the historical cockpit capture.
+renderer outputs, labeled as covers, alongside localized captures of the cockpit.
 
 See [identity-release.md](identity-release.md) for the current release and
 verification. Sources and recipes are in `public/social/origin.json` and

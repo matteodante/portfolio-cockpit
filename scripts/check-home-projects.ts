@@ -2,15 +2,19 @@ import { GITHUB_USER } from '@/lib/constants/contact'
 import { featuredProjects, toolsAndExperiments } from '@/lib/data/home-projects'
 
 // Explicit maintenance check only. No credentials, writes or runtime GitHub dependency.
-async function read(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(15000) })
+async function read(url: string, accept = 'application/vnd.github+json') {
+  const response = await fetch(url, {
+    headers: { Accept: accept },
+    signal: AbortSignal.timeout(15000),
+  })
   if (!response.ok)
     throw new Error(`GitHub returned ${response.status} for ${url}`)
   return response
 }
 
 const profile = await read(
-  `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_USER}/HEAD/README.md`
+  `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_USER}/readme`,
+  'application/vnd.github.raw+json'
 )
 const selected = (await profile.text())
   .split(/^## Selected work\s*$/m)[1]

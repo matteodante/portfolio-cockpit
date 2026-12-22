@@ -30,6 +30,10 @@ The Avata 2 keeps a record of how it moved during the shot. I brought Gyroflow i
 
 Then there was the colour. One of the camera settings I use, DJI’s D-Log M, gives me a fairly grey picture to work with. I wanted to get all the clips from the flight back to a natural starting point together, then take my time with the ones I liked.
 
+![DroneClean Studio showing a flight over a hillside, with colour controls below the footage.](images/droneclean-colour.jpg)
+
+*One of my Avata 2 shots in DroneClean Studio. I can check the colour of the trees against the stone of the castle while I make adjustments.*
+
 That’s the idea behind DroneClean Studio. **One flight stays in one project**, even if I keep changing my mind about that turn.
 
 ## What I learned

@@ -45,8 +45,8 @@ export default function AppEvidence({ locale }: { locale: Locale }) {
                 key={index}
                 src={`/landing-v2/${project.id}${locale === 'en' ? '-en' : ''}-${index}.jpg`}
                 alt={t(`home.work.${project.id}.alt${index}`)}
-                width={221}
-                height={480}
+                width={598}
+                height={1300}
                 sizes="(max-width: 799px) 120px, 160px"
                 quality={90}
               />

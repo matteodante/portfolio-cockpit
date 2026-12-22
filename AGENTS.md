@@ -251,7 +251,7 @@ application database.
   The owner explicitly requires the old CV photograph: public/protected PDFs
   and `public/images/profile-pic.jpeg` stay unchanged. The other profile image
   uses the approved close-up. Localized project covers use the actual social
-  renderer; the historical cockpit screenshot remains authentic. The hero has a
+  renderer; the mobile gameplay screenshots show the current touch controls in both languages. The hero has a
   secondary localized link to the playable CV. Provenance is stored alongside each raster; source notes in
   `docs/design/brand-media.md`. The earlier Oakley photos were replaced;
   Work now uses original MiniMax H3 launch and Saturn films in
