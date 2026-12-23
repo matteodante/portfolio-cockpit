@@ -1,8 +1,8 @@
 diff --git a/components/cockpit/scene/build-world.ts b/components/cockpit/scene/build-world.ts
-index 4357e6d..62b1b84 100644
+index 4357e6d..4269551 100644
 --- a/components/cockpit/scene/build-world.ts
 +++ b/components/cockpit/scene/build-world.ts
-@@ -361,6 +361,19 @@ function mountWorld(
+@@ -361,6 +361,21 @@ function mountWorld(
      let wakesVisible = false
      let snapCamera = true
      let deathElapsed = 0
@@ -19,10 +19,12 @@ index 4357e6d..62b1b84 100644
 +      snapCamera = true
 +    }
 +    film.backdrop = backdropText
++    film.drift = drift
++    film.aurora = aurora
      const orbit = createOrbitCamera()
      const inputCtrl = createInputController({
        onLook: (dx, dy) => {
-@@ -446,8 +459,7 @@ function mountWorld(
+@@ -446,8 +461,7 @@ function mountWorld(
      let lastHudAt = 0
      let lastHudPhase = player.phase
      let lastHudNearestId: CockpitSectionId | null = null
@@ -32,7 +34,7 @@ index 4357e6d..62b1b84 100644
      mount.dataset.quality = currentQuality.preset
      mount.dataset.backend = rendererBundle.backend
  
-@@ -698,6 +710,7 @@ function mountWorld(
+@@ -698,6 +712,7 @@ function mountWorld(
          return
        }
  
@@ -40,7 +42,18 @@ index 4357e6d..62b1b84 100644
        planets.update(dt)
        updateParkedShip(player, planets.planets, dt)
        asteroids.update(dt)
-@@ -742,6 +755,7 @@ function mountWorld(
+@@ -719,7 +734,9 @@ function mountWorld(
+         forward: player.forward,
+         up: player.up,
+       })
+-      const glowPulse = 0.5 + Math.sin(now * 0.00125) * 0.5
++      const glowPulse =
++        film.home == null ? 0.5 + Math.sin(now * 0.00125) * 0.5 : 0.5
++      if (film.home != null) drift.weight = film.home
+ 
+       updateFollowCamera({
+         camera,
+@@ -742,6 +759,7 @@ function mountWorld(
          ejection: player.ejected ? player.stunElapsed : undefined,
        })
        snapCamera = false
@@ -48,6 +61,87 @@ index 4357e6d..62b1b84 100644
  
        camera.updateMatrixWorld()
        projScreen.multiplyMatrices(
+@@ -763,6 +781,7 @@ function mountWorld(
+       planets.frameLabels(camera, frustum)
+       const activeDrift = drift.weight ? drift : undefined
+       lights.setDiskGlow(glowPulse, player.position, activeDrift?.weight)
++      film.light?.(dt, player, camera)
+       astronaut.update(
+         dt,
+         player,
+diff --git a/components/cockpit/scene/player/home-drift.ts b/components/cockpit/scene/player/home-drift.ts
+index 0b90922..f76a813 100644
+--- a/components/cockpit/scene/player/home-drift.ts
++++ b/components/cockpit/scene/player/home-drift.ts
+@@ -192,6 +192,8 @@ export function createHomeDrift() {
+       if (!playing) release = 0
+       else release = skip ? 1 : Math.min(1, release + dt / RELEASE)
+       this.weight = 1 - THREE.MathUtils.smootherstep(release, 0, 1)
++      const film = (window as any).__film ?? {}
++      if (film.home != null) this.weight = film.home
+       if (!this.weight) return
+       elapsed += dt
+       remainder += dt
+@@ -230,8 +232,8 @@ export function createHomeDrift() {
+       const yaw = -Math.atan2((baseX - 0.5) * span * camera.aspect, depth)
+       angles.set(
+         0.12 + 0.055 * Math.cos(elapsed * 0.51) - local.y * 0.12,
+-        yaw - 0.42 + 0.1 * Math.sin(elapsed * 0.37) + local.x * 0.2,
+-        tilt,
++        yaw + (film.nudge?.[3] ?? 0) - 0.42 + 0.1 * Math.sin(elapsed * 0.37) + local.x * 0.2,
++        tilt + (film.nudge?.[4] ?? 0),
+         'YXZ'
+       )
+       view.setFromEuler(angles)
+@@ -260,6 +262,9 @@ export function createHomeDrift() {
+         (0.5 - baseY) * span + maxY * Math.tanh(delta.y / maxY),
+         -depth + 0.2 * Math.tanh(delta.z)
+       )
++      if (film.nudge)
++        center.add(delta.set(film.nudge[0], film.nudge[1], film.nudge[2]))
++      film.middle = center.toArray()
+       const focalLength = (height * depth) / span
+       for (let i = 0; i < projected.length; i++) {
+         delta
+diff --git a/components/cockpit/scene/player/model-finish.ts b/components/cockpit/scene/player/model-finish.ts
+index 9747cf6..bef87ab 100644
+--- a/components/cockpit/scene/player/model-finish.ts
++++ b/components/cockpit/scene/player/model-finish.ts
+@@ -28,10 +28,14 @@ import { relief } from '@/components/cockpit/scene/three/relief'
+ 
+ // Follow the Blender material slots. Rest coordinates keep the fabric grain
+ // attached to the suit when its bones rotate during a tumble.
++const glintLevel = uniform(1)
++
+ export function finishModel(
+   mat: THREE.MeshPhysicalNodeMaterial,
+   volume: THREE.Data3DTexture
+ ) {
++  if (typeof window !== 'undefined')
++    ((window as any).__film ??= {}).glint = glintLevel
+   if (/Ion|Warm lamp/.test(mat.name)) return
+   const fabric = /Linen|Vulcanised seal|Basalt/.test(mat.name)
+   const glass = /Amber laminate|Solar screen|Gold film/.test(mat.name)
+@@ -90,6 +94,7 @@ export function finishModel(
+     .mul(fresnel)
+     .mul(rough.oneMinus().pow(3))
+     .mul(smoothstep(0, HORIZON * 2, t))
++    .mul(glintLevel)
+   const reflected = vec3(2.85, 0.89, 0.23).mul(glint)
+   const aurora = mat.emissiveNode as THREE.Node<'vec3'> | null
+   mat.emissiveNode = aurora ? aurora.add(reflected) : reflected
+diff --git a/components/cockpit/scene/player/suit-rig.ts b/components/cockpit/scene/player/suit-rig.ts
+index 52607d3..fcff9fd 100644
+--- a/components/cockpit/scene/player/suit-rig.ts
++++ b/components/cockpit/scene/player/suit-rig.ts
+@@ -180,6 +180,7 @@ export function pilotModel(gltf: GLTF) {
+           limb.elbow.rotateX(-0.38 * weight)
+         }
+       }
++      if (home && doll && home.weight < 1) rig(doll, blend)
+       rig(home?.doll ?? doll, blend, home)
+       if (home) {
+         head.rotateY(home.local.x * 0.36 * home.weight)
 diff --git a/components/cockpit/scene/three/asteroids.ts b/components/cockpit/scene/three/asteroids.ts
 index a23fa08..37f4b17 100644
 --- a/components/cockpit/scene/three/asteroids.ts
@@ -60,3 +154,77 @@ index a23fa08..37f4b17 100644
    const velocity = new THREE.Vector3()
    return {
      mesh,
+diff --git a/components/cockpit/scene/three/home-aurora.ts b/components/cockpit/scene/three/home-aurora.ts
+index 2cc9d72..88baa6c 100644
+--- a/components/cockpit/scene/three/home-aurora.ts
++++ b/components/cockpit/scene/three/home-aurora.ts
+@@ -49,8 +49,16 @@ export function createHomeAurora(
+   const aspect = uniform(1)
+   const portrait = uniform(0)
+   const opacity = uniform(1)
++  const pan = uniform(new THREE.Vector2())
++  const veil = uniform(0)
++  const lean = uniform(0)
+   const shader = Fn(() => {
+-    const st = uv()
++    const c0 = uv().sub(0.5)
++    const cx = c0.x.mul(aspect)
++    const st = vec2(
++      cx.mul(lean.cos()).sub(c0.y.mul(lean.sin())).div(aspect).add(0.5).add(pan.x),
++      cx.mul(lean.sin()).add(c0.y.mul(lean.cos())).add(0.5).add(pan.y)
++    )
+     const y = st.y
+     const t = clock.mul(DRIFT_SPEED)
+     const x = st.x.sub(0.5).mul(aspect.clamp(0.91, 2.1)).add(0.5)
+@@ -162,7 +170,10 @@ export function createHomeAurora(
+   const clip = cameraProjectionMatrix.mul(vec4(0, 0, -11.5, 1))
+   material.vertexNode = vec4(positionLocal.xy.mul(clip.w), clip.zw)
+   material.colorNode = shader
+-  material.opacityNode = opacity
++  // The film turns the camera away from this sky: its far edge is soft.
++  material.opacityNode = opacity.mul(
++    float(1).sub(smoothstep(1.12, 1.9, uv().x.add(pan.x)).mul(veil))
++  )
+   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
+   mesh.frustumCulled = false
+   mesh.renderOrder = 1000
+@@ -200,8 +211,12 @@ export function createHomeAurora(
+       clock.value = time
+       aspect.value = width / Math.max(1, height)
+       portrait.value = Number(isHomePortrait(width, height))
+-      opacity.value = weight
+-      mesh.visible = weight > 0
++      const film = (window as any).__film ?? {}
++      opacity.value = film.sky ?? weight
++      pan.value.set(film.pan?.[0] ?? 0, film.pan?.[1] ?? 0)
++      lean.value = film.lean ?? 0
++      veil.value = film.veil ?? 0
++      mesh.visible = opacity.value > 0
+     },
+     dispose() {
+       scene.remove(mesh)
+diff --git a/components/cockpit/scene/three/renderer.ts b/components/cockpit/scene/three/renderer.ts
+index e814afa..a4dd7a3 100644
+--- a/components/cockpit/scene/three/renderer.ts
++++ b/components/cockpit/scene/three/renderer.ts
+@@ -1,3 +1,4 @@
++import { bloom } from 'three/addons/tsl/display/BloomNode.js'
+ import { pass } from 'three/tsl'
+ import * as THREE from 'three/webgpu'
+ import {
+@@ -145,7 +146,14 @@ export async function createRenderer({
+       activeQuality.gasDetail
+     )
+     pipeline = new THREE.RenderPipeline(renderer)
+-    pipeline.outputNode = scenePass.getTextureNode()
++    const film = ((window as any).__film ??= {})
++    film.renderer = renderer
++    renderer.shadowMap.enabled = true
++    renderer.shadowMap.type = THREE.PCFSoftShadowMap
++    // The glow of a real lens: taken from the HDR picture, before the tone curve.
++    const seen = scenePass.getTextureNode()
++    film.bloom = bloom(seen, 0, 0.8, 1)
++    pipeline.outputNode = seen.add(film.bloom)
+   }
+   if (!deferWorld) ensureWorld()
+ 

@@ -95,12 +95,27 @@
       if (!c) return
       camera.position.set(...c.at)
       look.set(...c.look)
-      up.set(0, 1, 0)
+      up.copy(c.up ?? { x: 0, y: 1, z: 0 })
+      // Depth of field: every picture is taken from another point of a round lens, always aimed at the plane in focus.
+      if (c.aperture && f.lens) {
+        const dir = look.clone().sub(camera.position).normalize(),
+          target = camera.position.clone().addScaledVector(dir, c.focus),
+          x = dir.clone().cross(up).normalize(),
+          y = x.clone().cross(dir)
+        camera.position
+          .addScaledVector(x, f.lens.x * c.aperture)
+          .addScaledVector(y, f.lens.y * c.aperture)
+        look.copy(target)
+      }
       m.lookAt(camera.position, look, up)
       camera.quaternion.setFromRotationMatrix(m)
       if (c.roll) camera.rotateZ(c.roll)
       if (c.fov) {
         camera.fov = c.fov
+        if (c.view) {
+          camera.aspect = c.view[0] / c.view[1]
+          camera.setViewOffset(...c.view)
+        }
         camera.updateProjectionMatrix()
       }
     }

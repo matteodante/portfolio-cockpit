@@ -1,545 +1,346 @@
-# The social cut: every shot on the beat of the track (BPM=132 by default, clips to OUT=out/cut), and the transitions between them.
-#   python cut.py still <frame...>   -> out/cut-still.png      python cut.py clips   -> out/cut/NN.mp4 and out/cut/cut.json
+# The film: every shot on the beat of the track. SHAPE=4:5 for a tall one, clips to OUT (out/cut)
+#   python cut.py still <frame...>   -> out/cut-still.jpg      python cut.py clips   -> out/cut/NN.mp4 and out/cut/cut.json
 import json, os, subprocess, sys
+from functools import lru_cache
 import cv2, numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 cv2.setNumThreads(2)
-SW, SH = 1920, 1080  # the recorded clips
-TALL = (
-    os.environ.get("SHAPE") == "4:5"
-)  # SHAPE=4:5 for LinkedIn: the site has its own tall recording, the rest is reframed
-W, H = (1080, 1350) if TALL else (SW, SH)
+TALL = os.environ.get("SHAPE") == "4:5"
+W, H = (1080, 1350) if TALL else (1920, 1080)
 BPM = float(os.environ.get("BPM", 132))
-OUT = os.environ.get("OUT", "out/cut")
+OUT = os.environ.get("OUT", "out/cut-45" if TALL else "out/cut")
 B = lambda n: int(round(n * 3600 / BPM))
-END = B(80)
-CARD = B(72)
-full = (1, 0.5, 0.5)
-C = lambda k: ("circles", k * 60)  # nozzle seal moon gas lava aurora night hole
-SHOTS = []  # start, clip, first frame, speed, (zoom, x, y)
+SHOTS = []  # start, kind, source, first frame, speed
+at = 0.0
 
 
-def shot(at, clip, src, speed=1, crop=full):
-    SHOTS.append((at, clip, src, speed, crop))
+def add(beats, kind, name, src=0, speed=1.0):
+    global at
+    SHOTS.append((B(at), kind, name, src, speed))
+    at += beats
 
 
-opening = [
-    (0, 0),
-    (26, 1),
-    (51, "v"),
-    (77, 3),
-    (90, 4),
-    (103, 2),
-    (116, 5),
-    (129, 0),
-    (137, 6),
-    (146, "v"),
-    (154, 4),
-    (161, 3),
-    (167, 2),
-    (174, 5),
-    (180, 6),
-    (184, 4),
-    (188, 2),
-    (192, 3),
-    (196, 6),
-    (200, 7),
-]
-opening = [(int(round(f * 140 / BPM)), k) for f, k in opening]
-for f, k in opening:
-    shot(f, *(("visor", 8 + f % 25) if k == "v" else ("circles", k * 60 + 6)))
-shot(B(8), "born", 8)
-shot(B(10), "born", 58, 1, (1.8, 0.34, 0.5))
-shot(B(11), "born", 86)
-shot(B(12), "born", 122)
-shot(B(14), "born", 172, 1, (1.9, 0.6, 0.52))
-shot(B(15), "born", 188)
-shot(B(16), "born", 216)
-shot(B(18), "born", 272, 1, (1.8, 0.7, 0.42))
-shot(B(19), "born", 298)
-shot(B(20), "born", 342)
-shot(B(24), "giant", 0)
-shot(B(26), "circles", 306)
-shot(B(27), "giant", 78, 1, (1.5, 0.42, 0.42))
-shot(B(28), "vast", 20)
-shot(B(30), "circles", 6)
-shot(B(31), "vast", 86, 1, (1.7, 0.7, 0.55))
-HIT = B(36)
-shot(B(32), "visor", 12, 1, (1.5, 0.5, 0.42))
-shot(HIT - 60, "crash", 0)
-for i, (c, s, z) in enumerate(
-    [
-        ("crash", 62, (2.3, 0.47, 0.5)),
-        ("circles", 10, full),
-        ("crash", 66, (1.6, 0.5, 0.5)),
-        ("visor", 40, (2, 0.5, 0.4)),
-        ("crash", 70, (3, 0.45, 0.45)),
-    ]
-):
-    shot(HIT + 3 * i, c, s, 1, z)
-shot(HIT + 15, "crash", 72)
-shot(B(38), "crash", 116, 1, (1.7, 0.45, 0.3))
-shot(B(40), "drift", 8, 1, (1.9, 0.56, 0.52))
-shot(B(42), "drift", 118, 2.1)
-shot(B(44), "site", 0, BPM / 140)
-shot(B(68), "name", 0, 0.7 * BPM / 140)
-shot(CARD, "name", (CARD - B(68)) * 0.7 * BPM / 140, 0.7 * BPM / 140)
+# 1. One arc, one place in the picture; under it everything changes. From black and white through every colour.
+OPENING = [
+    ("xray", 1.5), ("moon", 1.5), ("fabric", 1), ("wire", 0.5), ("clay", 0.5), ("crt", 1), ("giant", 1), ("night", 1),
+    ("blueprint", 1), ("rings", 1), ("nozzle", 1), ("aurora", 1), ("prop", 1), ("plate", 1), ("pages", 1), ("film", 1),
+    ("visor", 1.5), ("hatch", 0.5), ("hole", 1), ("lava", 1), ("thread", 1), ("postmark", 1), ("thermal", 1), ("radar", 1),
+]  # fmt: skip
+for n, b in OPENING:
+    add(b, "arc", n)
+# 2. The ship as lines, as clay, finished: one camera move of 218 frames goes on through the three
+BORN = at
+add(2, "born", "wire", 0)
+add(2, "born", "clay", B(2))
+add(4, "born", "render", B(4))
+FLIGHT = at
+for n, b, s in (("t6", 1, 0), ("t2", 2, 0), ("t3", 1, 0), ("t8", 1, 0), ("t9", 1, 0), ("t10", 2, 60 - B(2))):
+    add(b, "clip", n, s)
+HIT = B(at)
+add(1, "clip", "t11", 0)
+add(1, "clip", "t10", 64)
+# 3. The site as a set of the film: one take from the drift to the Moon (hero.mjs, then stage.mjs)
+DRIFT = SITE = at
+HAND, PLAY, FIRST, BAR = (
+    48.5,
+    48,
+    52,
+    4,
+)  # where the second set takes over, his start, the first project, beats for each
+add(46, "site", "", 0)
+CARD = at
+add(8, "card", "moonlong")
+END = B(at)
 STARTS = [s[0] for s in SHOTS] + [END]
-# Transitions: frame of the cut -> kind. A `twitch` is the jolt that follows the cut: strength, frames.
-cuts = {
-    B(8): "drop",
-    B(10): "cut",
-    B(11): "split",
-    B(12): "sort",
-    B(14): "cut",
-    B(15): "neg",
-    B(16): "split",
-    B(18): "zoom",
-    B(19): "cut",
-    B(20): "whip",
-    B(24): "zoom",
-    B(26): "split",
-    B(27): "sort",
-    B(28): "whip",
-    B(30): "thr",
-    B(31): "split",
-    B(32): "cut",
-    HIT - 60: "sort",
-    HIT: "neg",
-    B(38): "sort",
-    B(40): "zoom",
-    B(42): "cut",
-    B(44): "split",
-    B(48) - 9: "sort",
-    B(50) - 9: "bars",
-    B(52) - 9: "thr",
-    B(54) - 9: "bars",
-    B(56) - 9: "sort",
-    B(58) - 9: "thr",
-    B(60) - 9: "bars",
-    B(62) - 9: "sort",
-    B(64) - 9: "bars",
-    B(68): "split",
-    CARD: "drop",
-}
-twitches = {
-    **{
-        B(b): (s, 12)
-        for b, s in (
-            (8, 1.2),
-            (10, 0.7),
-            (12, 0.6),
-            (14, 0.8),
-            (16, 0.5),
-            (18, 0.7),
-            (19, 0.6),
-            (22, 1.1),
-            (24, 0.8),
-            (26, 0.6),
-            (28, 0.7),
-            (30, 0.7),
-            (31, 0.5),
-            (32, 0.8),
-            (33, 0.5),
-            (38, 0.8),
-            (40, 0.5),
-            (44, 1),
-            (68, 1.1),
-            (70, 0.5),
-            (72, 1.3),
-            (76, 0.6),
-        )
-    },
-    **{B(b): (0.55, 9) for b in range(48, 66, 2)},
-    HIT: (2.2, 34),
-}
+
 ss = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
-PATH = {"site": [("scroll-0", 210), ("scroll-3.5", 210), ("scroll-7", 198)]}
-if TALL:
-    PATH["site"] = [("tall-" + c, n) for c, n in PATH["site"]]
+blur = lambda x, s: cv2.GaussianBlur(x, (0, 0), s)
+luma = lambda x: x @ np.float32([0.0722, 0.7152, 0.2126])
 cache = {}
 
 
-def raw(clip, n):
-    if clip in PATH:
-        n = min(n, sum(c for _, c in PATH[clip]) - 1)
-    for part, count in PATH.get(clip, [(clip, 10**9)]):
-        if n < count:
-            clip = part
-            break
-        n -= count
+def video(clip, n, size):
     key = (clip, n)
     if key not in cache:
-        k = 24
         p = subprocess.run(
-            [
-                "ffmpeg",
-                "-v",
-                "error",
-                "-ss",
-                f"{max(0, n - 0.4) / 60:.5f}",
-                "-i",
-                f"out/clips/{clip}.mp4",
-                "-frames:v",
-                str(k),
-                "-f",
-                "rawvideo",
-                "-pix_fmt",
-                "bgr24",
-                "-",
-            ],
-            capture_output=True,
-        ).stdout
-        a = np.frombuffer(p, np.uint8).reshape(-1, *((H, W) if clip.startswith("tall-") else (SH, SW)), 3)
+            ["ffmpeg", "-v", "error", "-ss", f"{max(0, n - 0.4) / 60:.5f}", "-i", f"out/clips/{clip}.mp4",
+             "-frames:v", "12", "-vf", f"scale={size[0]}:{size[1]}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], capture_output=True).stdout  # fmt: skip
+        a = np.frombuffer(p, np.uint8).reshape(-1, size[1], size[0], 3)
         if not len(a):
-            return raw(clip, n - 1)
-        if len(cache) > 170:
-            [cache.pop(q) for q in list(cache)[:60]]
+            assert n > 0, clip
+            return video(clip, n - 1, size)
+        for k in list(cache)[: max(0, len(cache) - 40)]:
+            cache.pop(k)
+        # the page keeps 10 px on the right for its scroll bar: scaled out of the picture
+        k = 1 if "stage" in clip else size[0] / (size[0] - 10)
+        m = np.float32([[k, 0, 0], [0, k, size[1] / 2 * (1 - k)]])
         for i, x in enumerate(a):
-            cache.setdefault((clip, n + i), x)
+            if (clip, n + i) not in cache:
+                cache[clip, n + i] = cv2.warpAffine(
+                    x, m, size, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE
+                )
     return cache[key]
 
 
-def warp(x, zoom=1, dx=0, dy=0, cx=0.5, cy=0.5):
-    if zoom == 1 and not dx and not dy:
-        return x
-    m = np.float32([[zoom, 0, W / 2 - zoom * cx * W + dx], [0, zoom, H / 2 - zoom * cy * H + dy]])
-    return cv2.warpAffine(
-        x,
-        m,
-        (W, H),
-        flags=cv2.INTER_CUBIC if zoom > 1.2 else cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_REFLECT_101,
-    )
+def arc(name, n):
+    """The 4:5 picture of a subject, 1920x2400."""
+    p = f"out/arcs/{name}/{min(n, 44):04d}.png"
+    if os.path.exists(p):
+        x = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+        return x[..., :3].astype(np.float32) / (65535 if x.dtype == np.uint16 else 255)
+    last = 239 if name == "moonlong" else 44
+    return video("arc_" + name, min(n, last), (1920, 2400)).astype(np.float32) / 255
 
 
-# 4:5: shot start -> keys of (seconds of the shot 0..1, scale over the height, centre x). Under 1 the ship fits and black continues above and below.
-REFRAME = {
-    B(8): ((0, 0.66, 0.47), (1, 0.66, 0.50)),
-    B(10): ((0, 1.55, 0.30), (1, 1.55, 0.38)),
-    B(11): ((0, 0.66, 0.50), (1, 0.66, 0.51)),
-    B(12): ((0, 0.66, 0.51), (1, 0.66, 0.51)),
-    B(14): ((0, 1.7, 0.56), (1, 1.7, 0.62)),
-    B(15): ((0, 0.66, 0.51), (1, 0.66, 0.51)),
-    B(16): ((0, 0.66, 0.51), (1, 0.68, 0.51)),
-    B(18): ((0, 1.5, 0.62), (1, 1.5, 0.72)),
-    B(19): ((0, 0.78, 0.5), (1, 0.78, 0.5)),
-    B(20): ((0, 0.80, 0.5), (0.45, 1, 0.53), (1, 1, 0.54)),
-    B(24): ((0, 1, 0.30), (1, 1, 0.40)),
-    B(27): ((0, 1.12, 0.42), (1, 1.12, 0.46)),
-    B(28): ((0, 1, 0.74), (1, 1, 0.62)),
-    B(31): ((0, 1.25, 0.62), (1, 1.25, 0.56)),
-    B(32): ((0, 1.25, 0.5), (1, 1.3, 0.5)),
-    HIT - 60: ((0, 1, 0.42), (0.8, 1, 0.46), (1, 1, 0.48)),
-    HIT + 15: ((0, 1, 0.48), (1, 1, 0.44)),
-    B(38): ((0, 1.2, 0.36), (1, 1.2, 0.32)),
-    B(40): ((0, 1.5, 0.575), (1, 1.4, 0.57)),
-    B(68): ((0, 0.915, 0.508), (1, 0.915, 0.508)),
-    CARD: ((0, 0.915, 0.508), (1, 0.915, 0.508)),
-}
+YY, XX = np.mgrid[0:2400, 0:1920].astype(np.float32)
+RAD, ANG = np.hypot(XX - 960, YY - 2736), np.arctan2(XX - 960, 2736 - YY)
 
 
-def reframe(x, i, f):
-    keys = REFRAME.get(
-        SHOTS[i][0],
-        ((0, max(1, SHOTS[i][4][0] * 0.8), 0.326 if SHOTS[i][1:3] == ("circles", 66) else SHOTS[i][4][1]),)
-        * 2,
-    )
-    u = min(1, max(0, (f - SHOTS[i][0]) / (STARTS[i + 1] - SHOTS[i][0])))
-    k = [q[0] + 1e-9 * j for j, q in enumerate(keys)]
-    z, cx = np.interp(u, k, [q[1] for q in keys]), np.interp(u, k, [q[2] for q in keys])
-    cy = SHOTS[i][4][2]
-    s = z * H / SH
-    h = 0.5 / z
-    cy = 0.5 if z <= 1 else min(max(cy, h), 1 - h)
-    dark = SHOTS[i][1] == "born" and z < 1
-    m = np.float32([[s, 0, W / 2 - s * cx * SW], [0, s, H / 2 - s * cy * SH]])
-    y = cv2.warpAffine(
-        x,
-        m,
-        (W, H),
-        flags=cv2.INTER_CUBIC,
-        borderMode=cv2.BORDER_CONSTANT if dark else cv2.BORDER_REFLECT_101,
-    )
-    if dark:
-        top = (H - s * SH) / 2
-        r = np.arange(H, dtype=np.float32)
-        y = y * ss(np.minimum(r - top, H - top - r) / (0.16 * s * SH))[:, None, None]
-    y = y.astype(np.float32)
-    return np.clip(y * 1.35 - cv2.GaussianBlur(y, (0, 0), 1.6) * 0.35, 0, 1)
+@lru_cache(4)
+def sheet():
+    """Drawing paper: the grid, the arc's own dimension lines and the notes of an engineer."""
+    g = np.zeros((2400, 1920), np.float32)
+    for s, k in ((60, 0.10), (300, 0.22)):
+        g = np.maximum(g, k * (((XX - 960) % s < 2) | ((YY - 1200) % s < 2)))
+    ln = lambda d, w: np.clip(w + 0.5 - np.abs(d), 0, 1)
+    g = np.maximum(g, 0.75 * ln(RAD - 1610, 1.5) * (np.abs(ANG) < 0.42))
+    for t in np.arange(-0.42, 0.43, 0.07):
+        g = np.maximum(g, 0.75 * ln((ANG - t) * RAD, 1.5) * (RAD > 1556) * (RAD < 1632))
+    g = np.maximum(g, 0.6 * ln(XX - 960, 1.2) * ((YY // 26) % 3 != 1) * (YY > 860))
+    im = Image.fromarray((g * 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    f = ImageFont.truetype("../public/fonts/social-space-grotesk-500.ttf", 40)
+    d.text((985, 1035), "R 0.575", 230, f)
+    d.text((1480, 1040), "ION NOZZLE", 230, f)
+    d.text((1480, 1088), "SHEET 02 / SCALE 1:4", 170, f)
+    return np.asarray(im, np.float32)[..., None] / 255
 
 
-def base(i, f):
-    """Shot i at film frame f, also a little before and after its own frames."""
-    at, clip, src, speed, (z, cx, cy) = SHOTS[i]
-    p = max(0, src + (f - at) * speed)
-    n = int(p)
-    q = p - n
-    x = raw(clip, n).astype(np.float32) / 255
-    if clip in ("site", "name") and 0.1 < q:
-        x = x * (1 - q) + raw(clip, n + 1).astype(np.float32) / 255 * q
-    if TALL and clip != "site":
-        x = reframe(x, i, f)
-    if at == CARD:
-        return card(x, f - at)
-    if z > 1 and not TALL:
-        h = 0.5 / z
-        x = warp(x, z * (1 + 0.0012 * (f - at)), 0, 0, min(max(cx, h), 1 - h), min(max(cy, h), 1 - h))
-        x = np.clip(x * 1.45 - cv2.GaussianBlur(x, (0, 0), 2.2) * 0.45, 0, 1)
+def ramp(v, stops):
+    k = [s[0] for s in stops]
+    return np.stack([np.interp(v, k, [s[1][c] for s in stops]) for c in (2, 1, 0)], -1).astype(np.float32)
+
+
+def look(name, x, n):
+    """What each picture was taken with."""
+    r = np.random.default_rng(n + 1000)
+    g = luma(x)
+    if name == "xray":
+        v = np.clip((g - 0.12) * 1.25, 0, 1) ** 1.6
+        return ramp(v + 0.02, [(0, (0.012, 0.014, 0.018)), (0.5, (0.42, 0.46, 0.50)), (1, (0.97, 1, 1))])
+    if name.startswith("moon"):
+        v = np.clip(g * 1.25, 0, 1) ** 1.1
+        return np.repeat(v[..., None], 3, 2) * np.float32([1.02, 1, 0.98])
+    if name == "wire":
+        return g[..., None] * np.float32([1, 0.80, 0.86]) + np.float32([0.05, 0.022, 0.03])
+    if name == "clay":
+        return ramp(g, [(0, (0.03, 0.015, 0.06)), (0.45, (0.42, 0.33, 0.66)), (1, (0.98, 0.93, 1))])
+    if name == "blueprint":
+        v = np.clip(g * 1.3, 0, 1)[..., None]
+        paper = np.float32([0.50, 0.20, 0.035]) * (
+            0.92
+            + 0.10
+            * blur(r.standard_normal((300, 240)).astype(np.float32), 1).repeat(8, 0).repeat(8, 1)[..., None]
+            * 0.6
+        )
+        ink = np.clip(v + sheet(), 0, 1)
+        return paper * (1 - ink) + np.float32([1, 0.96, 0.90]) * ink
+    if name == "prop":  # an image intensifier
+        v = np.clip(g * 2.0, 0, 1) ** 0.75
+        v = v + r.normal(0, 1, (1200, 960)).astype(np.float32).repeat(2, 0).repeat(2, 1) * (0.03 + 0.07 * v)
+        v = v + 0.5 * blur(np.maximum(v - 0.6, 0), 40) + 0.02
+        return ramp(
+            v,
+            [
+                (0, (0, 0.03, 0.01)),
+                (0.45, (0.05, 0.55, 0.16)),
+                (0.8, (0.35, 0.98, 0.40)),
+                (1.15, (0.92, 1, 0.85)),
+            ],
+        )
+    if name == "thermal":
+        v = blur(np.clip(g, 0, 1), 5)
+        v = np.clip((v - 0.02) * 1.03, 0, 1) ** 1.5
+        return ramp(
+            v,
+            [
+                (0, (0.07, 0.01, 0.16)),
+                (0.22, (0.36, 0.0, 0.42)),
+                (0.48, (0.86, 0.02, 0.50)),
+                (0.72, (1, 0.25, 0.42)),
+                (0.9, (1, 0.60, 0.35)),
+                (1, (1, 0.93, 0.70)),
+            ],
+        )
+    if name == "thread":
+        return np.clip(x, 0, 1) ** 1.45 * np.float32([0.85, 0.85, 1.05])
+    if name == "giant":
+        m = g[..., None]
+        return m * 0.25 + 0.75 * ramp(
+            g * 1.1,
+            [(0, (0, 0, 0.01)), (0.35, (0.22, 0.10, 0.62)), (0.7, (0.52, 0.40, 0.98)), (1, (0.93, 0.90, 1))],
+        )
     return x
 
 
-def letters():
-    from PIL import Image, ImageDraw, ImageFont
-
-    big, small = (
-        ImageFont.truetype("../public/fonts/social-unbounded-900.ttf", 94 if TALL else 132),
-        ImageFont.truetype("../public/fonts/social-space-grotesk-500.ttf", 58),
+def place(x, zoom):
+    """Cuts the film's picture out of a 4:5 subject; the top of the arc never moves."""
+    s = W / 1920 * zoom
+    ty = H / 2 if TALL else 0.47 * H
+    m = np.float32([[s, 0, W / 2 - s * 960], [0, s, ty - s * 1200]])
+    if s < 0.8:
+        x = blur(x, 0.7)
+    return cv2.warpAffine(
+        x, m, (W, H), flags=cv2.INTER_LINEAR if s < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101
     )
-    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+
+def warp(x, zoom, dx=0.0, dy=0.0):
+    m = np.float32([[zoom, 0, W / 2 * (1 - zoom) + dx], [0, zoom, H / 2 * (1 - zoom) + dy]])
+    return cv2.warpAffine(x, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+
+
+CREAM, ORANGE = (246, 240, 228), (255, 92, 40)
+font = lambda n, s: ImageFont.truetype(f"../public/fonts/social-{n}.ttf", s)
+
+
+@lru_cache(4)
+def address(k):
+    im = Image.new("RGBA", (W, H))
     d = ImageDraw.Draw(im)
-    parts = [("matteodante", (246, 240, 228)), (".", (255, 92, 40)), ("it", (246, 240, 228))]
-    x = (W - sum(d.textlength(t, big) for t, _ in parts)) / 2
-    y = H // 2 + 50
-    d.text((W / 2, y - (150 if TALL else 195)), "visit", (246, 240, 228), small, anchor="ms")
-    for t, c in parts:
-        d.text((x, y), t, c, big, anchor="ls")
-        x += d.textlength(t, big)
+    big, small = font("unbounded-900", 92 if TALL else 116), font("space-grotesk-500", 50 if TALL else 54)
+    y = (H / 2 if TALL else 0.47 * H) - (135 if TALL else 110)
+    if k > 0:
+        d.text((W / 2, y - (118 if TALL else 142)), "visit", CREAM, small, anchor="ms")
+    if k > 1:
+        parts = [("matteodante", CREAM), (".", ORANGE), ("it", CREAM)]
+        x = (W - sum(big.getlength(t) for t, _ in parts)) / 2
+        for t, c in parts:
+            d.text((x, y), t, c, big, anchor="ls")
+            x += big.getlength(t)
     a = np.asarray(im, np.float32) / 255
     return a[..., 2::-1], a[..., 3:]
 
 
-TEXT = []
+PARTS = [
+    (B(HAND), "stage-48.5"),
+    (B(60), "stage-60"),
+    (B(68), "stage-68"),
+    (B(76), "stage-76"),
+    (B(CARD), ""),
+]
 
 
-def card(x, d):
-    """The last picture: the hole, dimmed, behind the address."""
-    if not TEXT:
-        TEXT.extend(letters())
-    x = cv2.GaussianBlur(warp(x, (1 if TALL else 1.22) + 0.0004 * d, 0, 0, 0.5, 0.5), (0, 0), 3) * 0.30
-    c, a = TEXT
-    return x * (1 - a) + c * a
+def plain(f):
+    """The take at a frame of the film. For a moment the two sets are both there, with him in the same place."""
+    tall = "tall-" if TALL else ""
+    x = None
+    if f >= B(HAND):
+        i = max(i for i in range(len(PARTS) - 1) if PARTS[i][0] <= f)
+        x = video(tall + PARTS[i][1], f - PARTS[i][0], (W, H)).astype(np.float32) / 255
+    k = float(ss((f - B(HAND)) / MIX))
+    if k < 1:
+        y = video(tall + "hero", f - B(DRIFT), (W, H)).astype(np.float32) / 255
+        x = y if x is None else (y**2.2 * (1 - k) + x**2.2 * k) ** (1 / 2.2)
+    return x
 
 
-grey = lambda x: cv2.cvtColor(x, cv2.COLOR_BGR2GRAY)
-three = lambda g: cv2.merge([g, g, g])
+MIX = 14
 
 
-def sweep(x, dx, dy, n=9):
-    """Blur of a camera that moves by dx, dy while the shutter is open."""
-    k = int(max(abs(dx), abs(dy)))
-    if k < 3:
-        return x
-    s = cv2.resize(x, (W // 2, H // 2), interpolation=cv2.INTER_AREA) if k > 40 else x
-    r = s.shape[1] / W
-    k = max(3, int(k * r)) | 1
-    y = cv2.blur(s, (k, 1) if abs(dx) > abs(dy) else (1, k), borderType=cv2.BORDER_REFLECT_101)
-    return cv2.resize(y, (W, H)) if s is not x else y
+def site(f):
+    x = plain(f)
+    for i in range(8):  # every arrival is a beat: a small jolt, colours apart
+        d = f - B(FIRST + BAR * i)
+        if 0 <= d < 10:
+            r = np.random.default_rng(70 + i * 9 + d // 2)
+            e = (1 - d / 10) ** 1.6
+            s = int(round(9 * e * r.choice([-1, 1])))
+            x = warp(x, 1 + 0.028 * e, r.normal(0, 12) * e, r.normal(0, 9) * e)
+            x = np.dstack([warp(x[..., 0], 1, s), x[..., 1], warp(x[..., 2], 1, -s)]) * (1 + 0.22 * e)
+    return x
 
 
-def radial(x, amount):
-    y = x.copy()
-    n = 8
-    for i in range(1, n):
-        y += warp(x, 1 + amount * i / n)
-    return y / n
-
-
-def smear(x, t, seed, right=True):
-    """Every row stops at an edge of its own and drags that pixel to the side."""
-    r = np.random.default_rng(seed)
-    rows = (
-        np.repeat(r.normal(0, 1, H // 6 + 1), 6)[:H] * 90
-        + np.repeat(r.normal(0, 1, H // 54 + 1), 54)[:H] * 130
-        + r.normal(0, 18, H)
-    )
-    edge = np.clip(W * (1 - t) + rows, 4, W - 1).astype(np.float32)
-    X = np.broadcast_to(np.arange(W, dtype=np.float32), (H, W))
-    X = np.minimum(X, edge[:, None])
-    Y = np.broadcast_to(np.arange(H, dtype=np.float32)[:, None], (H, W))
-    x = x if right else x[:, ::-1]
-    y = cv2.remap(np.ascontiguousarray(x), X.astype(np.float32), Y.astype(np.float32), cv2.INTER_LINEAR)
-    return y if right else y[:, ::-1]
-
-
-def slices(x, amount, seed):
-    r = np.random.default_rng(seed)
-    y = x.copy()
-    a = 0
-    while a < H:
-        b = min(H, a + int(r.integers(18, 150)))
-        if r.random() < 0.6:
-            y[a:b] = np.roll(x[a:b], int(r.normal(0, amount)), 1)
-        a = b
-    return y
-
-
-ink = lambda x: three(np.clip((grey(x) - 0.24) * 9, 0, 1)) * 0.92
-negative = lambda x: (1 - np.clip(x * 1.15, 0, 1)) * np.float32([0.86, 0.84, 0.80])
-
-
-def rgb(x, d):
-    d = int(round(d))
-    if not d:
-        return x
-    y = x.copy()
-    a, b = (2, 0) if d > 0 else (0, 2)
-    d = abs(d)
-    y[:, d:, a] = x[:, :-d, a]
-    y[:, :-d, b] = x[:, d:, b]
-    return y
+VIGN = 1 - 0.20 * ss(
+    (np.hypot((np.mgrid[0:H, 0:W][1] / W - 0.5) * 1.0, (np.mgrid[0:H, 0:W][0] / H - 0.5)) - 0.35) / 0.45
+)[..., None].astype(np.float32)
 
 
 def frame(f):
     i = int(np.searchsorted(STARTS, f, "right")) - 1
-    x = None
-    near = [c for c in cuts if c - 8 <= f < c + 8]
-    if near:
-        c = min(near, key=lambda c: abs(c - f))
-        k = cuts[c]
-        d = f - c
-        j = int(np.searchsorted(STARTS, c, "right")) - 1
-        same = c not in STARTS
-        old, new = (j, j) if same else (j - 1, j)
-        A = lambda: base(old, f)
-        Z = lambda: base(new, f)
-        if k == "split" and -2 <= d < 4:
-            if d < 0:
-                x = A()
-                x[: H // 2] = 0.02
-            elif d < 2:
-                x = Z()
-                x[H // 2 :] = np.float32([0.80, 0.84, 0.86])
-            else:
-                x = Z()
-                x[H // 2 :] = A()[H // 2 :]
-        elif k == "bars" and -2 <= d < 4:
-            x = base(new, f)
-            s = [H // 2, -H // 2][(d // 2) % 2] if d < 2 else 0
-            y = np.roll(x, s, 0)
-            x = y
-            x[(H // 2 - 5) : (H // 2 + 5)] = 0.85 if d < 2 else x[(H // 2 - 5) : (H // 2 + 5)]
-            x = rgb(x, 10)
-        elif k == "drop" and 0 <= d < 7:
-            x = (
-                negative(warp(A(), 1.25))
-                if d < 2
-                else ink(warp(A(), 1.6))
-                if d < 4
-                else radial(warp(A(), 2.2), 0.3)
-            )
-        elif k == "neg" and 0 <= d < 2:
-            x = negative(Z())
-        elif k == "neg" and 2 <= d < 4:
-            x = ink(Z())
-        elif k == "thr" and 0 <= d < 4:
-            x = ink(warp(Z(), 1.12 if d < 2 else 1))
-        elif k == "sort" and -5 <= d < 0:
-            x = smear(A(), ss((d + 6) / 6) * 0.92, c + d // 2)
-        elif k == "sort" and 0 <= d < 4:
-            x = smear(Z(), 0.75 * (1 - d / 4) ** 1.5, c + d // 2 + 50, False)
-        elif k == "whip" and -6 <= d < 6:
-            u = lambda q: 4 * q**3 if q < 0.5 else 1 - (2 - 2 * q) ** 3 / 2
-            p = u((d + 6.5) / 12)
-            v = (u(min(1, (d + 7) / 12)) - u(max(0, (d + 6) / 12))) * W
-            q = int(p * W)
-            a, z = A(), Z()
-            x = np.concatenate([a, z], 1)[:, q : q + W]
-            x = sweep(np.ascontiguousarray(x), v * 1.1, 0)
-        elif k == "zoom" and -6 <= d < 7:
-            if d < 0:
-                q = ((d + 7) / 7) ** 2.2
-                x = radial(warp(A(), 1 + 1.1 * q), 0.32 * q)
-            else:
-                q = (1 - d / 7) ** 2.4
-                x = radial(warp(Z(), 1 + 0.55 * q), 0.28 * q)
-    if x is None:
-        x = base(i, f)
-    jolt = [(f - c, *twitches[c], c) for c in twitches if 0 <= f - c < twitches[c][1]]
-    if jolt:
-        d, s, n, c = jolt[-1]
-        r = np.random.default_rng(c * 7 + d // 2)
-        e = (1 - d / n) ** 1.6 * s
-        dx, dy = r.normal(0, 26) * e, r.normal(0, 20) * e
-        x = warp(x, 1 + 0.055 * e + abs(r.normal(0, 0.02)) * e, dx, dy)
-        x = sweep(x, dx * 1.3, 0)
-        x = rgb(x, 13 * e * r.choice([-1, 1]))
-        if s >= 0.7 and d < 6 and r.random() < 0.6:
-            x = slices(x, 60 * e, c + d // 2)
-        x = x * (1 + 0.32 * e * np.exp(-d / 3) + r.normal(0, 0.06) * e)
+    start, kind, name, src, speed = SHOTS[i]
+    d = f - start
+    p = src + d * speed
+    n = int(p)
+    if kind in ("arc", "card"):
+        slow = kind == "card"
+        x = look(name, arc(name, n), n)
+        x = place(x, 1 + 0.045 * np.exp(-d / 4.0) + 0.0007 * min(d, 240) * (0.4 if slow else 1))
+        if slow:
+            c, a = address((f >= B(CARD + 1)) + (f >= B(CARD + 2)))
+            x = x * (1 - a) + c * a
+    elif kind == "clip":
+        x = video(("tall-" if TALL else "") + name, n, (W, H)).astype(np.float32) / 255
+    elif kind == "born":
+        x = cv2.imread(f"out/born{'-45' if TALL else ''}/{name}/{n:04d}.png").astype(np.float32) / 255
+        glow = {"wire": (0.0, 1.5), "clay": (0.75, 0.25), "render": (0.72, 0.8)}[name]
+        s = cv2.resize(np.clip(x - glow[0], 0, 1), (W // 4, H // 4), interpolation=cv2.INTER_AREA)
+        x = x + glow[1] * cv2.resize(0.6 * blur(s, 3) + 0.4 * blur(s, 16), (W, H))
+    else:
+        x = site(f)
+    if kind != "site" or f < B(50):
+        q = (
+            1 if kind != "site" else 1 - float(ss((f - B(44)) / B(5)))
+        )  # the lens and the grain of the film leave with the hole
+        x = x * (1 - q + q * VIGN)
+        r = np.random.default_rng(f)
+        g = blur(r.standard_normal((H, W)).astype(np.float32), 0.8)[..., None]
+        x = x + q * g * (0.012 + 0.022 * np.sqrt(np.clip(luma(x), 0, 1))[..., None])
+    e = f - HIT
+    if 0 <= e < 32:  # the crash shakes the camera and pulls the colours apart
+        r = np.random.default_rng(9 + e // 2)
+        k = (1 - e / 32) ** 2
+        x = warp(x, 1 + 0.07 * k, r.normal(0, 30) * k, r.normal(0, 24) * k)
+        s = int(round(16 * k * r.choice([-1, 1])))
+        x = np.dstack([warp(x[..., 0], 1, s), x[..., 1], warp(x[..., 2], 1, -s)])
     return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def clips(ids):
-    for i in ids:
-        a, b = STARTS[i], STARTS[i + 1]
-        e = subprocess.Popen(
-            [
-                "ffmpeg",
-                "-v",
-                "error",
-                "-y",
-                "-f",
-                "rawvideo",
-                "-pix_fmt",
-                "bgr24",
-                "-s",
-                f"{W}x{H}",
-                "-r",
-                "60",
-                "-i",
-                "-",
-                "-vf",
-                "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-                "-c:v",
-                "libx264",
-                "-preset",
-                "veryfast",
-                "-crf",
-                "12",
-                "-colorspace",
-                "bt709",
-                "-color_primaries",
-                "bt709",
-                "-color_trc",
-                "bt709",
-                f"{OUT}/{i + 1:02d}.mp4",
-            ],
-            stdin=subprocess.PIPE,
-        )
-        for f in range(a, b):
-            e.stdin.write(frame(f).tobytes())
-        e.stdin.close()
-        assert e.wait() == 0
+def clips(i):
+    e = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "60", "-i", "-",
+         "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "12",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", f"{OUT}/{i + 1:02d}.mp4"],
+        stdin=subprocess.PIPE)  # fmt: skip
+    for f in range(STARTS[i], STARTS[i + 1]):
+        e.stdin.write(frame(f).tobytes())
+    e.stdin.close()
+    assert e.wait() == 0
 
 
 if __name__ == "__main__":
     mode, *rest = sys.argv[1:]
-    if mode == "still":
-        T = [
-            cv2.putText(
-                cv2.resize(frame(int(f)), (480, 480 * H // W), interpolation=cv2.INTER_AREA),
-                f,
-                (8, 480 * H // W - 8),
-                0,
-                0.6,
-                (0, 255, 0),
-                1,
-            )
-            for f in rest
-        ]
-        n = 7 if TALL else 4
-        while len(T) % n:
-            T.append(np.zeros_like(T[0]))
-        cv2.imwrite("out/cut-still.png", np.vstack([np.hstack(T[i : i + n]) for i in range(0, len(T), n)]))
-    if mode == "clips":
-        from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures import ProcessPoolExecutor
 
+    if mode == "still":
+        w = 300 if TALL else 480
+        h = w * H // W
+        with ProcessPoolExecutor(8) as p:
+            T = [
+                cv2.resize(x, (w, h), interpolation=cv2.INTER_AREA)
+                for x in p.map(frame, [int(f) for f in rest])
+            ]
+        for x, f in zip(T, rest):
+            cv2.putText(x, f, (8, h - 8), 0, 0.5, (0, 255, 0), 1)
+        n = 8 if TALL else 5
+        T += [np.zeros_like(T[0])] * (-len(T) % n)
+        cv2.imwrite("out/cut-still.jpg", np.vstack([np.hstack(T[i : i + n]) for i in range(0, len(T), n)]))
+    if mode == "clips":
         os.makedirs(OUT, exist_ok=True)
         size = lambda i: STARTS[i + 1] - STARTS[i]
-        todo = sorted(range(len(SHOTS)), key=lambda i: -size(i))
-        todo = [int(r) - 1 for r in rest] or todo
-        with ProcessPoolExecutor(9) as p:
-            list(p.map(clips, [[i] for i in todo]))
+        todo = [int(r) - 1 for r in rest] or sorted(range(len(SHOTS)), key=lambda i: -size(i))
+        with ProcessPoolExecutor(10) as p:
+            list(p.map(clips, todo))
         json.dump([[STARTS[i], size(i)] for i in range(len(SHOTS))], open(f"{OUT}/cut.json", "w"))
         print(len(SHOTS), "shots", END, "frames")

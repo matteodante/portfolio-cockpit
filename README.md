@@ -34,11 +34,12 @@ drag. Vertical swipes scroll the page and pinch zoom remains available.
 
 ## The film
 
-[![Sixteen pictures from the trailer.](./preview/film.jpg)](./film/README.md)
+[![Twenty pictures from the trailer.](./preview/film.jpg)](./film/README.md)
 
-A 36-second trailer recorded from the real game and homepage, assembled and
-exported with [Video Editor](https://github.com/matteodante/video-editor),
-my open source desktop editor. The scripts, the commands and what we learned
+A 44-second trailer shot in the real game, in Blender and on a set made from
+the homepage's 3D flight, assembled and exported with
+[Video Editor](https://github.com/matteodante/video-editor), my open source
+desktop editor. The scripts, the commands and what we learned
 are in [`film/`](./film/README.md).
 
 ## Stack

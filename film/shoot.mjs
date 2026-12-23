@@ -29,12 +29,9 @@ try {
   await page.addScriptTag({
     content: fs.readFileSync(path.join(here, 'shots.js'), 'utf8'),
   })
-  await page.evaluate(
-    (b) => {
-      window.__film.birth = b
-    },
-    JSON.parse(fs.readFileSync(out('birth.json'), 'utf8'))
-  )
+  await page.addScriptTag({
+    content: fs.readFileSync(path.join(here, 'arcs.js'), 'utf8'),
+  })
   // The suit leaves its title pose while flying the ship: let that finish, then put the planets back.
   await page.evaluate(async () => {
     const f = window.__film,
@@ -70,7 +67,14 @@ try {
   )
   const pre = await page.evaluate(() => window.__film.shot.keys ?? [])
   for (const k of pre) await page.keyboard.down(k)
-  const step = (dt) => page.evaluate((dt) => window.__film.step(dt), dt)
+  const step = (dt, lens = [0, 0]) =>
+    page.evaluate(
+      ([dt, x, y]) => {
+        window.__film.lens = { x, y }
+        return window.__film.step(dt)
+      },
+      [dt, ...lens]
+    )
   let t = 0
   const go = async (to, dt) => {
     const n = Math.max(0, Math.round((to - t) / dt))
@@ -96,18 +100,27 @@ try {
         await shot()
       } // else the first picture still holds the camera of before
     await go(from, 1 / 60)
-    const e = encoder(out('clips', `${name}.mp4`), {
+    // The shutter is open for half of the frame; each of its `sub` moments looks through another point of the lens. The mean is taken in linear light.
+    const e = encoder(out('clips', `${flag('name', name)}.mp4`), {
       fps: 60,
       inFps: 60 * sub,
       filter:
         sub > 1
-          ? `tmix=frames=${sub},select='not(mod(n+1\\,${sub}))',setpts=N/60/TB`
+          ? `format=gbrp16le,lutrgb=r='pow(val/maxval,2.2)*maxval':g='pow(val/maxval,2.2)*maxval':b='pow(val/maxval,2.2)*maxval',tmix=frames=${sub},select='not(mod(n+1\\,${sub}))',setpts=N/60/TB,lutrgb=r='pow(val/maxval,0.4545454)*maxval':g='pow(val/maxval,0.4545454)*maxval':b='pow(val/maxval,0.4545454)*maxval'`
           : '',
     })
     const start = Date.now(),
-      n = Math.round((to - from) * 60 * sub)
+      n = Math.round((to - from) * 60 * sub),
+      open_ = 0.5 / 60 / sub,
+      shut = 0.5 / 60 + open_
+    const eye = Array.from({ length: sub }, (_, i) => {
+      const r = Math.sqrt((i + 0.5) / sub),
+        a = i * 2.399963
+      return [r * Math.cos(a), r * Math.sin(a)]
+    })
     for (let i = 0; i < n; i++) {
-      await step(dt)
+      const k = i % sub
+      await step(k === 0 ? shut : open_, eye[(k * 7) % sub])
       await e.write(await shot())
     }
     await e.end()

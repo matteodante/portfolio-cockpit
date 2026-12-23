@@ -498,13 +498,16 @@ requests do not fetch GitHub. Never publish private repositories or drafts.
 
 ## Film
 
-- `film/` holds the scripts of the 36-second trailer (16:9 and 4:5): frozen-clock
-  recordings of the game and the homepage, Blender looks of the ship, the cut on
-  the beats of the track, the sound, and the edit made with Video Editor. Read
+- `film/` holds the scripts of the 44-second trailer (16:9): frozen-clock
+  recordings of the game, Blender subjects, a set derived from the homepage's 3D
+  flight (`stage/`), the cut on the beats of the track, the sound, and the edit
+  made with Video Editor. Read
   `film/README.md` before changing it. It is excluded from Biome, `tsc` and the
   Docker image. Python is formatted with `ruff format --line-length 110`.
 - `film/hooks.patch` applies to the commit named in the README, in a separate
   worktree. Never apply it to this checkout: it must not reach production.
+- `film/stage/make.py` patches `flight-scene.ts` of that copy by exact text; it
+  stops when a line it replaces has changed. Its output is ignored.
 - Pictures, clips, music and finished films stay in the ignored `film/out/`.
   Never commit the track. Wherever the film is posted, credit the music with the
   line in the README.

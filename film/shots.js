@@ -1,10 +1,93 @@
-// The shots taken inside the game. Units are the game's: the hole's capture radius is 5, the ship is 6.6 long.
-// A shot may set `rate(t)`: how fast the world runs against the film (1 = real time).
+// The trailer's shots. One hard key from the hole, almost no fill, long lenses, cameras bolted to something or barely moving.
+// Every shot is composed twice: `pick(wide, tall)`, 16:9 and 4:5. Units are the game's: the hole's shadow is 13 wide, the ship 6.6 long.
 ;(() => {
   const f = window.__film,
     S = f.shots,
-    { curve, ease } = f
-  const aboard = (p, at, dir, speed = 0) => {
+    { ease } = f
+  const T = () => f.THREE
+  const v = (...a) => new (T().Vector3)(...a)
+  const lerp = (a, b, k) => a + (b - a) * k
+  const pick = (wide, tall) => (innerHeight > innerWidth ? tall : wide)
+  f.lens = { x: 0, y: 0 }
+
+  /** Light of one shot. `from`: where the key comes from (default: the hole). */
+  f.stage = ({
+    key = 5,
+    color = 0xffc79a,
+    from,
+    rim = 0.5,
+    rimColor = 0x9fc4ff,
+    rimFrom,
+    fill = 0.03,
+    env = 0.1,
+    exposure = 1,
+    bloom = [0.5, 0.7, 1],
+    disk = 0,
+    size = 9,
+    show,
+  } = {}) => {
+    const t = T(),
+      s = f.scene,
+      r = f.renderer
+    f.keyLight?.parent?.remove(f.keyLight, f.keyLight.target)
+    const k = (f.keyLight = new t.DirectionalLight(color, key))
+    k.castShadow = true
+    k.shadow.mapSize.set(4096, 4096)
+    Object.assign(k.shadow.camera, {
+      left: -size,
+      right: size,
+      top: size,
+      bottom: -size,
+      near: 1,
+      far: 120,
+    })
+    k.shadow.bias = -0.0004
+    k.shadow.normalBias = 0.025
+    k.layers.enableAll()
+    s.add(k, k.target)
+    r.toneMappingExposure = exposure
+    if (f.bloom)
+      [f.bloom.strength.value, f.bloom.radius.value, f.bloom.threshold.value] =
+        bloom
+    s.traverse((o) => {
+      if (!o.isMesh || !o.material || o.isInstancedMesh) return
+      for (const m of [o.material].flat()) if (m.envMap) m.envMapIntensity = env
+      const n = o.material.name ?? ''
+      if (/^\d\d \| /.test(n)) {
+        o.castShadow = !/Solar screen|Amber|Ion/.test(n)
+        o.receiveShadow = true
+        if (o.material.vertexNode) {
+          o.material.vertexNode = null
+          o.material.needsUpdate = true
+        }
+      }
+    })
+    const all = []
+    s.traverse((o) => o.isLight && all.push(o))
+    f.light = (dt, p) => {
+      if (show)
+        f.world().planets.planets.forEach((x, i) => {
+          x.group.visible = show.includes(i)
+        })
+      const at = f.subject ?? p.position
+      for (const l of all) {
+        if (l === k) continue
+        if (l.isAmbientLight || l.isHemisphereLight)
+          l.intensity = fill * (l.isHemisphereLight ? 1 : 0.3)
+        else if (l.isDirectionalLight) {
+          l.intensity = rim
+          l.color.setHex(rimColor)
+          if (rimFrom) l.position.set(...rimFrom)
+        } else if (l === f.lights.diskLight) l.intensity = disk * 155
+        else if (l === f.lights.ringLight) l.intensity = disk * 20
+      }
+      const d = (from ? v(...from) : at.clone().negate()).normalize()
+      k.target.position.copy(at)
+      k.position.copy(at).addScaledVector(d, 60)
+      k.target.updateMatrixWorld()
+    }
+  }
+  const fly = (p, at, dir, speed = 0, bank = 0) => {
     p.phase = 'flying'
     p.aboard = true
     p.shattered = p.ejected = false
@@ -14,284 +97,291 @@
       .set(...dir)
       .setY(0)
       .normalize()
-    p.up.set(0, 1, 0)
+    p.up.set(0, 1, 0).applyAxisAngle(p.forward, bank)
     p.velocity.copy(p.forward).multiplyScalar(speed)
   }
-  const onFoot = (p, at, dir) => {
-    aboard(p, at, dir)
+  const foot = (p, at, dir) => {
+    fly(p, at, dir)
     p.aboard = false
     p.shipPosition.set(0, -300, -2000)
     p.anchoredTo = null
   }
-  const TAN = (fov) => Math.tan((fov * Math.PI) / 360)
-  // The circle every picture of the opening shares: its radius as a part of half the frame's height.
-  const RING = 0.62
-
-  // Follows the camera shared with Blender. `birth` is filled by shoot.mjs.
-  S.birth = ({ p, f }) => {
-    f.clearRocks()
-    const b = f.birth
-    aboard(p, b.ship.at, b.ship.forward)
-    return {
-      move: () => {
-        p.position.set(...b.ship.at)
-        p.velocity.set(0, 0, 0)
-      },
-      camera: (t) => {
-        const x =
-          b.frames[
-            Math.max(0, Math.min(b.frames.length - 1, Math.round(t * 240)))
-          ]
-        return { at: x.slice(0, 3), look: x.slice(3, 6), fov: x[6] }
-      },
-    }
+  /** A point of the ship's own frame: x to its left, y up, z forward. */
+  const on = (p, x, y, z) => {
+    const r = v().crossVectors(p.up, p.forward).normalize()
+    return p.position
+      .clone()
+      .addScaledVector(r, x)
+      .addScaledVector(p.up, y)
+      .addScaledVector(p.forward, z)
+  }
+  const still = (w) => {
+    for (const x of w.planets.planets) x.orbit.angularSpeed = 0
   }
 
-  // The opening: one circle at the centre, one second for each picture; the edit takes what it needs.
-  S.circles = ({ p, f, V, w }) => {
+  // Bolted to the hull: the engine burns in the foreground, the hole swings into the picture as the ship banks.
+  S.t2 = ({ p, f, w }) => {
     f.clearRocks()
-    aboard(p, [0, 0, -114], [0, 0, 1])
-    const planet =
-      (i, side, fov = 30) =>
-      (u) => {
-        const x = w.planets.planets[i],
-          c = x.group.position,
-          r = x.data.radius,
-          out = c.clone().setY(0).normalize()
-        const d = (r / Math.sin(Math.atan(RING * TAN(fov)))) * (1.03 - 0.06 * u)
-        const from = out
-          .applyAxisAngle(V(0, 1, 0), side)
-          .multiplyScalar(d)
-          .add(c)
-          .setY(c.y + d * 0.06)
-        return { at: from.toArray(), look: c.toArray(), fov }
-      }
-    const list = [
-      (u) => {
-        const fov = 24,
-          d = (0.62 / (RING * TAN(fov))) * (1.03 - 0.06 * u)
-        const o = V(-1.13, 2.3 - 1.54, -2.75).multiplyScalar(1.15)
-        return {
-          at: [o.x, o.y, -114 + o.z - d],
-          look: [o.x, o.y, -114 + o.z],
-          fov,
-        }
-      },
-      (u) => {
-        const fov = 24,
-          d = (0.62 / (RING * TAN(fov))) * (1.03 - 0.06 * u)
-        const o = V(1.53, 1.5 - 1.54, -0.78).multiplyScalar(1.15)
-        return {
-          at: [o.x + d, o.y, -114 + o.z],
-          look: [o.x, o.y, -114 + o.z],
-          fov,
-        }
-      },
-      planet(0, 0.9),
-      planet(1, 0.9),
-      planet(2, 0.9),
-      planet(3, 0.9),
-      planet(4, 0.9),
-      (u) => {
-        const fov = 30,
-          d = (13 / Math.tan(Math.atan(RING * TAN(fov)))) * (1.03 - 0.06 * u)
-        return { at: [0, d * 0.05, -d], look: [0, 0, 0], fov }
-      },
-    ]
-    return {
-      move: () => {
-        p.position.set(0, 0, -114)
-        p.velocity.set(0, 0, 0)
-      },
-      camera: (t) => list[Math.min(list.length - 1, Math.floor(t))](t % 1),
-    }
-  }
-
-  // The helmet, for the opening.
-  S.visor = ({ p, f }) => {
-    f.clearRocks()
-    onFoot(p, [40, 0, -100], [-0.36, 0, -0.93])
-    return {
-      move: () => {
-        p.position.set(40, 0, -100)
-        p.velocity.set(0, 0, 0)
-      },
-      camera: (t) => {
-        const h = f.scene.getObjectByName('Head'),
-          q = h.getWorldPosition(new f.THREE.Vector3())
-        q.y += 0.2
-        const fov = 24,
-          d = (0.36 / (RING * TAN(fov))) * (1.03 - 0.06 * t)
-        return {
-          at: [q.x + p.forward.x * d, q.y + 0.02, q.z + p.forward.z * d],
-          look: q.toArray(),
-          fov,
-        }
-      },
-    }
-  }
-
-  // A small ship in front of the ringed giant, both lit by the disk behind the camera.
-  S.giant = ({ p, f, V, w }) => {
-    f.clearRocks()
-    w.planets.planets[1].orbit.angularSpeed = 0
-    const c = w.planets.planets[1].group.position.clone().setY(0),
-      out = c.clone().normalize(),
-      side = V(0, 1, 0).cross(out)
-    aboard(p, [0, 0, 0], [0, 0, 1])
-    const at = (t) =>
-      c
-        .clone()
-        .addScaledVector(out, -21)
-        .addScaledVector(side, 9 - t * 5.2)
+    still(w)
+    f.stage({
+      key: 6,
+      exposure: 0.95,
+      rim: 0.25,
+      fill: 0.02,
+      bloom: [0.4, 0.6, 1],
+    })
     return {
       keys: ['KeyW'],
       move: (t) => {
-        p.position.copy(at(t))
-        p.forward.copy(side).negate().addScaledVector(out, -0.16).normalize()
+        const a = 0.62 - 0.2 * ease(t / 3.2)
+        fly(
+          p,
+          [-22, 0, -66 + t * 3],
+          [Math.sin(a), 0, Math.cos(a)],
+          8,
+          -0.34 * ease(t / 2.6)
+        )
+      },
+      camera: () => ({
+        at: on(p, 2.75, 1.75, -4.4).toArray(),
+        look: on(p, pick(0.75, 0.05), 1.25, 6).toArray(),
+        up: p.up,
+        fov: pick(46, 60),
+        focus: 4.5,
+        aperture: 0.03,
+      }),
+    }
+  }
+  // Profile, half of the helmet in the dark.
+  S.t3 = ({ p, f, w }) => {
+    f.clearRocks()
+    still(w)
+    f.stage({
+      key: 3.4,
+      exposure: 0.8,
+      rim: 0.08,
+      fill: 0.002,
+      env: 0.12,
+      size: 3,
+      bloom: [0.35, 0.6, 1.2],
+      show: [],
+    })
+    foot(p, [30, 0, -70], [-0.36, 0, 0.93])
+    return {
+      move: () => {
+        p.position.set(30, 0, -70)
+        p.velocity.set(0, 0, 0)
+      },
+      camera: (t) => {
+        const h = f.scene.getObjectByName('Head').getWorldPosition(v())
+        h.y += 0.2
+        const side = v(0, 1, 0).cross(p.forward),
+          a = 0.25 + t * 0.07
+        const q = h
+          .clone()
+          .addScaledVector(side, 3.4 * Math.cos(a))
+          .addScaledVector(p.forward, 3.4 * Math.sin(a))
+        q.y += 0.02
+        const l = h.clone().addScaledVector(p.forward, pick(0.42, 0.16))
+        return {
+          at: q.toArray(),
+          look: l.toArray(),
+          fov: pick(15, 21),
+          focus: 3.3,
+          aperture: 0.002,
+        }
+      },
+    }
+  }
+  // One point of perspective: a grain of light and the whole hole.
+  S.t6 = ({ p, f, w }) => {
+    f.clearRocks()
+    still(w)
+    f.stage({
+      key: 4,
+      exposure: 0.85,
+      rim: 0.1,
+      fill: 0.01,
+      bloom: [0.45, 0.8, 1],
+      show: [],
+    })
+    return {
+      keys: ['KeyW'],
+      move: (t) => fly(p, [0, -7.2, -64 + t * 2.2], [0, 0, 1], 7),
+      camera: (t) => ({
+        at: [0, 3.2 - t * 0.1, -124 + t * 1.7],
+        look: [0, pick(0.5, -1), 0],
+        fov: pick(25, 32),
+        focus: 70,
+      }),
+    }
+  }
+  // Lava: skimming the horizon of a burning world.
+  S.t8 = ({ p, f, w }) => {
+    f.clearRocks()
+    still(w)
+    f.stage({
+      key: 5,
+      exposure: 0.9,
+      rim: 0.5,
+      rimColor: 0xff5a22,
+      rimFrom: [0, -1, 0],
+      fill: 0.012,
+      disk: 0.6,
+      bloom: [0.6, 0.8, 0.9],
+      show: [2],
+    })
+    const c = w.planets.planets[2].group.position.clone(),
+      out = c.clone().setY(0).normalize(),
+      side = v(0, 1, 0).cross(out)
+    return {
+      keys: ['KeyW'],
+      move: (t) => {
+        const a = 0.5 - t * 0.17
+        p.phase = 'flying'
+        p.aboard = true
+        p.position
+          .copy(c)
+          .addScaledVector(side, 14.6 * Math.sin(a))
+          .addScaledVector(out, -2)
+          .setY(14.6 * Math.cos(a))
+        p.forward
+          .copy(side)
+          .multiplyScalar(-Math.cos(a))
+          .setY(Math.sin(a))
+          .normalize()
+        p.up.copy(p.position).sub(c).normalize()
+        p.up.addScaledVector(p.forward, -p.up.dot(p.forward)).normalize()
         p.velocity.copy(p.forward).multiplyScalar(6)
       },
       camera: (t) => {
         const q = c
           .clone()
-          .addScaledVector(out, -43 + t * 0.9)
-          .addScaledVector(side, -4 + t * 1.4)
-        q.y = -3.4 + t * 0.5
-        const l = c.clone().addScaledVector(side, 1.5 - t * 0.6)
-        l.y = 2.2
+          .addScaledVector(out, 15)
+          .addScaledVector(side, 1 - t * 0.6)
+        q.y = 12.4 + t * 0.2
+        const l = c
+          .clone()
+          .addScaledVector(out, -8)
+          .addScaledVector(side, 0.5 - t * 0.6)
+        l.y = 13.4
         return {
           at: q.toArray(),
           look: l.toArray(),
-          fov: 40,
-          roll: 0.12 - t * 0.02,
+          fov: pick(40, 48),
+          focus: 17,
+          aperture: 0.05,
         }
       },
     }
   }
-
-  // A speck of a ship crossing the whole hole.
-  S.vast = ({ p, f }) => {
+  // Behind the rock: a black mass, and the lamps of a ship that has not seen it.
+  S.t9 = ({ p, f }) => {
     f.clearRocks()
-    aboard(p, [0, 0, -70], [1, 0, 0.2])
+    f.stage({
+      key: 6,
+      exposure: 0.9,
+      rim: 0.12,
+      fill: 0.004,
+      bloom: [0.5, 0.8, 1],
+      show: [],
+    })
+    f.rock(0, v(5.2, -0.6, -70), 2.6, 0.25)
     return {
       keys: ['KeyW'],
-      move: (t) => {
-        p.forward.set(1, 0, 0.12).normalize()
-        p.position.set(-13 + t * 6.2, 0, -86 + t * 0.8)
-        p.velocity.copy(p.forward).multiplyScalar(7)
-      },
+      move: (t) =>
+        fly(p, [-15 + t * 3.4, 0.4, -52 - t * 1.6], [0.9, 0, -0.42], 10),
       camera: (t) => ({
-        at: [4 - t * 1.4, 2.2 + t * 0.4, -124 + t * 1.6],
-        look: [0, 1.5, 0],
-        fov: 26,
-        roll: 0.02,
+        at: [8.4 - t * 0.9, 0.7, -80],
+        look: [pick(-1.5, -4), 0.8, -50],
+        fov: pick(40, 48),
+        focus: 30,
+        aperture: 0.035,
       }),
     }
   }
-
-  // The crash, in front of the hole. The rock waits at 1.0 s of the world's time.
-  S.crash = ({ p, f, V }) => {
-    f.clearRocks()
-    const dir = V(1, 0, 0.1).normalize(),
-      start = V(-27, 0, -73),
-      v = 26
-    aboard(p, start.toArray(), dir.toArray(), v)
-    const out = V(0, 1, 0).cross(dir).normalize() // toward +x × up: points at -z, the camera's side
-    const hit = start
-      .clone()
-      .addScaledVector(dir, v * 1.0 + 4.1)
-      .addScaledVector(out, -1.2)
-    f.rock(0, hit, 2.05, 0.5)
-    const cam = V(0, 0, -1),
-      eye = hit.clone().addScaledVector(cam, 15).addScaledVector(dir, 0.5)
-    eye.y = 0.9
-    let world = 0
-    return {
-      hit,
-      keys: ['KeyW'],
-      rate: (t) =>
-        t < 1.0
-          ? 1
-          : 1 - 0.87 * ease((t - 1.0) / 0.14) + 0.1 * ease((t - 3) / 1),
-      move: (t, dt) => {
-        world += dt
-        if (p.aboard) p.velocity.copy(dir).multiplyScalar(v)
-      },
-      camera: () => {
-        const a = p.position.clone()
-        if (p.ejected) {
-          const u = Math.min(1, p.stunElapsed / 1.72)
-          a.y += 21.6 * u * (1 - u) ** 2
-        }
-        const k = ease((world - 1.0) / 0.5),
-          l = hit
-            .clone()
-            .addScaledVector(dir, -2.6 + world * 0.4)
-            .setY(0.7)
-            .lerp(a, k * 0.8)
-        const e = eye
+  // The crash: low, long lens, silhouettes on fire.
+  const crash =
+    (view) =>
+    ({ p, f }) => {
+      f.clearRocks()
+      f.stage({
+        key: 6,
+        exposure: 0.9,
+        rim: 0.5,
+        rimFrom: [-10, 14, -60],
+        fill: 0.012,
+        bloom: [0.55, 0.75, 1],
+        size: 12,
+        show: [],
+      })
+      const dir = v(1, 0, 0.1).normalize(),
+        start = v(-27, 0, -73),
+        s = 26
+      fly(p, start.toArray(), dir.toArray(), s)
+      const out = v(0, 1, 0).cross(dir).normalize(),
+        hit = start
           .clone()
-          .addScaledVector(dir, world * 1.4 + k * 2.5)
-          .addScaledVector(cam, -world * 1.6 - k * 1.5)
-        e.y += k * 1.2
-        return { at: e.toArray(), look: l.toArray(), fov: 44, roll: 0.07 }
-      },
+          .addScaledVector(dir, s + 4.1)
+          .addScaledVector(out, -1.2)
+      f.rock(0, hit, 2.05, 0.5)
+      let world = 0
+      return {
+        keys: ['KeyW'],
+        rate: (t) =>
+          t < 1
+            ? 1
+            : 1 - 0.88 * ease((t - 1) / 0.12) + 0.06 * ease((t - 3) / 1),
+        move: (t, dt) => {
+          world += dt
+          if (p.aboard) p.velocity.copy(dir).multiplyScalar(s)
+        },
+        camera: () =>
+          view({
+            p,
+            hit,
+            dir,
+            world,
+            body: () => {
+              const a = p.position.clone()
+              if (p.ejected) {
+                const u = Math.min(1, p.stunElapsed / 1.72)
+                a.y += 21.6 * u * (1 - u) ** 2
+              }
+              return a
+            },
+          }),
+      }
     }
-  }
-
-  // Alone, turning slowly, carried into the shadow: four seconds. `f.film` is the film's own time.
-  S.drift = ({ p, f, V }) => {
-    f.clearRocks()
-    onFoot(p, [0, 0, -58], [0.5, 0, 0.85])
-    let begun = false
+  S.t10 = crash(({ hit, dir, world }) => {
+    const e = hit.clone().addScaledVector(dir, -2.4 + world * 0.5)
+    e.z -= 21
+    e.y = -1.7
+    const l = hit.clone().addScaledVector(dir, -1.6 + world * 0.3)
+    l.y = pick(1.1, 1.6)
     return {
-      rate: () => 0.26,
-      move: () => {
-        if (!begun) {
-          begun = true
-          p.phase = 'stunned'
-          p.ejected = false
-          p.stunElapsed = 0
-          f.astronaut.impact(V(2.4, 3.2, 4.2))
-        }
-        const t = f.film
-        p.position.set(
-          -0.9 + 0.8 * ease(t / 4),
-          0,
-          -58 + t * 1.5 + 48 * ease((t - 0.9) / 3.8)
-        )
-        p.velocity.set(0, 0, 0)
-      },
-      camera: () => {
-        const t = f.film,
-          k = ease((t - 1.0) / 3.6)
-        return {
-          at: [0.4 - t * 0.07, 1.7 - k * 0.5, -70 + t * 1.0 + 41 * k],
-          look: [0, 0.6 + 0.6 * k, 0],
-          fov: 36,
-          roll: 0.14 - t * 0.04,
-        }
-      },
+      at: e.toArray(),
+      look: l.toArray(),
+      fov: pick(26, 33),
+      roll: 0.05,
+      focus: 20.5,
+      aperture: 0.045,
     }
-  }
-
-  // The last picture: the name that hangs in this sky, bent into an arc by the hole.
-  S.name = ({ p, f, w }) => {
-    f.clearRocks()
-    aboard(p, [0, 0, -300], [0, 0, 1])
-    f.name(true)
-    w.planets.planets[4].orbit.phase += 2.2
+  })
+  // The same instant from ahead: the pilot comes out of the light, glass before him.
+  S.t11 = crash(({ hit, dir, body, p }) => {
+    const a = body(),
+      e = hit.clone().addScaledVector(dir, 9.5)
+    e.y = 3.6
+    e.z -= 5.5
+    const l = p.ejected ? a : hit.clone().setY(1.5)
     return {
-      move: () => {
-        p.position.set(0, 0, -600)
-        p.velocity.set(0, 0, 0)
-      },
-      camera: (t) => ({
-        at: [3 - t * 0.7, 7 - t * 0.2, 104 - t * 2.2],
-        look: [0, 6.5, 0],
-        fov: 40,
-        roll: -0.02 + t * 0.006,
-      }),
+      at: e.toArray(),
+      look: l.toArray(),
+      fov: pick(32, 40),
+      roll: -0.08,
+      focus: e.distanceTo(l),
+      aperture: 0.04,
     }
-  }
+  })
 })()

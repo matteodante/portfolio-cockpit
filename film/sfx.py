@@ -105,55 +105,100 @@ def riser(d):
 
 
 S = lambda f: f / 60
-for i, (f, _) in enumerate(film.opening):
-    put(shutter(1 + 0.02 * i), S(f), -8 - 0.25 * i, 0.25 * (-1) ** i, -12)
-put(riser(4 * beat), 4 * beat, -15)
-for b, g in ((8, -7), (44, -7), (68, -9), (72, -6), (76, -5)):
-    put(boom(1.3), S(film.B(b)), g, 0, -10)
-put(riser(2 * beat), 42 * beat, -13)
-sounds = {
-    "cut": (),
-    "split": ("s",),
-    "sort": ("g", "w"),
-    "neg": ("g", "s"),
-    "thr": ("g",),
-    "whip": ("w",),
-    "zoom": ("w",),
-    "bars": ("s", "g"),
-    "drop": ("g",),
-}
-for c, k in film.cuts.items():
-    p = rng.uniform(-0.4, 0.4)
-    if "w" in sounds[k]:
-        put(whoosh(), S(c) - 0.2, -9)
-    if "g" in sounds[k]:
-        put(glitch(), S(c) - (0.07 if k == "sort" else 0), -11, p)
-    if "s" in sounds[k]:
-        put(shutter(0.8), S(c) - 0.03, -9, p, -14)
-    if k == "cut":
-        put(shutter(1.1), S(c), -10, p, -14)
+
+
+def tick(p=1.0):
+    """The cut of the opening: dry, short, a little higher each time."""
+    u = q(0.07)
+    y = flt(rng.standard_normal(len(u)), "band", [2200 * p, 11000]) * np.exp(-u / 0.004)
+    return unit(
+        y
+        + 0.8 * np.sin(2 * np.pi * 185 * p * u) * np.exp(-u / 0.012)
+        + 0.25 * np.sin(2 * np.pi * 2100 * p * u) * np.exp(-u / 0.006)
+    )
+
+
+T = [S(s[0]) for s in film.SHOTS]
+kinds = [s[1] for s in film.SHOTS]
+for i, k in enumerate(kinds):
+    prev = kinds[i - 1] if i else ""
+    if k == "arc":
+        put(tick(1 + 0.012 * (i % 24)), T[i], -9 if i else -5, 0.22 * (-1) ** i, -14)
+    elif k == "clip" and prev != "born" and T[i] != S(film.HIT):
+        put(whoosh(0.16, 0.24, 250, 3200), T[i] - 0.16, -13, 0, -10)
+at = lambda b: S(film.B(b))
+for b, g in (
+    (0, -10),
+    (film.BORN, -9),
+    (film.BORN + 2, -8),
+    (film.FLIGHT, -6),
+    (44, -4),
+    (film.PLAY + 0.5, -7),
+    (film.CARD, -5),
+    (film.CARD + 2, -8),
+):
+    put(boom(1.3), at(b), g, 0, -8)
+put(riser(4 * beat), at(film.BORN - 4), -17)
+# the ship: a pencil of light, a studio lamp, three banks of lamps, the engines
+born = at(film.BORN)
+for i in range(26):
+    u = q(0.05)
+    put(
+        np.sin(2 * np.pi * 2600 * 1.03**i * u) * np.exp(-u / 0.008),
+        born + 1.7 * beat * (i + rng.random() * 0.6) / 26,
+        -27,
+        rng.uniform(-0.6, 0.6),
+        -4,
+    )
+put(riser(1.6 * beat), born, -19)
+for i in range(3):
+    put(boom(0.45, 150, 62), at(film.BORN + 4) + S(14 * i), -7, (-0.35, 0, 0.35)[i], -2)
+    put(shutter(0.7), at(film.BORN + 4) + S(14 * i), -12, (-0.35, 0, 0.35)[i], -4)
+fire = at(film.BORN + 6)
+put(boom(1.4, 110, 38), fire, -5, 0, -6)
+u = q(2 * beat + 0.12)
+e = np.minimum(1, u / 0.03) * (0.45 + 0.55 * (u / u[-1]) ** 2) * np.interp(u, [0, 2 * beat, u[-1]], [1, 1, 0])
+put(np.stack([unit(flt(rng.standard_normal(len(u)), "band", [70, 900])) * e for _ in (0, 1)]), fire, -13)
+put(riser(2 * beat), S(film.HIT) - 2 * beat, -10)
+put(riser(2 * beat), at(42), -12)
+put(whoosh(0.5, 0.9, 160, 2600), at(44) - 0.42, -7, 0, -6)  # the turn around him
+for i in range(4):  # the words of the title
+    put(tick(0.8 + 0.1 * i), at(42) + 1.47 + 0.09 * i, -15, -0.4, -10)
+put(shutter(1.1), at(film.PLAY), -9, -0.4, -10)
+put(riser(1.2 * beat), at(film.PLAY + 0.3), -13)
+put(whoosh(0.4, 0.9, 200, 6000), at(50.9) - 0.4, -8, 0, -6)  # through the letters
+SOFT = -4  # dB: the passages between the projects stay under the music
+for i in range(8):
+    b = film.FIRST + film.BAR * i
+    p = 0.35 * (-1) ** i
+    if i:
+        put(whoosh(0.3, 0.3, 260, 5200), at(b) - 0.33, -10 + SOFT, 0, -8)
+    put(boom(0.7, 120, 46), at(b), -9 + SOFT, 0, -8)
+    put(glitch(0.09), at(b), -19 + SOFT, p)
+    for k in (1, 2):
+        put(tick(0.9 + 0.12 * k), at(b + k), -17 + SOFT, -p, -10)
+put(whoosh(0.7, 0.8, 120, 1500), at(85.4), -12, 0, -6)
+put(boom(1.2, 90, 40), at(86.3), -8, 0, -4)  # the boots on the Moon
 h = S(film.HIT)
 u = q(0.5)
-put(boom(1.6, 170, 38), h, -3, 0, -6)
+put(boom(1.8, 170, 36), h, -1, 0, -4)
 put(
     np.round(unit(flt(rng.standard_normal(len(u)), "band", [200, 1800])) * 7) / 7 * np.exp(-u / 0.06),
     h,
-    -8,
+    -6,
     0,
     -8,
 )
-for i in range(16):
+for i in range(22):  # the glass
     f = rng.choice([1900, 2700, 4300, 6100]) * rng.uniform(0.93, 1.07)
     u = q(0.3)
     put(
         np.sin(2 * np.pi * f * u) * np.exp(-u / rng.uniform(0.02, 0.07)),
-        h + 0.03 + 0.25 * rng.random() ** 2,
-        -25,
+        h + 0.03 + 0.4 * rng.random() ** 2,
+        -23,
         rng.uniform(-0.7, 0.7),
-        -8,
+        -6,
     )
-for i in range(5):
-    put(glitch(0.045), h + i * 0.05, -14, 0.4 * (-1) ** i)
 n = int(1.6 * SR)
 room = rng.standard_normal((2, n)) * np.exp(-np.arange(n) / (0.28 * SR))
 room = flt(room, "band", [200, 6000])
@@ -185,7 +230,7 @@ thin = signal.sosfilt(
 for a, b in TRACK["thin"]:
     m = np.interp(t, [a * 4 * beat - 0.004, a * 4 * beat, b * 4 * beat - 0.004, b * 4 * beat], [0, 1, 1, 0])
     music = music * (1 - m) + thin * m * 1.15
-end = 76 * beat
+end = (film.CARD + 4) * beat
 music = music * np.interp(t, [0, end - 0.004, end + 0.02, N / SR], [1, 1, 0, 0])
 tail = music[:, int((end - beat) * SR) : int(end * SR)]
 echo = signal.fftconvolve(tail, room[:, : int(1.4 * SR)], axes=1) * 1.6
