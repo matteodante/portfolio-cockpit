@@ -51,7 +51,7 @@ describe('homepage chat boundary', () => {
       request({ surface: 'home', locale: 'it', messages: [message] })
     )
     expect(await response.text()).toBe('A useful reply')
-    expect(requestOptions.model).toBe('gpt-5.6-luna')
+    expect(requestOptions.model).toBe('gpt-6-luna')
     expect(requestOptions.store).toBe(false)
     expect(requestOptions.reasoning).toEqual({ effort: 'none' })
     expect(requestOptions.instructions).toContain('Reply in Italian')
@@ -63,7 +63,10 @@ describe('homepage chat boundary', () => {
   test('preserves the existing cockpit default', async () => {
     const response = await POST(request({ messages: [message] }))
     await response.text()
-    expect(requestOptions.model).toBe('gpt-5.4-nano')
+    expect(requestOptions.model).toBe('gpt-6-luna')
+    expect(requestOptions.reasoning).toEqual({ effort: 'none' })
+    expect(requestOptions.temperature).toBe(0.4)
+    expect(requestOptions.max_output_tokens).toBe(400)
     expect(accessChecks).toBe(1)
   })
   test('rejects arbitrary roles, surfaces and oversized messages', async () => {

@@ -120,7 +120,7 @@ Out of scope:
 
 - Converting the scene to React Three Fiber. The imperative loop is
   intentional — see `ARCHITECTURE.md`.
-- Changing the model identifier `gpt-5.4-nano`. It's real.
+- Changing the model identifier `gpt-6-luna`. It's real.
 - Committing plaintext private content. Anything sensitive lives in
   `private-src/` (gitignored) and is shipped as AES-256-GCM `.enc`
   blobs — never as plaintext in the tree. To regenerate the blobs

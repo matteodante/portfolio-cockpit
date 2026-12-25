@@ -6,7 +6,7 @@ import {
 } from '@/lib/constants/contact'
 import type { Locale } from '@/lib/i18n/config'
 
-export const LANDING_CHAT_MODEL = 'gpt-5.6-luna'
+export const LANDING_CHAT_MODEL = 'gpt-6-luna'
 
 export function landingInstructions(language: string, locale: Locale) {
   return `You are Matteo Dante's AI assistant on his public homepage, not Matteo himself.

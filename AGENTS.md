@@ -390,8 +390,10 @@ To add a planet:
   true, the private profile is loaded from `lib/ai/chat-profile.enc`
   (AES-GCM, lazy-cached) and replaces `PROFILE_PUBLIC`.
   `{{LOCALE_LANGUAGE}}` is templated per request.
-- Model `gpt-5.4-nano` is real and intentional. Do not "fix" it to
-  `gpt-5-nano` or any variant. Confirmed by the project owner.
+- Model `gpt-6-luna` is real and intentional. Do not "fix" it to any
+  variant. It replaced `gpt-5.4-nano`, which OpenAI shuts down on
+  2027-04-01. Keep `reasoning: { effort: 'none' }` with it: Luna reasons by
+  default, which rejects `temperature` and uses up `max_output_tokens`.
 
 Client: `dock/sections/comm-chat/` — `index.tsx` (shell),
 `use-chat-stream.ts` (POST + stream reader + history trimming),

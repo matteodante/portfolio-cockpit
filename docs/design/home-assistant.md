@@ -33,7 +33,7 @@ Reading and contact elsewhere on the homepage remain independent of chat.
 ## Public conversation contract
 
 `lib/ai/landing-context.ts` supplies public facts and the homepage model
-`gpt-5.6-luna`, using the shared `/api/chat` route with `surface: 'home'`.
+`gpt-6-luna`, using the shared `/api/chat` route with `surface: 'home'`.
 The homepage branch uses reasoning effort `none`, a 400-token output cap,
 streaming and `store: false`. It never selects the private CV instructions,
 even with a valid access cookie. The cockpit branch retains its existing
@@ -103,7 +103,7 @@ these checks, and no new raster shipped in this extension.
 ## Source references
 
 The selected model is documented in the official
-[GPT-5.6 Luna model page](https://developers.openai.com/api/docs/models/gpt-5.6-luna).
+[GPT-6 Luna model page](https://developers.openai.com/api/docs/models/gpt-6-luna).
 Provider statements informing the Vercel explanation are the
 [Web Analytics privacy documentation](https://vercel.com/docs/analytics/privacy-policy)
 and [Speed Insights privacy documentation](https://vercel.com/docs/speed-insights/privacy-policy).

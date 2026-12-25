@@ -384,7 +384,8 @@ The chat backend.
 - Calls `openai.responses.create({ stream: true })` and pipes
   `response.output_text.delta` to a `ReadableStream<Uint8Array>` as
   plain text. No SSE framing
-- Model id `gpt-5.4-nano` is intentional and real
+- Model id `gpt-6-luna` is intentional and real, with reasoning effort
+  `none` so `temperature` and the output cap stay valid
 
 The system prompt is built from three pieces:
 `INSTRUCTIONS_HEAD` + (`PROFILE_PUBLIC` | decrypted private profile)

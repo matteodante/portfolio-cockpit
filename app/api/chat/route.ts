@@ -349,7 +349,7 @@ export async function POST(req: Request) {
   try {
     stream = await getOpenAI().responses.create(
       {
-        model: surface === 'home' ? LANDING_CHAT_MODEL : 'gpt-5.4-nano',
+        model: surface === 'home' ? LANDING_CHAT_MODEL : 'gpt-6-luna',
         instructions:
           surface === 'home'
             ? landingInstructions(language, locale === 'it' ? 'it' : 'en')
@@ -358,9 +358,10 @@ export async function POST(req: Request) {
                 (await hasAccess()) ? 'private' : 'public'
               ),
         input: inputItems,
-        ...(surface === 'home'
-          ? { reasoning: { effort: 'none' as const } }
-          : { temperature: 0.4 }),
+        // Luna reasons by default: that would reject `temperature` and spend
+        // `max_output_tokens` on hidden reasoning.
+        reasoning: { effort: 'none' },
+        ...(surface === 'home' ? {} : { temperature: 0.4 }),
         max_output_tokens: 400,
         store: false,
         stream: true,
